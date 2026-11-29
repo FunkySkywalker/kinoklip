@@ -1227,19 +1227,19 @@ The program was probably closed by the system because the computer ran out of me
     </message>
     <message>
         <source>Rare</source>
-        <translation>三分熟</translation>
+        <translation>轻微</translation>
     </message>
     <message>
         <source>Medium</source>
-        <translation>五分熟</translation>
+        <translation>中等</translation>
     </message>
     <message>
         <source>Well Done</source>
-        <translation>全熟</translation>
+        <translation>强力</translation>
     </message>
     <message>
         <source>Burnt</source>
-        <translation>烧焦</translation>
+        <translation>过度</translation>
     </message>
     <message>
         <source>Fringe Gamma</source>
@@ -6598,7 +6598,7 @@ Thank you for watching</source>
     <name>kk::BuiltinTransitions</name>
     <message>
         <source>Slide Left</source>
-        <translation>向左滑移</translation>
+        <translation>向左滑动</translation>
     </message>
     <message>
         <source>Pan Left</source>
@@ -6606,7 +6606,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Slide Right</source>
-        <translation>向右滑移</translation>
+        <translation>向右滑动</translation>
     </message>
     <message>
         <source>Pan Right</source>
@@ -6614,7 +6614,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Slide Up</source>
-        <translation>向上滑移</translation>
+        <translation>向上滑动</translation>
     </message>
     <message>
         <source>Pan Up</source>
@@ -6622,7 +6622,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Slide Down</source>
-        <translation>向下滑移</translation>
+        <translation>向下滑动</translation>
     </message>
     <message>
         <source>Pan Down</source>
@@ -6746,7 +6746,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Arrow Iris</source>
-        <translation>箭头光圈</translation>
+        <translation>箭头虹膜</translation>
     </message>
     <message>
         <source>Aspect Ratio</source>
@@ -6846,7 +6846,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Cross Iris</source>
-        <translation>十字光圈</translation>
+        <translation>十字虹膜</translation>
     </message>
     <message>
         <source>Curve</source>
@@ -6870,7 +6870,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Diamond Iris</source>
-        <translation>菱形光圈</translation>
+        <translation>菱形虹膜</translation>
     </message>
     <message>
         <source>Direction</source>
@@ -6906,7 +6906,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Eye Iris</source>
-        <translation>眼睛光圈</translation>
+        <translation>眼部虹膜</translation>
     </message>
     <message>
         <source>Fall Angle</source>
@@ -6942,7 +6942,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Frame Size</source>
-        <translation>画幅大小</translation>
+        <translation>画格大小</translation>
     </message>
     <message>
         <source>Fusion Composition</source>
@@ -6982,11 +6982,11 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Hexagon Iris</source>
-        <translation>六边形光圈</translation>
+        <translation>六边形虹膜</translation>
     </message>
     <message>
         <source>Hexagon Vertical</source>
-        <translation>六边形竖向</translation>
+        <translation>竖排六边形</translation>
     </message>
     <message>
         <source>Hide a jump cut by morphing the pictures into each other along their motion (optical flow); use it on a short transition of 2 to 6 frames</source>
@@ -7058,7 +7058,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Oval Iris</source>
-        <translation>椭圆光圈</translation>
+        <translation>椭圆虹膜</translation>
     </message>
     <message>
         <source>Oval Ratio</source>
@@ -7066,7 +7066,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Paint On</source>
-        <translation>描绘</translation>
+        <translation>笔刷绘制</translation>
     </message>
     <message>
         <source>Parameter %1 (from default)</source>
@@ -7074,7 +7074,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Pentagon Iris</source>
-        <translation>五边形光圈</translation>
+        <translation>五边形虹膜</translation>
     </message>
     <message>
         <source>Pivot X</source>
@@ -7174,7 +7174,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Slide</source>
-        <translation>滑移</translation>
+        <translation>滑动</translation>
     </message>
     <message>
         <source>Slide In</source>
@@ -7202,7 +7202,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Square Iris</source>
-        <translation>方形光圈</translation>
+        <translation>方形虹膜</translation>
     </message>
     <message>
         <source>Star</source>
@@ -7290,7 +7290,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Triangle Iris</source>
-        <translation>三角形光圈</translation>
+        <translation>三角形虹膜</translation>
     </message>
     <message>
         <source>Triangle Left</source>
@@ -7605,7 +7605,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Ahead</source>
-        <translation>向前</translation>
+        <translation>之后</translation>
     </message>
     <message>
         <source>All Colors</source>
@@ -7725,7 +7725,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Behind</source>
-        <translation>向后</translation>
+        <translation>之前</translation>
     </message>
     <message>
         <source>Bends the picture with a grid of points that you move</source>
@@ -7969,7 +7969,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Chromatic Adaptation</source>
-        <translation>色度适应</translation>
+        <translation>色适应</translation>
     </message>
     <message>
         <source>Circle Dots</source>
@@ -9725,15 +9725,15 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Source White Point</source>
-        <translation>源白场</translation>
+        <translation>源白点</translation>
     </message>
     <message>
         <source>Source White x</source>
-        <translation>源白场 x</translation>
+        <translation>源白点 x</translation>
     </message>
     <message>
         <source>Source White y</source>
-        <translation>源白场 y</translation>
+        <translation>源白点 y</translation>
     </message>
     <message>
         <source>Source X</source>
@@ -9861,15 +9861,15 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Target White Point</source>
-        <translation>目标白场</translation>
+        <translation>目标白点</translation>
     </message>
     <message>
         <source>Target White x</source>
-        <translation>目标白场 x</translation>
+        <translation>目标白点 x</translation>
     </message>
     <message>
         <source>Target White y</source>
-        <translation>目标白场 y</translation>
+        <translation>目标白点 y</translation>
     </message>
     <message>
         <source>Target X</source>
@@ -10093,7 +10093,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Use White Point Adaptation</source>
-        <translation>使用白场适应</translation>
+        <translation>使用白点适应</translation>
     </message>
     <message>
         <source>Vertical Bow</source>
@@ -16096,7 +16096,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Arrow Iris</source>
-        <translation>箭头光圈</translation>
+        <translation>箭头虹膜</translation>
     </message>
     <message>
         <source>An arrow grows from the centre</source>
@@ -16116,7 +16116,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Cross Iris</source>
-        <translation>十字光圈</translation>
+        <translation>十字虹膜</translation>
     </message>
     <message>
         <source>A cross grows from the centre</source>
@@ -16124,7 +16124,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Diamond Iris</source>
-        <translation>菱形光圈</translation>
+        <translation>菱形虹膜</translation>
     </message>
     <message>
         <source>A diamond grows from the centre</source>
@@ -16132,7 +16132,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Eye Iris</source>
-        <translation>眼睛光圈</translation>
+        <translation>眼部虹膜</translation>
     </message>
     <message>
         <source>An eye opens from the centre</source>
@@ -16140,7 +16140,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Hexagon Iris</source>
-        <translation>六边形光圈</translation>
+        <translation>六边形虹膜</translation>
     </message>
     <message>
         <source>A hexagon grows from the centre</source>
@@ -16156,7 +16156,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Oval Iris</source>
-        <translation>椭圆光圈</translation>
+        <translation>椭圆虹膜</translation>
     </message>
     <message>
         <source>An oval grows from the centre</source>
@@ -16168,7 +16168,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Pentagon Iris</source>
-        <translation>五边形光圈</translation>
+        <translation>五边形虹膜</translation>
     </message>
     <message>
         <source>A pentagon grows from the centre</source>
@@ -16176,7 +16176,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Square Iris</source>
-        <translation>方形光圈</translation>
+        <translation>方形虹膜</translation>
     </message>
     <message>
         <source>A square grows from the centre</source>
@@ -16192,7 +16192,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Triangle Iris</source>
-        <translation>三角形光圈</translation>
+        <translation>三角形虹膜</translation>
     </message>
     <message>
         <source>A triangle grows from the centre</source>
@@ -16364,7 +16364,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Barn Door</source>
-        <translation>仓门</translation>
+        <translation>谷仓门</translation>
     </message>
     <message>
         <source>The picture opens like a barn door from the centre</source>
@@ -16372,7 +16372,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Slide</source>
-        <translation>滑移</translation>
+        <translation>滑动</translation>
     </message>
     <message>
         <source>One clip slides over or off the other</source>
@@ -16584,7 +16584,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Fall and Bounce</source>
-        <translation>落下弹跳</translation>
+        <translation>坠落弹跳</translation>
     </message>
     <message>
         <source>The next clip falls in over the current one and bounces to rest</source>
@@ -16648,7 +16648,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Round and Down</source>
-        <translation>旋转落下</translation>
+        <translation>旋转下落</translation>
     </message>
     <message>
         <source>The current clip swings down round a pivot while it fades into the next</source>
@@ -16664,7 +16664,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Burn Away</source>
-        <translation>烧灼</translation>
+        <translation>烧毁</translation>
     </message>
     <message>
         <source>The first clip burns away from one side and shows the next one</source>
@@ -16680,7 +16680,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Char</source>
-        <translation>焦痕</translation>
+        <translation>焦化</translation>
     </message>
     <message>
         <source>DCTL File</source>
@@ -17588,7 +17588,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Echo</source>
-        <translation>回声</translation>
+        <translation>拖影</translation>
     </message>
     <message>
         <source>Blends earlier frames of the clip over it: trails and ghosting</source>
@@ -17596,7 +17596,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Echoes</source>
-        <translation>回声数</translation>
+        <translation>拖影数量</translation>
     </message>
     <message>
         <source>Strobe</source>
@@ -18120,7 +18120,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>3D Keyer</source>
-        <translation>3D 键控</translation>
+        <translation>3D 键控器</translation>
     </message>
     <message>
         <source>Keys out up to three picked colors in color space, with a tolerance and a soft edge</source>
@@ -18844,7 +18844,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Use White Point Adaptation</source>
-        <translation>使用白点适配</translation>
+        <translation>使用白点适应</translation>
     </message>
     <message>
         <source>Max Input Luminance</source>
@@ -18944,7 +18944,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Target White y</source>
-        <translation>目标白场 y</translation>
+        <translation>目标白点 y</translation>
     </message>
     <message>
         <source>Color Compressor</source>
@@ -19060,7 +19060,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Iris</source>
-        <translation>光圈</translation>
+        <translation>虹膜</translation>
     </message>
     <message>
         <source>Motion</source>
@@ -28783,7 +28783,7 @@ Import files with %1 or drop them here.</source>
     </message>
     <message>
         <source>Burnt</source>
-        <translation>烧焦</translation>
+        <translation>过度</translation>
     </message>
     <message>
         <source>Canvas</source>
@@ -28903,7 +28903,7 @@ Import files with %1 or drop them here.</source>
     </message>
     <message>
         <source>Medium</source>
-        <translation>五分熟</translation>
+        <translation>中等</translation>
     </message>
     <message>
         <source>Minimum</source>
@@ -28947,7 +28947,7 @@ Import files with %1 or drop them here.</source>
     </message>
     <message>
         <source>Rare</source>
-        <translation>三分熟</translation>
+        <translation>轻微</translation>
     </message>
     <message>
         <source>Replace</source>
@@ -29019,7 +29019,7 @@ Import files with %1 or drop them here.</source>
     </message>
     <message>
         <source>Well Done</source>
-        <translation>全熟</translation>
+        <translation>强力</translation>
     </message>
     <message>
         <source>Wrap</source>
