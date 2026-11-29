@@ -232,6 +232,8 @@ private:
                 if (tf.single && tf.single->kind == ClipKind::Adjustment
                     && hasIdentityFootprint(*tf.single, tf.single->localFrame(frame), m_dynamicZoom)
                     && !isGraded(*tf.single, tf.single->localFrame(frame))
+                    && (!tf.single->composition
+                        || compops::isPassThrough(*tf.single->composition))
                     && std::none_of(tf.single->effects.cbegin(), tf.single->effects.cend(),
                         [](const EffectInstance& e) {
                             return e.enabled && fxmath::isPointEffect(e.type);

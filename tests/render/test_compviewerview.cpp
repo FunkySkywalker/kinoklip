@@ -6,6 +6,7 @@
 #include "RenderTestUtil.h"
 #include "core/CompOps.h"
 #include "core/EditOps.h"
+#include "core/NodeRegistry.h"
 #include "render/Compositor.h"
 
 #include <QTest>
@@ -90,6 +91,41 @@ private slots:
                                    .arg(name, k ? "stored" : "empty",
                                        QString::fromLatin1(describe(p)))));
             }
+        }
+    }
+
+    /// Issue #19 follow-up: a Compositing page graph on an adjustment clip over the whole frame
+    /// (no effects, no grade) is applied on the timeline too, not only in its viewer.
+    void adjustmentClipGraphShowsOnTheTimeline()
+    {
+        TimelineData tl = emptyTimeline(160, 90);
+        ClipData v1 = solidClip(tl, QColor(100, 80, 60), 0, 50);
+        ClipData adj;
+        adj.id = tl.allocateId();
+        adj.kind = ClipKind::Adjustment;
+        adj.start = 0;
+        adj.duration = 50;
+        Composition c;
+        const quint64 in = compops::addNode(c, nodetypes::MediaIn, {});
+        c.mediaOutId = compops::addNode(c, nodetypes::MediaOut, {});
+        const quint64 bc = compops::addNode(c, nodetypes::BrightnessContrast, {});
+        compops::connect(c, in, 0, bc, nodeports::Input);
+        compops::connect(c, bc, 0, c.mediaOutId, nodeports::Input);
+        c.node(bc)->params.setBase(nodekeys::BcGain, 1.5);
+        adj.composition = c;
+        addClip(tl, TrackType::Video, 0, v1);
+        addClip(tl, TrackType::Video, 1, adj);
+
+        for (const bool cpu : {false, true}) {
+            Compositor::Options options;
+            options.forceCpu = cpu;
+            Compositor comp(options);
+            const auto program = comp.render(snap(tl), 20, {}, Quality::Full, OutputImage);
+            QVERIFY(program && program->ok);
+            const Px p = px(program->image, 80, 45);
+            QVERIFY2(near(p, 150, 120, 90, 255, 3),
+                qPrintable(QStringLiteral("%1: %2").arg(cpu ? "cpu" : "gpu",
+                    QString::fromLatin1(describe(p)))));
         }
     }
 };

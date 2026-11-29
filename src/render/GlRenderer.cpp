@@ -921,8 +921,9 @@ void GlRenderer::drawAdjustment(
             // active effect; otherwise the layer path reads the accumulator into its layer and
             // the result overwrites it - no copy, no footprint pass.
             if (!hasActiveEffect(clip, local)
-                && (!fc.grades || gradeops::isIdentity(clip.grade, local)))
-                return;
+                && (!fc.grades || gradeops::isIdentity(clip.grade, local))
+                && (!clip.composition || compops::isPassThrough(*clip.composition)))
+                return; // (a Compositing page graph is not "nothing": issue #19 follow-up)
             adjust.below = accumulator->texture;
             drawClip(clip, adjust, *accumulator, ClipBlend::Replace);
             return;
