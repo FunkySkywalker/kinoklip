@@ -1257,7 +1257,7 @@ void TimelineWidget::contextMenuEvent(QContextMenuEvent* event)
             addAction("clip.open_in_timeline");
             addAction("clip.decompose");
         }
-        // Clip Attributes of the clip's media pool item (spec 31.6).
+        // Clip Attributes: the audio routing is per clip, the rest the media pool item's (31.6, 31.16).
         if (clip && clip->kind == ClipKind::Media)
             addAction("clip.attributes");
         // Compositions (spec 42b): the clip's node graph on the Compositing page.

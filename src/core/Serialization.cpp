@@ -652,6 +652,13 @@ QJsonObject clipToJson(const ClipData& clip)
         o[QLatin1String("fadeOutCurve")] = clip.fadeOutCurve;
     if (!clip.attributes.isDefault())
         o[QLatin1String("attributes")] = attributesToJson(clip.attributes);
+    if (clip.audioMapping) { // optional key: an older build follows the item's routing
+        QJsonObject m;
+        m[QLatin1String("channelFormat")] = channelFormatToString(clip.audioMapping->channelFormat);
+        m[QLatin1String("left")] = clip.audioMapping->left;
+        m[QLatin1String("right")] = clip.audioMapping->right;
+        o[QLatin1String("audioMapping")] = m;
+    }
     if (clip.transform != ParamSet {})
         o[QLatin1String("transform")] = paramSetToJson(clip.transform);
     if (clip.audio != ParamSet {})
@@ -755,6 +762,12 @@ ClipData clipFromJson(const QJsonObject& o)
     c.fadeOutCurve = std::clamp(o.value(QLatin1String("fadeOutCurve")).toDouble(0.0), -1.0, 1.0);
     if (o.contains(QLatin1String("attributes")))
         c.attributes = attributesFromJson(o.value(QLatin1String("attributes")).toObject());
+    if (o.contains(QLatin1String("audioMapping"))) {
+        const QJsonObject m = o.value(QLatin1String("audioMapping")).toObject();
+        c.audioMapping = AudioMapping {
+            channelFormatFromString(m.value(QLatin1String("channelFormat")).toString()),
+            m.value(QLatin1String("left")).toInt(0), m.value(QLatin1String("right")).toInt(1)};
+    }
     c.transform = paramSetFromJson(o.value(QLatin1String("transform")).toObject());
     c.audio = paramSetFromJson(o.value(QLatin1String("audio")).toObject());
     c.title = paramSetFromJson(o.value(QLatin1String("title")).toObject());
