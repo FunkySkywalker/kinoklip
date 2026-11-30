@@ -95,8 +95,8 @@ namespace clipattributes {
 /// Media items of the clips selected in the timeline (with their linked partners' items,
 /// unique, selection order).
 [[nodiscard]] QStringList timelineTargets(const AppContext& ctx);
-/// Media clips (with an audio-capable file) among the clips selected in the timeline,
-/// selection order. These are the targets of Clip Attributes opened from the timeline.
+/// Media clips (with an audio-capable file) among the clips selected in the timeline and
+/// their linked partners, selection order. These are the targets of Clip Attributes opened from the timeline.
 [[nodiscard]] QVector<quint64> timelineClips(const AppContext& ctx);
 /// Applies @p attributes to the items @p ids as one undo step ("Clip Attributes"); their
 /// clips follow (Project::syncDerived()). Returns whether anything changed.

@@ -440,11 +440,14 @@ QVector<quint64> timelineClips(const AppContext& ctx)
     if (!ctx.project || !ctx.selection)
         return out;
     const TimelineData& data = ctx.project->timeline()->data();
-    for (const quint64 clipId : ctx.selection->clips()) {
-        const ClipData* clip = editops::clipById(data, clipId);
-        if (clip && clip->kind == ClipKind::Media && !out.contains(clipId)
-            && !editableItems(*ctx.project, {clip->mediaId}).isEmpty())
-            out.append(clipId);
+    // Linked partners too: selecting the video half still reroutes its audio.
+    for (const quint64 selected : ctx.selection->clips()) {
+        for (const quint64 clipId : editops::linkedClips(data, selected)) {
+            const ClipData* clip = editops::clipById(data, clipId);
+            if (clip && clip->kind == ClipKind::Media && !out.contains(clipId)
+                && !editableItems(*ctx.project, {clip->mediaId}).isEmpty())
+                out.append(clipId);
+        }
     }
     return out;
 }
