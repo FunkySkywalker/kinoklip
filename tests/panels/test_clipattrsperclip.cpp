@@ -47,7 +47,7 @@ class TestClipAttrsPerClip : public QObject
     /// Duplicates clip @p id with copy / paste right behind it; returns the copy's id.
     static quint64 duplicate(PanelFixture& f, quint64 id)
     {
-        const Clipboard cb = editops::copyClips(f.project.timeline()->data(), {id});
+        const editops::Clipboard cb = editops::copyClips(f.project.timeline()->data(), {id});
         f.project.beginEdit(QStringLiteral("Paste"));
         const QVector<quint64> ids = editops::pasteClips(f.project.timeline()->mutableData(), cb, 100);
         f.project.endEdit();
