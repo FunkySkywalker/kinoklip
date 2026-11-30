@@ -145,6 +145,9 @@ namespace kk::serialization {
 ///   Optional keys added without a bump (an older build ignores them and loses only the feature): a
 ///   timeline's "outputBlanking" (the aspect ratio of Timeline > Output Blanking, a number; absent =
 ///   Off), shown by an older build with the full picture.
+///   A media clip's "audioMapping" ({"channelFormat", "left", "right"}: its own audio routing from Clip
+///   Attributes opened on the timeline clip; absent = follows the media pool item), shown by an
+///   older build with the item's routing.
 /// - 24 (1.13): Fusion clips. A timeline may carry "fusion": true (always with
 ///   "compound") and "fusionComposition" (the Compositing page graph all instances share), and
 ///   a media pool item may have the kind "fusion". Files of versions 1 - 23 have none and load

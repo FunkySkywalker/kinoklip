@@ -37,6 +37,12 @@ void connectDialogActions(
     if (actions.contains(QStringLiteral("clip.attributes"))) {
         QAction* attributes = actions.action(QStringLiteral("clip.attributes"));
         QObject::connect(attributes, &QAction::triggered, window, [&ctx, window, attributes] {
+            // From timeline clips the audio routing is per clip (spec 31.16).
+            const QVector<quint64> clips = clipattributes::timelineClips(ctx);
+            if (!clips.isEmpty()) {
+                clipattributes::editClips(*ctx.project, clips, window);
+                return;
+            }
             QStringList ids = clipattributes::timelineTargets(ctx);
             if (ids.isEmpty())
                 ids = attributes->data().toStringList();

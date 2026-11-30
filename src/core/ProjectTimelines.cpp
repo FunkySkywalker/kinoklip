@@ -232,12 +232,16 @@ void Project::syncDerived()
         if (!item.attributes.isDefault())
             attributesOf.insert(item.id, item.attributes);
     }
+    const auto effectiveAttributes = [&](const ClipData& c) {
+        const ClipAttributes item = attributesOf.value(c.mediaId);
+        return c.audioMapping ? withAudioMapping(item, *c.audioMapping) : item;
+    };
     const auto attributesOutdated = [&](const TimelineData& t) {
         for (const auto* tracks : {&t.videoTracks, &t.audioTracks}) {
             for (const TrackData& track : *tracks) {
                 for (const ClipData& c : track.clips) {
                     if (c.kind == ClipKind::Media
-                        && !(c.attributes == attributesOf.value(c.mediaId)))
+                        && !(c.attributes == effectiveAttributes(c)))
                         return true;
                 }
             }
@@ -249,7 +253,7 @@ void Project::syncDerived()
             for (TrackData& track : *tracks) {
                 for (ClipData& c : track.clips) {
                     if (c.kind == ClipKind::Media)
-                        c.attributes = attributesOf.value(c.mediaId);
+                        c.attributes = effectiveAttributes(c);
                 }
             }
         }

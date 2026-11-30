@@ -434,6 +434,21 @@ QStringList timelineTargets(const AppContext& ctx)
     return editableItems(*ctx.project, ids);
 }
 
+QVector<quint64> timelineClips(const AppContext& ctx)
+{
+    QVector<quint64> out;
+    if (!ctx.project || !ctx.selection)
+        return out;
+    const TimelineData& data = ctx.project->timeline()->data();
+    for (const quint64 clipId : ctx.selection->clips()) {
+        const ClipData* clip = editops::clipById(data, clipId);
+        if (clip && clip->kind == ClipKind::Media && !out.contains(clipId)
+            && !editableItems(*ctx.project, {clip->mediaId}).isEmpty())
+            out.append(clipId);
+    }
+    return out;
+}
+
 bool apply(Project& project, const QStringList& ids, const ClipAttributes& attributes)
 {
     const QStringList items = editableItems(project, ids);
@@ -476,6 +491,70 @@ bool setInputLut(Project& project, const QStringList& ids, const QString& path)
     else
         project.cancelEdit();
     return changed;
+}
+
+bool applyToClips(Project& project, const QVector<quint64>& clipIds, const ClipAttributes& result,
+    bool audioChanged)
+{
+    const AudioMapping mapping = audioMappingOf(result);
+    bool changed = false;
+    project.beginEdit(QObject::tr("Clip Attributes"));
+    // Everything but the routing belongs to the media pool item.
+    QStringList seen;
+    for (const quint64 clipId : clipIds) {
+        const ClipData* clip = editops::clipById(project.timeline()->data(), clipId);
+        if (!clip || seen.contains(clip->mediaId))
+            continue;
+        seen.append(clip->mediaId);
+        const MediaItem* item = project.mediaPool()->item(clip->mediaId);
+        if (!item || item->kind != MediaItemKind::File)
+            continue;
+        const ClipAttributes wanted = withAudioMapping(result, audioMappingOf(item->attributes));
+        if (!(item->attributes == wanted)) {
+            project.mediaPool()->setItemAttributes(clip->mediaId, wanted);
+            changed = true;
+        }
+    }
+    if (audioChanged) {
+        TimelineData& data = project.timeline()->mutableData();
+        for (const quint64 clipId : clipIds) {
+            ClipData* clip = editops::clipById(data, clipId);
+            if (clip && clip->kind == ClipKind::Media && clip->audioMapping != mapping) {
+                clip->audioMapping = mapping;
+                changed = true;
+            }
+        }
+    }
+    if (changed)
+        project.endEdit();
+    else
+        project.cancelEdit();
+    return changed;
+}
+
+bool editClips(Project& project, const QVector<quint64>& clipIds, QWidget* parent)
+{
+    const ClipData* first = nullptr;
+    for (const quint64 clipId : clipIds) {
+        first = editops::clipById(project.timeline()->data(), clipId);
+        if (first)
+            break;
+    }
+    if (!first)
+        return false;
+    const MediaItem* source = project.mediaPool()->item(first->mediaId);
+    if (!source || source->kind != MediaItemKind::File)
+        return false;
+    // The dialog shows the clip's own routing (its override, else the item's).
+    MediaItem shown = *source;
+    shown.attributes = withAudioMapping(shown.attributes,
+        first->audioMapping.value_or(audioMappingOf(source->attributes)));
+    const AudioMapping before = audioMappingOf(shown.attributes);
+    ClipAttributesDialog dialog(shown, int(clipIds.size()), parent);
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+    const ClipAttributes result = dialog.result();
+    return applyToClips(project, clipIds, result, audioMappingOf(result) != before);
 }
 
 bool edit(Project& project, const QStringList& ids, QWidget* parent)

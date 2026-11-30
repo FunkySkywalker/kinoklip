@@ -231,6 +231,11 @@ struct ClipData
     /// Media clips: the Clip Attributes of the media pool item (MediaItem::attributes),
     /// mirrored by Project::syncDerived() so render snapshots need no media pool lookup.
     ClipAttributes attributes;
+    /// Media clips: this clip's own audio channel routing (Clip Attributes opened from a
+    /// timeline clip, spec 31.16). std::nullopt = follows the media pool item. When set,
+    /// syncDerived() puts it into `attributes` instead of the item's routing. A copy of the
+    /// clip (duplicate, paste, split) carries its own independent copy.
+    std::optional<AudioMapping> audioMapping;
     /// Compositing page node graph (core/Composition.h). When set, the clip shows the
     /// composition's output instead of its source picture; the clip's effects, masks,
     /// transform, opacity and compositing then apply on top. std::nullopt = no composition

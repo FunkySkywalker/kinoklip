@@ -50,9 +50,10 @@ inline constexpr int kMutedChannel = -1;
 inline constexpr int kMixAllChannels = -2;
 
 /// Interpretation of one media pool item. Stored on MediaItem::attributes (the single source
-/// of truth, edited by Clip > Clip Attributes for pool items and timeline clips alike) and
-/// mirrored into ClipData::attributes of every clip of that item by Project::syncDerived(),
-/// so render snapshots carry it without a media pool lookup. Plain value type.
+/// of truth, edited by Clip > Clip Attributes) and mirrored into ClipData::attributes of every
+/// clip of that item by Project::syncDerived(), so render snapshots carry it without a media
+/// pool lookup. The audio channel routing may be overridden per timeline clip
+/// (ClipData::audioMapping); the mirror then carries the clip's own routing. Plain value type.
 struct ClipAttributes
 {
     // ---- Video ----
@@ -106,6 +107,33 @@ struct ClipAttributes
 
     friend bool operator==(const ClipAttributes&, const ClipAttributes&) = default;
 };
+
+/// The channel routing part of ClipAttributes ("---- Audio ----"): what a timeline clip can
+/// override for itself (ClipData::audioMapping, spec 31.16).
+struct AudioMapping
+{
+    ChannelFormat channelFormat = ChannelFormat::Auto;
+    int left = 0;
+    int right = 1;
+
+    friend bool operator==(const AudioMapping&, const AudioMapping&) = default;
+};
+
+/// The channel routing of @p attributes.
+[[nodiscard]] inline AudioMapping audioMappingOf(const ClipAttributes& attributes)
+{
+    return {attributes.channelFormat, attributes.left, attributes.right};
+}
+
+/// @p attributes with its channel routing replaced by @p mapping.
+[[nodiscard]] inline ClipAttributes withAudioMapping(
+    ClipAttributes attributes, const AudioMapping& mapping)
+{
+    attributes.channelFormat = mapping.channelFormat;
+    attributes.left = mapping.left;
+    attributes.right = mapping.right;
+    return attributes;
+}
 
 /// True when audio track @p track (0-based) is used by new edits under @p attributes.
 [[nodiscard]] inline bool audioTrackUsed(const ClipAttributes& attributes, int track)
