@@ -216,6 +216,7 @@ Still to do:
 - [ ] Color: Motion Effects palette: temporal and spatial Noise Reduction with Better / Faster modes
 - [ ] Color: Magic Mask palette: draw a stroke on a person or object and it follows (local open model, optional)
 - [ ] Color: Color Match palette: Shot Match to another clip, and a colour chart
+- [ ] Color: Effects library on the Color page: drop video effects and OpenFX plugins onto Color nodes (requested on Discord)
 - [x] Color: Generate 3D LUT (CUBE) from a grade, in the clip strip's context menu with 17, 33 and 65 point cubes (spec 146; windows, qualifiers and blur are not part of a LUT)
 - [x] Color: node types Outside, Key Mixer, Splitter / Combiner and Compound Node, typed node labels, and an Alpha Output node with key input and output ports
 - [x] Color: Gallery albums, Memories A to Z, Power Grade albums, Import Still and Export Still (image and our own grade file; Resolve DRX is not read; spec 151)
