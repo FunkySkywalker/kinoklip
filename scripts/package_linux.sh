@@ -395,7 +395,7 @@ QT_TRANSLATIONS="$(qtpaths6 --query QT_INSTALL_TRANSLATIONS 2>/dev/null || true)
 [ -d "$QT_TRANSLATIONS" ] || QT_TRANSLATIONS=/usr/share/qt6/translations # Arch
 [ -d "$QT_TRANSLATIONS" ] || QT_TRANSLATIONS=/usr/share/qt6/translations
 mkdir -p "$APPDIR/usr/share/kinoklip/translations"
-for code in ru de uk es; do
+for code in ru de uk es zh_CN; do
     if [ -f "$QT_TRANSLATIONS/qtbase_$code.qm" ]; then
         cp -L "$QT_TRANSLATIONS/qtbase_$code.qm" "$APPDIR/usr/share/kinoklip/translations/"
     else

@@ -68,8 +68,8 @@ app, use [New issue](https://github.com/SeniorMatt/kinoklip/issues/new/choose) o
 live in `.github/ISSUE_TEMPLATE/` (`scripts/check_issue_forms.py` checks them).
 
 ## Translating Kinoklip
-The interface is available in English (the source language), German, Spanish, Russian and
-Ukrainian. The translations are Qt Linguist files, one per language, in
+The interface is available in English (the source language), German, Spanish, Russian,
+Ukrainian and Chinese (Simplified). The translations are Qt Linguist files, one per language, in
 `resources/translations/kinoklip_<code>.ts`; they are compiled into the application at build time
 (`lrelease`, CMake option: Qt6 LinguistTools; without it the application is built English-only).
 Open a file in Qt Linguist (`linguist`) or any text editor and fill in the `<translation>`
@@ -92,8 +92,8 @@ DaVinci Resolve and the Kdenlive / Shotcut interfaces for the same language wher
   `QT_TRANSLATE_NOOP("<context>", "...")` where they are written.
 - **Guard:** `check_translations` (quick group) fails when `helper_strings.cpp` is out of date, a
   helper text is missing from a .ts file, or any entry of a .ts file is still `unfinished`. After
-  changing a UI text, run `update_translations`, translate the new entries in all four files and
-  remove their `type="unfinished"` before committing.
+  changing a UI text, run `update_translations`, translate the new entries in all translation
+  files and remove their `type="unfinished"` before committing.
 - **Add a language:** copy an existing file to `kinoklip_<code>.ts` and change `language="..."`
   in its first line, run `update_translations`, translate, add the code and the language's own
   name to `languages()` in `src/core/Translations.cpp`, and the Qt translations of the language

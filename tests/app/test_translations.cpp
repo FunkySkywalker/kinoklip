@@ -244,7 +244,8 @@ private slots:
             QVERIFY(!l.name.isEmpty());
         }
         QCOMPARE(codes, (QStringList {QStringLiteral("en"), QStringLiteral("de"),
-                            QStringLiteral("es"), QStringLiteral("ru"), QStringLiteral("uk")}));
+                            QStringLiteral("es"), QStringLiteral("ru"), QStringLiteral("uk"),
+                            QStringLiteral("zh")}));
     }
 
     void resolveLanguageOrder()
@@ -281,7 +282,7 @@ private slots:
 
     void shippedFilesLoad()
     {
-        for (const char* code : {"ru", "de", "uk", "es"}) {
+        for (const char* code : {"ru", "de", "uk", "es", "zh"}) {
             QTranslator t;
             QVERIFY2(t.load(QStringLiteral(":/translations/kinoklip_%1.qm")
                                 .arg(QLatin1String(code))),
@@ -293,7 +294,7 @@ private slots:
     /// Every language really changes a menu text of the application.
     void shippedTranslationsApply()
     {
-        for (const char* code : {"ru", "de", "uk", "es"}) {
+        for (const char* code : {"ru", "de", "uk", "es", "zh"}) {
             i18n::installLanguage(QLatin1String(code));
             const QString text = QCoreApplication::translate("kk::CommandLine", "Non-linear video editor");
             QVERIFY2(text != QLatin1String("Non-linear video editor"), code);
