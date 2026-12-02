@@ -14,7 +14,7 @@
 
 namespace kk::retimebar {
 
-inline constexpr double kBarHeight = 16; ///< speed bar under the clip's name band (px)
+inline constexpr double kBarHeight = 16; ///< speed bar at the top of the clip, above the name band (px)
 inline constexpr double kNameBand = 15; ///< TimelinePainter's name band height (px)
 inline constexpr double kHandleHalfWidth = 5; ///< speed point / end handle grab half width
 inline constexpr double kBottomHandleHeight = 9; ///< retime handle at the bottom of a point

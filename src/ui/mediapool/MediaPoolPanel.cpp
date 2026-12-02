@@ -78,8 +78,8 @@ constexpr int kZoomSliderMinWidth = 30; ///< px; narrower than this the slider i
 constexpr int kSearchChrome = 56; ///< px: search icon, clear button and text margins
 /// Below this panel width the bins sidebar hides itself (unless the user chose explicitly), so
 /// the grid keeps at least two tile columns in the narrow Edit page column.
-constexpr int kAutoBinsMinWidth = 460;
-constexpr int kBinsWidth = 130;
+constexpr int kAutoBinsMinWidth = 380;
+constexpr int kBinsWidth = 100;
 constexpr int kItemsWidth = 400;
 constexpr int kGridSpacing = 4;
 constexpr int kStackGrid = 0;

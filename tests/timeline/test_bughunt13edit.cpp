@@ -239,12 +239,12 @@ private slots:
         });
         b.step("trim tool slide", [&] {
             const QRectF r = b.clipRect(c);
-            const QPoint band(int(r.center().x()), int(r.top() + 5));
+            const QPoint band(int(r.center().x()), int(r.bottom() - 5));
             b.drag(band, band + QPoint(30, 0));
         });
         b.step("trim tool slip", [&] {
             const QRectF r = b.clipRect(c);
-            const QPoint body(int(r.center().x()), int(r.bottom() - 5));
+            const QPoint body(int(r.center().x()), int(r.top() + 5));
             b.drag(body, body + QPoint(30, 0));
         });
         b.c.setTool(TimelineTool::Blade);

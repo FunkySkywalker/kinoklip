@@ -113,10 +113,15 @@ TimelinePanel::TimelinePanel(AppContext& ctx, QWidget* parent)
         {"edit.split", "clip.flag", "mark.add_marker", nullptr},
     };
     m_toolBar->addWidget(makeViewOptionsButton());
-    m_toolBar->addSeparator();
+    // Resolve centres the edit tool groups: stretch on both sides of them.
+    auto* leftSpacer = new QWidget(m_toolBar);
+    leftSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_toolBar->addWidget(leftSpacer);
+    bool firstGroup = true;
     for (const auto& group : groups) {
-        if (!m_toolBar->actions().isEmpty())
+        if (!firstGroup)
             m_toolBar->addSeparator();
+        firstGroup = false;
         for (const char* id : group) {
             if (id && ctx.actions && ctx.actions->contains(QLatin1String(id)))
                 m_toolBar->addAction(ctx.actions->action(QLatin1String(id)));

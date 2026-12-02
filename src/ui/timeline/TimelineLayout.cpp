@@ -279,7 +279,10 @@ QRect TimelineLayout::headerNameRect(int row) const
         return {};
     // The same bounds as TimelinePainter's track name.
     if (nameBelowButtons(row)) {
-        const int top = patch.bottom() + kHeaderLineGap + 3;
+        // Rows tall enough for the clip count under the name pull the name up to the patch row.
+        const bool countBelow = m_rows[size_t(row)].height - m_rows[size_t(row)].laneHeight
+            >= kClipCountMinHeight;
+        const int top = patch.bottom() + (countBelow ? 2 : kHeaderLineGap + 3);
         return QRect(10, top, kHeaderWidth - 20, kHeaderNameLine);
     }
     int right = kHeaderWidth;

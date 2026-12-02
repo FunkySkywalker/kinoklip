@@ -392,8 +392,10 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
 
     const double bandH = r.height() >= kMinBandRow ? kBandHeight : r.height();
     const QRectF visible(visLeft, r.top(), visRight - visLeft, r.height());
-    const QRectF band(visLeft, r.top(), visible.width(), bandH);
-    const QRectF content(visLeft, r.top() + bandH, visible.width(), r.height() - bandH);
+    // The name band sits at the BOTTOM of the clip, the picture / waveform above it.
+    const double bandTop = r.bottom() - bandH;
+    const QRectF band(visLeft, bandTop, visible.width(), bandH);
+    const QRectF content(visLeft, r.top(), visible.width(), r.height() - bandH);
 
     p.fillRect(band, base);
     const QColor contentColor = base.darker(165);
@@ -490,7 +492,7 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
         const int tcW = tc.isEmpty() ? 0 : sourceTimecodeWidth(clip) + kSourceTcGap;
         const bool showTc = tcW > 0 && nameRoom - tcW > 40;
         const QString& name = elidedName(clip, label, showTc ? nameRoom - tcW : nameRoom);
-        const double baseline = r.top() + (bandH + m_fontAscent) / 2.0 - 1;
+        const double baseline = bandTop + (bandH + m_fontAscent) / 2.0 - 1;
         p.drawText(QPointF(visLeft + 5, baseline), name);
         if (showTc) {
             p.setPen(base.lighter(175));
@@ -514,7 +516,7 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
         const double right
             = std::min(r.right(), viewRight) - (hasFx ? 20 : 0) - (hasComp ? 20 : 0) - 3;
         double x = right - kFlagMark;
-        const double y = r.top() + (bandH - kFlagMark) / 2.0;
+        const double y = bandTop + (bandH - kFlagMark) / 2.0;
         for (int i = int(flagPalette().size()) - 1; i >= 0; --i) {
             if (!(flags & (1u << i)))
                 continue;
@@ -552,7 +554,7 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
     // clip-local frames; only those inside the visible part of the clip are drawn.
     if (!clip.markers.isEmpty() && bandH >= 8) {
         p.setRenderHint(QPainter::Antialiasing, true);
-        const double cy = r.top() + bandH / 2.0;
+        const double cy = bandTop + bandH / 2.0;
         for (const Marker& m : clip.markers) {
             if (m.frame < 0 || m.frame >= clip.duration)
                 continue;
@@ -567,7 +569,7 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
                 if (right > left) {
                     p.setPen(Qt::NoPen);
                     p.setBrush(withAlpha(m.color, 120)); // user data: the marker's colour
-                    p.drawRoundedRect(QRectF(left, r.top() + bandH - 4, right - left, 3), 1.5, 1.5);
+                    p.drawRoundedRect(QRectF(left, bandTop + bandH - 4, right - left, 3), 1.5, 1.5);
                 }
             }
             if (x < visLeft - 4 || x > visRight + 4)
@@ -930,7 +932,8 @@ void TimelinePainter::paintKeyframes(
     QPainter& p, const TimelinePaintInput& in, const ClipData& clip, const QRectF& r)
 {
     const TimelineLayout& L = *in.layout;
-    const double y = r.bottom() - 5;
+    const double bandH = r.height() >= kMinBandRow ? kBandHeight : 0.0;
+    const double y = r.bottom() - bandH - 5;
     const double left = std::max(r.left(), double(kHeaderWidth)) - 4;
     const double right = std::min(r.right(), double(L.viewSize().width())) + 4;
     bool penSet = false;
@@ -966,7 +969,7 @@ QRectF TimelinePainter::fxBadgeRect(const QRectF& r, double viewRight)
     const double bandH = r.height() >= kMinBandRow ? kBandHeight : r.height();
     if (r.width() < 4 || visRight - visLeft <= 30 || bandH < 12)
         return {};
-    return QRectF(visRight - badgeW - 3, r.top() + 2, badgeW, bandH - 4);
+    return QRectF(visRight - badgeW - 3, r.bottom() - bandH + 2, badgeW, bandH - 4);
 }
 
 void TimelinePainter::paintTransitionBlock(QPainter& p, const QRectF& r, bool in, bool selected)
@@ -1500,6 +1503,25 @@ void TimelinePainter::paintHeaders(QPainter& p, const TimelinePaintInput& in)
             const QFontMetrics boldMetrics(nameFont);
             p.drawText(QPointF(nr.left(), nr.center().y() + boldMetrics.ascent() / 2.0 - 1),
                 boldMetrics.elidedText(name, Qt::ElideRight, nr.width()));
+            const bool audioPageHdr = L.audioPageHeaders() && ref.type == TrackType::Audio;
+            if (r.height() - L.rows()[size_t(row)].laneHeight >= kClipCountMinHeight
+                && !audioPageHdr) {
+                // The clip count under the name, dim.
+                p.setFont(m_smallFont);
+                p.setPen(m_textDim);
+                const QString count = track.clips.size() == 1
+                    ? qtr("1 Clip")
+                    : qtr("%1 Clips").arg(track.clips.size());
+                p.drawText(QPointF(nr.left(), nr.bottom() + m_fontAscent - 2), count);
+            }
+            if (!video && !subtitle && !audioPageHdr) {
+                // Audio channel layout at the right of the patch row ("2.0" = stereo).
+                p.setFont(m_smallFont);
+                p.setPen(m_textDim);
+                const QString layout = track.mix.mono ? QStringLiteral("1.0") : QStringLiteral("2.0");
+                p.drawText(QRect(0, patch.top(), kHeaderWidth - 8, patch.height()),
+                    Qt::AlignVCenter | Qt::AlignRight, layout);
+            }
         } else if (nameRoom > 10) {
             p.setFont(m_smallFont);
             p.setPen(m_text);
