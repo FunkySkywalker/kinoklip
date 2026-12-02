@@ -173,7 +173,7 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     // A header darker than the window (near-black top and page bars) would merge with the
     // dark key rows: take a shade between window and header, nearer the window.
     c.keyRuler = c.dark && c.header.lightness() < c.window.lightness()
-        ? mixColors(c.window, c.header, 0.3)
+        ? mixColors(c.window, c.header, 0.25)
         : c.header;
 
     c.cached = c.link;
