@@ -87,6 +87,7 @@ struct Fixture
         window->show();
         window->activateWindow();
         QVERIFY(QTest::qWaitForWindowExposed(window.get()));
+        window->editPage()->setPanelVisible(PanelId::Inspector, true); // closed by default
     }
 
     QAction* action(const char* id) const { return actions.action(QLatin1String(id)); }

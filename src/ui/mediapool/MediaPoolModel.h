@@ -140,7 +140,7 @@ public:
     };
 
     /// Default size poster frames are scaled to fit (16:9 tile; setPosterSize() changes it).
-    static constexpr QSize kPosterSize {144, 81};
+    static constexpr QSize kPosterSize {80, 45};
 
     /// Creates the model for @p project's media pool.
     explicit MediaPoolModel(Project* project, QObject* parent = nullptr);

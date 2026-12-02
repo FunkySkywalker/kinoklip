@@ -3677,3 +3677,12 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 | 208.2 | Track headers of rows 60 px or taller show the track name with the clip count under it ("7 Clips"); Edit page audio headers show the channel layout ("2.0" stereo, "1.0" mono) at the right of the patch row. | Done (test_timelinelayout nameLineSitsUnderTheButtons) |
 | 208.3 | The timeline tool bar centres the edit tool groups: the view options button stays at the left, zoom controls at the right. | Done |
 | 208.4 | The media pool shows its bin list from 380 px wide (was 460), so the Edit page column shows the bins beside the clip grid. | Done |
+
+## 209. Edit page proportions measured against Resolve's (round 2)
+
+| # | Behaviour | Status |
+|---|---|---|
+| 209.1 | The Edit page starts with the media pool alone: the Inspector is closed (Top bar > Inspector or clicking a clip's fx badge / transition opens it). Layouts saved before version 5 lose their stored Inspector visibility once; every other stored choice stays. | Done |
+| 209.2 | Default proportions at 1920x1080: top bar 30 px, viewers and media pool about 474 px high, timeline ruler 26 px, video track rows 84 px, audio track rows 58 px (clip counts show from 56 px), media pool thumbnails 80 px wide. | Done |
+| 209.3 | A linked clip shows a small link glyph (drawn by us) before its name in the name band; the band shows no duration text. | Done |
+| 209.4 | Open: a separate source patch beside the destination patch (needs a source-track mapping feature), Smart Bins pinned to the bottom of the bins sidebar. | Open |

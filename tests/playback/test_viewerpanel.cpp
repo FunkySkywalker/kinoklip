@@ -554,6 +554,7 @@ private Q_SLOTS:
         window.resize(1600, 900);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
+        page.setPanelVisible(PanelId::Inspector, true); // the layout this test was written for
         ViewerPanel* source = page.sourceViewer();
         ViewerPanel* program = page.timelineViewer();
         page.setSingleViewer(true);
