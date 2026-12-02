@@ -89,7 +89,11 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
 
     c.chromeSeparator = mixColors(c.window, c.text, 0.2);
     c.chromeSeparator.setAlpha(255);
-    c.chromePanelTitle = c.dark && c.header.lightness() < c.window.lightness() ? c.window : c.header;
+    // Near-black top and page bars (the Kinoklip scheme): panel title bars and toolbars sit a
+    // little below the window, not on it (Resolve: #222127 under a #282830 panel).
+    c.chromePanelTitle = c.dark && c.header.lightness() < c.window.lightness()
+        ? mixColors(c.window, c.header, 0.4)
+        : c.header;
 
     c.link = or_(r.link, p.color(QPalette::Link));
     c.visited = or_(r.visited, p.color(QPalette::LinkVisited));
@@ -103,7 +107,10 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     c.complementaryText = or_(r.complementaryText, c.dark ? c.text : c.view);
 
     // Clips: role colour pulled towards the view background.
-    const double clipMix = c.dark ? kClipMixDark : kClipMixLight;
+    // The Kinoklip scheme (near-black header below a lighter window) carries Resolve's clip
+    // colours in its role colours, so clips take them unmixed.
+    const bool kinoklipLook = c.dark && c.header.lightness() < c.window.lightness();
+    const double clipMix = kinoklipLook ? 0.0 : c.dark ? kClipMixDark : kClipMixLight;
     const auto fill = [&](const QColor& role) { return mixColors(role, c.view, clipMix); };
     const QColor yellow = mixColors(c.neutral, c.positive, 0.4);
     c.videoClip = fill(c.link);
