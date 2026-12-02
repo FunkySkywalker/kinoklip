@@ -3756,6 +3756,10 @@ The program was probably closed by the system because the computer ran out of me
         <source>Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own.</source>
         <translation>Рендерит каждую аудиодорожку с выбранным клипом (или с включённым селектором дорожки) вместе с её эффектами и фейдером на отдельную новую аудиодорожку.</translation>
     </message>
+    <message>
+        <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
+        <translation>Страница цвета: показывает палитру LUT, обзор таблиц соответствия, в области палитр.</translation>
+    </message>
 </context>
 <context>
     <name>kk::ActionRegistry</name>
@@ -35282,6 +35286,10 @@ Restart Kinoklip to apply them.</source>
     <message>
         <source>Bounce &amp;Selected Tracks</source>
         <translation>Свести &amp;выбранные дорожки</translation>
+    </message>
+    <message>
+        <source>LUTs</source>
+        <translation>Таблицы LUT</translation>
     </message>
 </context>
 <context>

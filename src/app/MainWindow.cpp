@@ -604,6 +604,17 @@ void MainWindow::buildInterfaceBar()
         // A drag resting on the button of a panel that takes drops opens the panel (spec 74).
         if (toggle.takesDrops)
             m_interfaceBar->enableSpringLoad(action);
+        // Resolve's Color page bar also has LUTs after the Gallery and Lightbox after the Nodes.
+        const QString id = QLatin1String(toggle.actionId);
+        const QString extra = id == QLatin1String("view.toggle_gallery")
+            ? QStringLiteral("view.show_luts")
+            : id == QLatin1String("view.toggle_nodes") ? QStringLiteral("color.lightbox") : QString();
+        if (!extra.isEmpty() && m_ctx.actions->contains(extra)) {
+            if (toggle.leftSide)
+                m_interfaceBar->addLeftAction(m_ctx.actions->action(extra));
+            else
+                m_interfaceBar->addRightAction(m_ctx.actions->action(extra));
+        }
     }
 }
 
@@ -825,6 +836,11 @@ void MainWindow::syncPanelToggles()
         action->setEnabled(available);
         action->setChecked(available && page->isPanelVisible(toggle.panel));
         m_interfaceBar->setActionShown(action, available);
+    }
+    for (const char* id : {"view.show_luts", "color.lightbox"}) {
+        if (m_ctx.actions->contains(QLatin1String(id)))
+            m_interfaceBar->setActionShown(
+                m_ctx.actions->action(QLatin1String(id)), page && page == m_colorPage);
     }
     QAction* singleViewer = m_ctx.actions->action(QStringLiteral("view.single_viewer"));
     singleViewer->setEnabled(page == m_editPage);

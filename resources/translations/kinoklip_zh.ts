@@ -3740,6 +3740,10 @@ The program was probably closed by the system because the computer ran out of me
         <source>Cuts or switches the multicam clip under the playhead to angle %1 (see Cut Mode and Switch Mode).</source>
         <translation>将播放头下的多机位片段剪切或切换到机位 %1（参见剪切模式和切换模式）。</translation>
     </message>
+    <message>
+        <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
+        <translation>调色页面：在调色板区域显示 LUT 面板，即查找表浏览器。</translation>
+    </message>
 </context>
 <context>
     <name>kk::ActionRegistry</name>
@@ -35234,6 +35238,10 @@ Restart Kinoklip to apply them.</source>
     <message>
         <source>Toggle Auto Select A%1</source>
         <translation>切换自动选择 A%1</translation>
+    </message>
+    <message>
+        <source>LUTs</source>
+        <translation>LUT</translation>
     </message>
 </context>
 <context>
