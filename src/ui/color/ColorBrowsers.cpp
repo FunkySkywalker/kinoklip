@@ -50,6 +50,7 @@ constexpr int kStartRole = Qt::UserRole + 2;
 constexpr int kGradedRole = Qt::UserRole + 3;
 constexpr int kCurrentRole = Qt::UserRole + 4;
 constexpr int kNumberRole = Qt::UserRole + 5;
+constexpr int kNameRole = Qt::UserRole + 6;
 
 /// Paints a clips strip entry: number and track over the thumbnail, timecode below; the
 /// clip being graded outlined, a mark on graded clips, selected clips tinted.
@@ -64,7 +65,7 @@ public:
     {
         const int line = option.fontMetrics.height();
         return {ColorFrameSource::kThumbSize.width() + 8,
-            ColorFrameSource::kThumbSize.height() + line + 6};
+            ColorFrameSource::kThumbSize.height() + 2 * line + 6};
     }
 
     void paint(
@@ -99,6 +100,12 @@ public:
             const QSize s = img.size().scaled(thumb.size(), Qt::KeepAspectRatio);
             p->drawImage(QRect(thumb.center() - QPoint(s.width() / 2, s.height() / 2), s), img);
         }
+        // The clip's name under the picture (Resolve shows the clip's format there), small.
+        p->setPen(pal.color(QPalette::PlaceholderText));
+        const QRect label(r.left() + 2, thumb.bottom() + 1, r.width() - 4, line);
+        p->drawText(label, Qt::AlignLeft | Qt::AlignVCenter,
+            option.fontMetrics.elidedText(
+                index.data(kNameRole).toString(), Qt::ElideRight, label.width()));
         if (index.data(kGradedRole).toBool()) {
             // A small dot: this clip has a grade.
             p->setPen(Qt::NoPen);
@@ -878,7 +885,7 @@ ColorClipStrip::ColorClipStrip(
     setToolTip(tr("Click a clip to grade it; Ctrl / Shift click selects several; "
                   "middle-click copies a clip's grade to the selected clips"));
     const int line = fontMetrics().height();
-    setFixedHeight(ColorFrameSource::kThumbSize.height() + line + 6 + 2 * frameWidth()
+    setFixedHeight(ColorFrameSource::kThumbSize.height() + 2 * line + 6 + 2 * frameWidth()
         + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 6);
     connect(project->timeline(), &Timeline::changed, this, &ColorClipStrip::rebuild);
     connect(project, &Project::projectReset, this, &ColorClipStrip::rebuild);
@@ -938,6 +945,7 @@ void ColorClipStrip::rebuild()
         it->setData(kTrackRole, QStringLiteral("V%1").arg(loc->track.index + 1));
         it->setData(kStartRole, timecode::formatRecord(c.start, data));
         it->setData(kGradedRole, !c.grade.isEmpty());
+        it->setData(kNameRole, c.name);
         it->setToolTip(c.name.isEmpty() ? tr("Clip %1").arg(i + 1) : c.name);
         if (m_frames)
             it->setData(Qt::DecorationRole, m_frames->thumbnail(c.id));
@@ -1111,11 +1119,23 @@ void ColorMiniTimeline::paintEvent(QPaintEvent*)
     p.fillRect(rect(), palette().color(QPalette::Base).darker(110));
     const TimelineData& data = m_project->timeline()->data();
     const int tracks = std::max<int>(1, int(data.videoTracks.size()));
-    const double laneH = std::max(4.0, (height() - 6.0) / tracks);
+    // A thin ruler of timecodes on top (like Resolve's), the lanes below it.
+    const int ruler = height() >= 36 ? 13 : 0;
+    if (ruler) {
+        p.setPen(palette().color(QPalette::PlaceholderText));
+        const int marks = std::max(2, width() / 150);
+        for (int i = 0; i < marks; ++i) {
+            const int64_t f = length() * i / marks;
+            const double mx = xOf(f);
+            p.drawLine(QPointF(mx, ruler - 3), QPointF(mx, ruler));
+            p.drawText(QPointF(mx + 3, ruler - 3), timecode::formatRecord(f, data));
+        }
+    }
+    const double laneH = std::max(4.0, (height() - ruler - 6.0) / tracks);
     const quint64 current = m_session ? m_session->clipId() : 0;
     for (int t = 0; t < int(data.videoTracks.size()); ++t) {
         // Highest track on top, like the Edit page.
-        const double y = 3 + (tracks - 1 - t) * laneH;
+        const double y = ruler + 3 + (tracks - 1 - t) * laneH;
         for (const ClipData& c : data.videoTracks[size_t(t)].clips) {
             const QRectF r(
                 xOf(c.start), y + 1, std::max(1.0, xOf(c.end()) - xOf(c.start) - 1), laneH - 2);
