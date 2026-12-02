@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PageBar implementation.
 #include "app/PageBar.h"
+#include "app/AppInfo.h"
 
+#include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/SpringLoad.h"
 #include "ui/common/StyleTokens.h"
+#include "ui/common/UiFonts.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QLabel>
+#include <QPixmap>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QToolButton>
@@ -27,11 +33,53 @@ PageBar::PageBar(QWidget* parent)
     setFixedHeight(kBarHeight);
     m_root = new QHBoxLayout(this);
     m_root->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceM, 0);
+    // Left: the app icon and name (R21 shows its own name there); right: small project buttons.
+    // Both sides get the same width so the page buttons sit in the middle of the window.
+    m_brand = new QWidget(this);
+    m_brand->setObjectName(QStringLiteral("PageBarBrand"));
+    auto* brand = new QHBoxLayout(m_brand);
+    brand->setContentsMargins(10, 0, 0, 0);
+    brand->setSpacing(6);
+    auto* logo = new QLabel(m_brand);
+    // The owner's pixel-art icon at its own 16 px size (the dev build has its own).
+    logo->setPixmap(QPixmap(QStringLiteral(":/icons/app/%1-16.png")
+            .arg(appinfo::devBuildCommit().isEmpty() ? QStringLiteral("kinoklip")
+                                                     : QStringLiteral("kinoklip-dev"))));
+    auto* name = new QLabel(QApplication::applicationDisplayName(), m_brand);
+    name->setObjectName(QStringLiteral("PageBarBrandName"));
+    name->setFont(uifonts::font(uifonts::Role::SmallEmphasis, name->font()));
+    brand->addWidget(logo);
+    brand->addWidget(name);
+    brand->addStretch(1);
+    m_root->addWidget(m_brand);
     m_root->addStretch(1);
     m_buttons = new QHBoxLayout;
     m_buttons->setSpacing(metrics::kSpaceM);
     m_root->addLayout(m_buttons);
     m_root->addStretch(1);
+    m_trailing = new QWidget(this);
+    m_trailingLayout = new QHBoxLayout(m_trailing);
+    m_trailingLayout->setContentsMargins(0, 0, 4, 0);
+    m_trailingLayout->setSpacing(14);
+    m_trailingLayout->addStretch(1);
+    m_root->addWidget(m_trailing);
+    constexpr int kSideWidth = 200;
+    m_brand->setFixedWidth(kSideWidth);
+    m_trailing->setFixedWidth(kSideWidth);
+}
+
+void PageBar::addTrailingAction(QAction* action, const QString& iconName)
+{
+    auto* button = new QToolButton(m_trailing);
+    button->setIcon(kk::icon(iconName));
+    button->setIconSize(QSize(14, 14));
+    button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setProperty("kkFrameless", true);
+    button->setToolTip(QString(action->text()).remove(QLatin1Char('&')).remove(QChar(0x2026)));
+    connect(button, &QToolButton::clicked, action, &QAction::trigger);
+    m_trailingLayout->addWidget(button);
+    m_trailingButtons.append(button);
 }
 
 void PageBar::setLeadingWidget(QWidget* widget)
@@ -92,6 +140,9 @@ void PageBar::applyLook()
         const int icon = kk ? style::kPageIcon : kIconSize;
         b->setIconSize(QSize(icon, icon));
         b->setMinimumWidth(kk ? style::kPageButtonWidth : kButtonMinWidth);
+        b->setMaximumWidth(kk ? style::kPageButtonWidth : QWIDGETSIZE_MAX);
+        // Small labels under the icons, like R21 (10 px).
+        b->setFont(kk ? uifonts::font(uifonts::Role::Tiny, QFont()) : QFont());
         if (kk) {
             b->setFixedHeight(style::kPageBarHeight - 1); // the bar's own top line
         } else {

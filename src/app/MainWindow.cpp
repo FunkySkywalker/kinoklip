@@ -252,6 +252,12 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
             tr("%1 page — coming in a later version").arg(placeholder->iconText()));
         m_pageBar->addPageAction(placeholder);
     }
+    // Right end of the page bar: Project Manager and Project Settings, where R21 has them.
+    for (const auto& [id, glyph] : {std::pair {"file.project_manager", "project_home"},
+             std::pair {"file.project_settings", "project_settings"}}) {
+        if (QAction* a = ctx.actions->action(QLatin1String(id)))
+            m_pageBar->addTrailingAction(a, QLatin1String(glyph));
+    }
 
     describeStandardActions(*ctx.actions); // status tips; the menu reference reads them
     m_menuLayout = menulayout::layout();

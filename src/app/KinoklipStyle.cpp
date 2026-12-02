@@ -880,7 +880,9 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         QPalette pal = o->palette;
         const QColor bright = c.dark ? QColor(255, 255, 255) : QColor(0, 0, 0); // current: white (7:1 and more)
         const bool current = on(o, State_On) || hover;
-        const QColor col = current ? bright : tk::mix(c.window, c.text, enabled ? 0.9 : 0.4); // others: clearly readable
+        // Page bar: the other pages are dim grey like R21's; elsewhere clearly readable.
+        const QColor col = current ? bright
+                                   : tk::mix(c.window, c.text, !enabled ? 0.4 : page ? 0.42 : 0.9);
         pal.setColor(QPalette::ButtonText, col);
         pal.setColor(QPalette::WindowText, col);
         copy.palette = pal;
@@ -889,8 +891,8 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         if (page && on(o, State_On))
             p->fillRect(o->rect, c.pageActive);
         QProxyStyle::drawComplexControl(control, &copy, p, widget);
-        if ((page || tab) && on(o, State_On)) {
-            const int h = page ? tk::kPageUnderline : tk::kTabUnderline;
+        if (tab && on(o, State_On)) { // the current page is the near-black tile only
+            const int h = tk::kTabUnderline;
             p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), c.mark);
         }
         return;

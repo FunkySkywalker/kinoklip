@@ -24,6 +24,10 @@ public:
     /// Appends a button for @p pageAction (icon + text).
     void addPageAction(QAction* pageAction);
 
+    /// Small buttons at the right end (Project Manager, Project Settings in R21's place): each
+    /// triggers @p action and shows the icon @p iconName with the action's text as tooltip.
+    void addTrailingAction(QAction* action, const QString& iconName);
+
     /// Puts @p widget at the left end of the bar (the Vim mode line, spec section 83).
     void setLeadingWidget(QWidget* widget);
     /// A widget laid over the whole bar when shown (the Vim `:` line replaces the mode line).
@@ -40,6 +44,10 @@ private:
     QList<QToolButton*> m_pageButtons;
     QHBoxLayout* m_buttons = nullptr;
     QHBoxLayout* m_root = nullptr;
+    QWidget* m_brand = nullptr; ///< app icon and name at the left (Kinoklip style)
+    QWidget* m_trailing = nullptr; ///< same width as m_brand, so the pages stay centred
+    QHBoxLayout* m_trailingLayout = nullptr;
+    QList<QToolButton*> m_trailingButtons;
     QWidget* m_overlay = nullptr;
 };
 
