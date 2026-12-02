@@ -12,6 +12,10 @@ Breaking them is the most serious mistake a contributor can make here.
 - **Public, open specifications and libraries**: Qt, KDE Frameworks, FFmpeg, OpenGL, the
   freedesktop.org standards, file-format specifications, papers.
 - **Feedback from the project owner** in words and screenshots of Kinoklip itself.
+- **Public screenshots of Resolve as a layout reference** (owner decision, 2026-12-02): panel
+  arrangement, proportions, spacing, density and the colour values of its interface may be matched
+  by looking at published screenshots. Nothing is taken from them: icons and artwork are drawn
+  from scratch (rule 1), and the screenshots are never committed (rule 3).
 - **Other open-source projects.** Before building a new feature or fixing a hard problem, find
   an open-source project that already does it (Kdenlive, Shotcut, Olive, OpenShot, Blender's
   video editor, Natron, Ardour, Audacity, MLT, VLC, mpv, Neovim...), first confirm that theirs
