@@ -587,7 +587,8 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
         m_wheels[size_t(w)] = wheel;
         auto* bars = new PrimaryBars(w, barsPage);
         m_bars[size_t(w)] = bars;
-        wheelsRow->addWidget(wheel, 1);
+        wheel->setMaximumSize(172, 160); // compact: four across, not filling the panel
+        wheelsRow->addWidget(wheel, 1, Qt::AlignCenter);
         barsRow->addWidget(bars, 1);
         for (QObject* src : {static_cast<QObject*>(wheel), static_cast<QObject*>(bars)}) {
             auto start = [this, label] {
@@ -747,6 +748,7 @@ void PrimariesPanel::setBarsMode(bool bars)
 {
     m_modes->setCurrentIndex(bars ? 1 : 0);
     (bars ? m_barsButton : m_wheelsButton)->setChecked(true);
+    emit modeChanged();
 }
 
 bool PrimariesPanel::barsMode() const
@@ -821,7 +823,8 @@ HdrPanel::HdrPanel(ColorSession* session, QWidget* parent)
         const QString label = wheelName(w);
         auto* wheel = new ColorWheel(w, this);
         m_wheels[size_t(w)] = wheel;
-        wheelsRow->addWidget(wheel, 1);
+        wheel->setMaximumSize(172, 160); // compact: four across, not filling the panel
+        wheelsRow->addWidget(wheel, 1, Qt::AlignCenter);
         connect(wheel, &ColorWheel::dragStarted, this, [this, label] {
             if (m_session)
                 m_session->beginGesture(label);
@@ -1434,6 +1437,13 @@ void ColorCurvesPanel::updateButtons()
 {
     m_channelRow->setVisible(isChannelCurve(m_editor->curve()));
     m_softRow->setVisible(isChannelCurve(m_editor->curve()));
+    emit modeChanged();
+}
+
+QString ColorCurvesPanel::modeName() const
+{
+    const QAbstractButton* b = m_modes->checkedButton();
+    return b ? b->text() : QString();
 }
 
 } // namespace kk
