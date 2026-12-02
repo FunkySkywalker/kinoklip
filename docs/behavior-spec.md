@@ -3666,3 +3666,12 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 | 207.5 | What cannot be translated is reported with its line and reason instead of a broken picture: `#include`, pointers and references, multi-dimensional arrays, `long` / `short` / `char`, printf, CUDA / OpenCL / Metal specific code, text strings, more than 8 + 2 parameters, a missing `transform()` / `transition()`, an entry parameter that is not known, unknown DEFINE_UI_PARAMS types. A file that cannot be translated or compiled leaves the picture as it is and logs the reason once (the Inspector does not show it yet). | Done (`test_colormanagement` unsupportedFeaturesAreNamed, dctlErrorsLeavePictureAlone) |
 | 207.6 | Three example files written for Kinoklip: `resources/dctl/exposure_contrast.dctl`, `mono_tint.dctl` and `push_slide.dctl` (transition). | Done (`test_colormanagement`) |
 | 207.7 | Not done: a CPU path (the effect is GPU only; with OpenGL missing the picture is not changed), `#include`, multi-dimensional arrays, ES (Raspberry Pi) strictness about int to float conversions, showing the translation error and the file's labels in the Inspector, the DCTL LUT and OFX forms. | Open |
+
+## 208. Edit page layout like Resolve's (timeline clips, track headers, tool bar, media pool)
+
+| # | Behaviour | Status |
+|---|---|---|
+| 208.1 | A timeline clip shows its picture (thumbnails) or waveform over the whole body and the name band (15 px, clip colour, name, fx / node badges, flags, clip marker diamonds) at the BOTTOM of the clip. The speed bar sits at the top of the clip, the level line and fade handles above the name band. The Trim tool slides a clip when the press is in the name band (bottom), slips elsewhere. Clip markers are picked in the name band. | Done (test_parity spec8_6_trimToolNameBandSlides, test_waveforms, test_retimebar) |
+| 208.2 | Track headers of rows 60 px or taller show the track name with the clip count under it ("7 Clips"); Edit page audio headers show the channel layout ("2.0" stereo, "1.0" mono) at the right of the patch row. | Done (test_timelinelayout nameLineSitsUnderTheButtons) |
+| 208.3 | The timeline tool bar centres the edit tool groups: the view options button stays at the left, zoom controls at the right. | Done |
+| 208.4 | The media pool shows its bin list from 380 px wide (was 460), so the Edit page column shows the bins beside the clip grid. | Done |

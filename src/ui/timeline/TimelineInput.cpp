@@ -267,7 +267,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent* event)
         if (behaviour.trimToolSlideInNameBar) {
             if (const ClipData* c = ops::clipById(data, hit.clipId)) {
                 const QRectF r = m_layout.clipRect(hit.row, *c);
-                slide = pos.y() < r.top() + kClipNameBandPx;
+                slide = pos.y() >= r.bottom() - kClipNameBandPx;
             }
         }
         if (m_drag.modifiers & Qt::AltModifier)

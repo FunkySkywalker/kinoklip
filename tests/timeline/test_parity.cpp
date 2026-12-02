@@ -437,12 +437,12 @@ private slots:
         v.put(kV1, mediaClip(40, 20));
         v.c.setTool(TimelineTool::Trim);
         const QRectF r = v.clipRect(mid);
-        const QPoint band(int(r.center().x()), int(r.top() + 5));
+        const QPoint band(int(r.center().x()), int(r.bottom() - 5));
         v.drag(band, band + QPoint(50, 0));
         QCOMPARE(layout(v.f.view(), kV1), QStringLiteral("0:25 25:20 45:15"));
         // Lower part slips (layout unchanged, source moves).
         const int64_t src = ops::clipById(v.f.view(), mid)->sourceInUs;
-        const QPoint body(int(r.center().x() + 50), int(r.bottom() - 5));
+        const QPoint body(int(r.center().x() + 50), int(r.top() + 5));
         v.drag(body, body + QPoint(30, 0));
         QCOMPARE(layout(v.f.view(), kV1), QStringLiteral("0:25 25:20 45:15"));
         QCOMPARE(ops::clipById(v.f.view(), mid)->sourceInUs, src - 3 * 40000);

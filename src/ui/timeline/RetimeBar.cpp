@@ -11,7 +11,7 @@ Geometry geometry(const ClipData& clip, const QRectF& clipRect, const TimelineLa
     Geometry g;
     if (clipRect.height() < kMinClipHeight || clipRect.width() < 8)
         return g;
-    g.bar = QRectF(clipRect.left(), clipRect.top() + kNameBand, clipRect.width(), kBarHeight);
+    g.bar = QRectF(clipRect.left(), clipRect.top(), clipRect.width(), kBarHeight);
     const QVector<retime::Segment> segs = retime::segments(clip);
     for (int i = 0; i < segs.size(); ++i) {
         const double x0 = layout.frameToX(double(clip.start + segs[i].startLocal));

@@ -327,7 +327,7 @@ std::optional<std::pair<quint64, int64_t>> TimelineWidget::clipMarkerNear(QPoint
     if (!clip || clip->markers.isEmpty())
         return std::nullopt;
     const QRectF r = m_layout.clipRect(hit.row, *clip);
-    if (pos.y() > r.top() + levellines::kNameBand)
+    if (pos.y() < r.bottom() - levellines::kNameBand)
         return std::nullopt; // the diamonds sit in the name band
     std::optional<std::pair<quint64, int64_t>> best;
     double bestDistance = kMarkerGrabPx;

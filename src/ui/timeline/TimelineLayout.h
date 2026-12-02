@@ -31,7 +31,7 @@ inline constexpr int kSectionGap = 6; ///< divider between the video and the aud
 inline constexpr int kEdgeGrabPx = 7; ///< width of the trim zones at clip edges
 /// Half-width of the roll zone centred on a cut between two touching clips (spec 8.2/8.5).
 inline constexpr int kRollZonePx = 2;
-/// Height of the clip name band at the top of a clip (trim tool: slide zone, spec 8.6).
+/// Height of the clip name band at the bottom of a clip (trim tool: slide zone, spec 8.6).
 inline constexpr int kClipNameBandPx = 15;
 inline constexpr int kResizeGrabPx = 3; ///< header bottom edge that resizes a track
 /// Half-width of the playhead's head in the ruler (drawn and grabbed, spec 48.1).
@@ -46,6 +46,8 @@ inline constexpr int kTwoLineHeaderMinHeight = 2 * kHeaderButton + 14;
 inline constexpr int kHeaderLineGap = 4;
 /// Rows at least this tall show the track name on its own line under the buttons.
 inline constexpr int kNameBelowMinHeight = 44;
+/// Rows at least this tall show the clip count under the track name (Resolve's "7 Clips").
+inline constexpr int kClipCountMinHeight = 60;
 /// Height of that name line.
 inline constexpr int kHeaderNameLine = 16;
 /// Zoom limits in pixels per frame: ~2.5 h of 25 fps per 1000 px .. 48 px per frame.
