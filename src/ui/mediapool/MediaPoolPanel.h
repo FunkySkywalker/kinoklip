@@ -428,7 +428,7 @@ private:
     QStringList m_history; ///< bin keys opened, oldest first (goBack() / goForward())
     int m_historyIndex = 0; ///< the entry shown (or last shown) in m_history
     bool m_recordHistory = true; ///< false while the history itself or a rebuild changes the bin
-    int m_thumbnailStep = 5; ///< index into kThumbnailWidths (144 px)
+    int m_thumbnailStep = 1; ///< index into kThumbnailWidths (80 px)
     int m_zoomWheel = 0; ///< Ctrl+wheel angle not yet turned into a size step
     double m_wheelRemainder = 0; ///< scroll pixels below 1 px left from high-resolution wheels
 };

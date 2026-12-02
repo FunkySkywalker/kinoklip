@@ -482,7 +482,9 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
     // A clip with a composition (Compositing page) gets a node badge left of the fx badge.
     const bool hasComp = clip.composition.has_value();
     const double badgeW = (hasFx ? 18 : 0) + (hasComp ? 20 : 0) + flagsW;
-    const int nameRoom = int(visible.width() - 10 - badgeW);
+    // A linked clip (video + audio pair) shows a small link glyph before its name.
+    const double glyphW = clip.linkGroup != 0 && visible.width() > 60 ? 14.0 : 0.0;
+    const int nameRoom = int(visible.width() - 10 - badgeW - glyphW);
     if (nameRoom > 12 && bandH >= 12) {
         p.setFont(m_smallFont);
         p.setPen(clip.enabled ? sc().textOn(base) : m_textDim);
@@ -493,23 +495,26 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
         const bool showTc = tcW > 0 && nameRoom - tcW > 40;
         const QString& name = elidedName(clip, label, showTc ? nameRoom - tcW : nameRoom);
         const double baseline = bandTop + (bandH + m_fontAscent) / 2.0 - 1;
-        p.drawText(QPointF(visLeft + 5, baseline), name);
+        if (glyphW > 0) {
+            // Two interlocked rounded links, drawn from scratch.
+            const QPointF c(visLeft + 5 + 5, bandTop + bandH / 2.0);
+            p.save();
+            p.setRenderHint(QPainter::Antialiasing, true);
+            p.setPen(QPen(p.pen().color(), 1.2));
+            p.setBrush(Qt::NoBrush);
+            p.translate(c);
+            p.rotate(-45);
+            p.drawRoundedRect(QRectF(-5, -2.2, 6.5, 4.4), 2.2, 2.2);
+            p.drawRoundedRect(QRectF(-1.5, -2.2, 6.5, 4.4), 2.2, 2.2);
+            p.restore();
+        }
+        p.drawText(QPointF(visLeft + 5 + glyphW, baseline), name);
         if (showTc) {
             p.setPen(base.lighter(175));
             p.drawText(
-                QPointF(visLeft + 5 + elidedNameWidth(clip) + kSourceTcGap, baseline),
+                QPointF(visLeft + 5 + glyphW + elidedNameWidth(clip) + kSourceTcGap, baseline),
                 tc);
             p.setPen(clip.enabled ? sc().textOn(base) : m_textDim);
-        }
-        // Duration only when the full name fits with room to spare (duration-aware text).
-        if (name == label && !showTc && nameRoom > 150) {
-            const int nameW = elidedNameWidth(clip);
-            int durW = 0;
-            const QString& dur = durationText(clip, in.data->fps, durW);
-            if (nameW + durW + 24 < nameRoom) {
-                p.setPen(base.lighter(175));
-                p.drawText(QPointF(visRight - 6 - badgeW - durW, baseline), dur);
-            }
         }
     }
     if (flagMarks > 0 && visible.width() > flagsW + 24) {

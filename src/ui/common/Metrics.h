@@ -18,7 +18,7 @@ inline constexpr int kSpaceXl = 16; ///< page-level gaps, empty state padding
 inline constexpr int kPanelTitleHeight = 30; ///< panel title bars (fits a Breeze combo box)
 inline constexpr int kToolIconSize = 16; ///< icons in title bars and the interface bar
 inline constexpr int kTransportIconSize = 18; ///< viewer transport / timeline tool bar icons
-inline constexpr int kInterfaceBarHeight = 36; ///< top panel-toggle strip
+inline constexpr int kInterfaceBarHeight = 30; ///< top panel-toggle strip
 inline constexpr int kPageBarHeight = 42; ///< bottom page strip
 /// Minimum width of a combo box in a panel title bar: room for "100%" / "Quarter" plus the
 /// Breeze arrow and frame padding (the owner's feedback: Fit / Auto looked cramped).

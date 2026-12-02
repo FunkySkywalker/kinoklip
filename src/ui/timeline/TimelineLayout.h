@@ -20,10 +20,10 @@ namespace kk {
 
 /// Fixed metrics of the timeline view (logical pixels).
 namespace timelinemetrics {
-inline constexpr int kRulerHeight = 30; ///< time ruler at the top of the view
+inline constexpr int kRulerHeight = 26; ///< time ruler at the top of the view
 inline constexpr int kHeaderWidth = 196; ///< track header column on the left
-inline constexpr int kDefaultVideoHeight = 66; ///< TrackData::height == 0 for video
-inline constexpr int kDefaultAudioHeight = 50; ///< TrackData::height == 0 for audio
+inline constexpr int kDefaultVideoHeight = 84; ///< TrackData::height == 0 for video
+inline constexpr int kDefaultAudioHeight = 58; ///< TrackData::height == 0 for audio
 inline constexpr int kDefaultSubtitleHeight = 40; ///< TrackData::height == 0 for subtitles
 inline constexpr int kMinTrackHeight = 26;
 inline constexpr int kMaxTrackHeight = 240;
@@ -47,7 +47,7 @@ inline constexpr int kHeaderLineGap = 4;
 /// Rows at least this tall show the track name on its own line under the buttons.
 inline constexpr int kNameBelowMinHeight = 44;
 /// Rows at least this tall show the clip count under the track name (Resolve's "7 Clips").
-inline constexpr int kClipCountMinHeight = 60;
+inline constexpr int kClipCountMinHeight = 56;
 /// Height of that name line.
 inline constexpr int kHeaderNameLine = 16;
 /// Zoom limits in pixels per frame: ~2.5 h of 25 fps per 1000 px .. 48 px per frame.

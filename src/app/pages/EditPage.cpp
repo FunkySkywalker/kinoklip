@@ -69,10 +69,10 @@ constexpr int kRightColumnWidth = 480; ///< inspector / metadata column
 /// version 1 could store side columns squeezed by the resize problem above, version 2 had the
 /// Keyframes panel in the main splitter, version 3 (up to 1.1.4) stored squeezed side columns
 /// after a start in single viewer mode (updateViewers() before the first layout).
-constexpr int kLayoutVersion = 4;
+constexpr int kLayoutVersion = 5; ///< 5: the Inspector starts closed (Resolve's default)
 constexpr int kRowsLayoutVersion = 3; ///< oldest version whose row heights are still used
-constexpr int kTopRowHeight = 520;
-constexpr int kBottomRowHeight = 440;
+constexpr int kTopRowHeight = 474;
+constexpr int kBottomRowHeight = 506;
 constexpr int kMixerWidth = 260;
 constexpr int kKeyframesMinDockHeight = 160; ///< below this a shown docked panel is resized
 /// Room kept for two viewers next to the default columns. A constant, not the viewers' size
@@ -202,9 +202,10 @@ EditPage::EditPage(AppContext& ctx, QWidget* parent)
         {PanelId::Inspector, m_inspector},
         {PanelId::Keyframes, m_keyframes},
     };
-    // Default visibility (first start): media pool + inspector, like PLAN §4.
+    // Default visibility (first start): the media pool alone, like Resolve's Edit page; the
+    // Inspector opens from the top bar or when a clip's effect / transition is clicked.
     for (PanelId id : {PanelId::Effects, PanelId::EditIndex, PanelId::Mixer, PanelId::Metadata,
-             PanelId::Keyframes})
+             PanelId::Inspector, PanelId::Keyframes})
         m_panels.value(id)->hide();
     updateColumns();
 
@@ -862,6 +863,9 @@ void EditPage::restoreLayout(const QSettings& settings)
     // Splitter states may carry visibility too; the explicit flags below win.
     for (PanelId id : kAllPanels) {
         const QString key = QStringLiteral("visible/") + panelIdToString(id);
+        // Layouts before version 5 started with the Inspector open: that default changed once.
+        if (id == PanelId::Inspector && version < 5)
+            continue;
         if (settings.contains(key))
             setPanelVisible(id, settings.value(key).toBool());
     }

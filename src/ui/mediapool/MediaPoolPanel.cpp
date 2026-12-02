@@ -65,7 +65,7 @@ constexpr char kViewModeKey[] = "mediaPool/viewMode";
 constexpr char kBinsVisibleKey[] = "mediaPool/binsVisible";
 constexpr char kColumnsKey[] = "mediaPool/columns"; ///< list of visible column keys
 constexpr char kThumbnailWidthKey[] = "mediaPool/thumbnailWidth"; ///< poster width, px
-constexpr int kDefaultThumbnailStep = 5;
+constexpr int kDefaultThumbnailStep = 1;
 static_assert(
     MediaPoolPanel::kThumbnailWidths[kDefaultThumbnailStep] == MediaPoolModel::kPosterSize.width());
 /// A wheel notch scrolls the grid / strips by one row at the system's default of 3 lines per
