@@ -591,6 +591,7 @@ void ColorPage::buildPalettes()
             QStringLiteral("ColorPaletteTab_"), box);
         connect(group, &QButtonGroup::idClicked, this,
             [this](int id) { showPalette(Palette(id)); });
+        static_cast<QHBoxLayout*>(bar->layout())->addStretch(1); // icons packed at the left
         // The header line under the icons: the shown palette's name at the left, its reset at
         // the right (like Resolve's panel headers).
         auto* header = new QWidget(box);
