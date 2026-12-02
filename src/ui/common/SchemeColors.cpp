@@ -107,10 +107,8 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     c.complementaryText = or_(r.complementaryText, c.dark ? c.text : c.view);
 
     // Clips: role colour pulled towards the view background.
-    // The Kinoklip scheme (near-black header below a lighter window) carries Resolve's clip
-    // colours in its role colours, so clips take them unmixed.
     const bool kinoklipLook = c.dark && c.header.lightness() < c.window.lightness();
-    const double clipMix = kinoklipLook ? 0.0 : c.dark ? kClipMixDark : kClipMixLight;
+    const double clipMix = c.dark ? kClipMixDark : kClipMixLight;
     const auto fill = [&](const QColor& role) { return mixColors(role, c.view, clipMix); };
     const QColor yellow = mixColors(c.neutral, c.positive, 0.4);
     c.videoClip = fill(c.link);
@@ -122,9 +120,22 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     c.adjustmentClip = fill(mixColors(c.link, c.textDim, 0.6));
     c.generatorClip = fill(mixColors(c.visited, c.neutral, 0.55));
     c.subtitleClip = fill(mixColors(c.neutral, c.textDim, 0.5));
+    if (kinoklipLook) {
+        // Resolve-like clip palette (values sampled from public screenshots): the role colours
+        // stay as they are for text, meters and links.
+        c.videoClip = QColor(0x30, 0x78, 0xa6);
+        c.audioClip = QColor(0x18, 0x91, 0x5f);
+        c.nestedClip = QColor(0x2a, 0x8a, 0x8a);
+        c.nestedAudioClip = QColor(0x1b, 0x7f, 0x78);
+        c.titleClip = QColor(0x7a, 0x5a, 0xa8);
+        c.generatorClip = QColor(0xa1, 0x71, 0xa1);
+        c.adjustmentClip = QColor(0x5a, 0x7a, 0x92);
+        c.solidClip = QColor(0x6b, 0x6e, 0x75);
+        c.subtitleClip = QColor(0xbd, 0xaf, 0x94);
+    }
 
-    c.videoTrack = mixColors(c.link, c.view, kBadgeMix);
-    c.audioTrack = mixColors(c.positive, c.view, kBadgeMix);
+    c.videoTrack = mixColors(kinoklipLook ? c.videoClip : c.link, c.view, kBadgeMix);
+    c.audioTrack = mixColors(kinoklipLook ? c.audioClip : c.positive, c.view, kBadgeMix);
     c.subtitleTrack = mixColors(mixColors(c.neutral, c.textDim, 0.35), c.view, kBadgeMix);
 
     c.selection = c.neutral;
