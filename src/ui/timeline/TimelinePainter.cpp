@@ -379,10 +379,14 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
         = in.mediaPool && !clip.mediaId.isEmpty() ? in.mediaPool->item(clip.mediaId) : nullptr;
     const QColor base = clipColor(clip, track.type, poolItem);
 
-    // Sub-pixel / tiny clips (zoomed far out): one rectangle, nothing else.
+    // Sub-pixel / tiny clips (zoomed far out): one rectangle with a dark line at its start, so
+    // a run of short clips still shows as separate clips instead of one merged block.
     if (r.width() < 4) {
-        p.fillRect(QRectF(r.left(), r.top(), std::max(1.0, r.width()), r.height()),
+        const double w = std::max(1.0, r.width());
+        p.fillRect(QRectF(r.left(), r.top(), w, r.height()),
             selected ? sc().selection : (clip.enabled ? base.lighter(115) : base.darker(200)));
+        if (w >= 2)
+            p.fillRect(QRectF(r.left(), r.top(), 1.0, r.height()), base.darker(260));
         return;
     }
 
