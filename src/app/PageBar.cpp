@@ -6,6 +6,7 @@
 #include "ui/common/Metrics.h"
 #include "ui/common/SpringLoad.h"
 #include "ui/common/StyleTokens.h"
+#include "ui/common/UiFonts.h"
 
 #include <QAction>
 #include <QApplication>
@@ -41,10 +42,7 @@ PageBar::PageBar(QWidget* parent)
     logo->setPixmap(QApplication::windowIcon().pixmap(16, 16));
     auto* name = new QLabel(QApplication::applicationDisplayName(), m_brand);
     name->setObjectName(QStringLiteral("PageBarBrandName"));
-    QFont nameFont = name->font();
-    nameFont.setPixelSize(11);
-    nameFont.setBold(true);
-    name->setFont(nameFont);
+    name->setFont(uifonts::font(uifonts::Role::SmallEmphasis, name->font()));
     brand->addWidget(logo);
     brand->addWidget(name);
     brand->addStretch(1);
@@ -138,10 +136,8 @@ void PageBar::applyLook()
         b->setIconSize(QSize(icon, icon));
         b->setMinimumWidth(kk ? style::kPageButtonWidth : kButtonMinWidth);
         b->setMaximumWidth(kk ? style::kPageButtonWidth : QWIDGETSIZE_MAX);
-        QFont f = b->font();
-        if (kk)
-            f.setPixelSize(style::kPageLabelPx); // small labels under the icons, like R21
-        b->setFont(kk ? f : QFont());
+        // Small labels under the icons, like R21 (10 px).
+        b->setFont(kk ? uifonts::font(uifonts::Role::Tiny, QFont()) : QFont());
         if (kk) {
             b->setFixedHeight(style::kPageBarHeight - 1); // the bar's own top line
         } else {

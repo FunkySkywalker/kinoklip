@@ -3,6 +3,7 @@
 // state says, every standard control draws without a crash in a dark and a light palette.
 #include "app/KinoklipStyle.h"
 #include "app/PageBar.h"
+#include "ui/common/UiFonts.h"
 #include "ui/audio/FaderWidget.h"
 #include "ui/common/PanelFrame.h"
 #include "ui/common/StyleTokens.h"
@@ -128,7 +129,7 @@ private slots:
         auto* button = bar.findChild<QToolButton*>();
         QVERIFY(button);
         QCOMPARE(button->maximumWidth(), tk::kPageButtonWidth);
-        QCOMPARE(button->font().pixelSize(), tk::kPageLabelPx);
+        QCOMPARE(button->font(), uifonts::font(uifonts::Role::Tiny, QFont()));
         QVERIFY(bar.findChild<QWidget*>(QStringLiteral("PageBarBrand")));
         QAction settings(QStringLiteral("Project Settings…"));
         bar.addTrailingAction(&settings, QStringLiteral("project_settings"));
