@@ -11498,6 +11498,22 @@ Thank you for watching</source>
 <context>
     <name>kk::ColorPage</name>
     <message>
+        <source>Color Wheels</source>
+        <translation>Цветовые круги</translation>
+    </message>
+    <message>
+        <source>Color Bars</source>
+        <translation>Цветовые полосы</translation>
+    </message>
+    <message>
+        <source>Log Wheels</source>
+        <translation>Лог-круги</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
         <source>Gallery</source>
         <translation>Галерея</translation>
     </message>

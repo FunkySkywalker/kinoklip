@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QStringList>
 
+class QAbstractButton;
 class QAction;
 class QButtonGroup;
 class QLabel;
@@ -176,6 +177,9 @@ private:
     [[nodiscard]] Palette paletteOfColumn(int column) const;
     void resetPalette(Palette p);
     void showRightPage(int index);
+    void updateColumnTitle(int col);
+    [[nodiscard]] QAbstractButton* paletteTab(Palette p) const;
+    void syncPaletteBar();
     void connectActions();
     void updateOutputClient();
     void updateHeader();
@@ -202,6 +206,7 @@ private:
     PanelFrame* m_viewerFrame = nullptr;
     QLabel* m_title = nullptr;
     QLabel* m_timecode = nullptr;
+    QLabel* m_nodesMode = nullptr; ///< "Clip" / "Timeline" in the nodes header
     QToolButton* m_clipButton = nullptr;
     QToolButton* m_targetButton = nullptr; ///< "Timeline": checked = the timeline grade
     QToolButton* m_bypassButton = nullptr;
@@ -235,6 +240,8 @@ private:
     QStackedWidget* m_columnStack[2] {}; ///< left (wheel) and centre (tool) palettes, side by side
     QLabel* m_columnTitle[3] {};         ///< header names: left, centre, right (Keyframes)
     QToolButton* m_columnReset[3] {};
+    QWidget* m_columnBar[3] {}; ///< icon groups of the left, centre and right panels
+    QWidget* m_paletteBar = nullptr;
     PanelFrame* m_leftFrame = nullptr;
     PanelFrame* m_centreFrame = nullptr;
     Palette m_current = Palette::Primaries; ///< the palette shown last

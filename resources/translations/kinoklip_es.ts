@@ -11486,6 +11486,22 @@ Gracias por ver</translation>
 <context>
     <name>kk::ColorPage</name>
     <message>
+        <source>Color Wheels</source>
+        <translation>Ruedas de color</translation>
+    </message>
+    <message>
+        <source>Color Bars</source>
+        <translation>Barras de color</translation>
+    </message>
+    <message>
+        <source>Log Wheels</source>
+        <translation>Ruedas log</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
         <source>Gallery</source>
         <translation>Galería</translation>
     </message>

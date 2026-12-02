@@ -1371,7 +1371,7 @@ private slots:
         }
         QLabel* title = page->paletteTitleLabel();
         QVERIFY(title);
-        QCOMPARE(title->text(), QStringLiteral("Primaries"));
+        QCOMPARE(title->text(), QStringLiteral("Primaries - Color Wheels"));
         page->showPalette(ColorPage::Palette::Luts);
         title = page->paletteTitleLabel(); // the centre panel's header now
         QVERIFY(title);

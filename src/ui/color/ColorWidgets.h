@@ -164,6 +164,8 @@ public:
     void resetAll();
 
 Q_SIGNALS:
+    /// Wheels / Bars changed (the palette header names the mode).
+    void modeChanged();
     /// The Auto Color button was pressed; the page analyses the node's input picture.
     void autoColorRequested();
 
@@ -278,8 +280,13 @@ public:
     /// The Soft Clip field of @p key (gradekeys::SoftClipLow ...), or nullptr.
     [[nodiscard]] ValueField* softClipField(const QString& key) const;
 
+    /// The shown mode's name (Custom, Hue vs Hue, ...).
+    [[nodiscard]] QString modeName() const;
+
 Q_SIGNALS:
     void pickModeChanged();
+    /// The shown curve mode changed (the palette header names it).
+    void modeChanged();
 
 private:
     void updateButtons();

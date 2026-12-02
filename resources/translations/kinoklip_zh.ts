@@ -11474,6 +11474,22 @@ Thank you for watching</source>
 <context>
     <name>kk::ColorPage</name>
     <message>
+        <source>Color Wheels</source>
+        <translation>色轮</translation>
+    </message>
+    <message>
+        <source>Color Bars</source>
+        <translation>色条</translation>
+    </message>
+    <message>
+        <source>Log Wheels</source>
+        <translation>对数色轮</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
+    <message>
         <source>Gallery</source>
         <translation>画廊</translation>
     </message>
