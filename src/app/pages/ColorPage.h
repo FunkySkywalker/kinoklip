@@ -136,6 +136,9 @@ public:
     void pickFromViewer(const QRectF& frameRect);
     void pickCurve(const QRectF& frameRect);
     [[nodiscard]] Palette currentPalette() const;
+    /// The reset button and the header name of the column that shows the current palette.
+    [[nodiscard]] QToolButton* paletteResetButton() const;
+    [[nodiscard]] QLabel* paletteTitleLabel() const;
     /// Highlight on (the viewer shows the current node's key).
     [[nodiscard]] bool isHighlighting() const { return m_highlightOn; }
     void setHighlight(bool on);
@@ -168,7 +171,11 @@ private:
     /// Resolve-like splitter proportions for the page's size (first show, Reset UI Layout).
     void applyDefaultSizes();
     QWidget* buildViewer();
-    QWidget* buildPalettes();
+    void buildPalettes();
+    QToolButton* makeReset(QWidget* parent, int column);
+    [[nodiscard]] Palette paletteOfColumn(int column) const;
+    void resetPalette(Palette p);
+    void showRightPage(int index);
     void connectActions();
     void updateOutputClient();
     void updateHeader();
@@ -225,9 +232,12 @@ private:
     PanelFrame* m_nodesFrame = nullptr;
     PanelFrame* m_scopesFrame = nullptr;
     QWidget* m_middle = nullptr;
-    QStackedWidget* m_paletteStack = nullptr;
-    QButtonGroup* m_paletteButtons = nullptr;
-    QLabel* m_paletteTitle = nullptr; ///< the shown palette's name in the palette bar
+    QStackedWidget* m_columnStack[2] {}; ///< left (wheel) and centre (tool) palettes, side by side
+    QLabel* m_columnTitle[3] {};         ///< header names: left, centre, right (Keyframes)
+    QToolButton* m_columnReset[3] {};
+    PanelFrame* m_leftFrame = nullptr;
+    PanelFrame* m_centreFrame = nullptr;
+    Palette m_current = Palette::Primaries; ///< the palette shown last
     QStackedWidget* m_rightStack = nullptr;
     QButtonGroup* m_rightButtons = nullptr;
     QSplitter* m_rows = nullptr;

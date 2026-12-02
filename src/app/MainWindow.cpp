@@ -103,7 +103,7 @@ constexpr PanelToggle kPanelToggles[] = {
     {"view.toggle_keyframes", PanelId::Keyframes, true, false}, // Resolve 20: top left
     {"view.toggle_gallery", PanelId::Gallery, true, false}, // Color page
     {"view.toggle_clips", PanelId::Clips, true, false}, // Color page
-    {"view.toggle_color_timeline", PanelId::ColorTimeline, true, false}, // Color page
+    {"view.toggle_color_timeline", PanelId::ColorTimeline, false, false}, // Color page: right group, before Nodes
     {"view.toggle_nodes", PanelId::Nodes, false, true}, // Compositing and Color page node editors
     {"view.toggle_spline", PanelId::Spline, false, false}, // Compositing page
     {"view.toggle_scopes", PanelId::Scopes, false, false}, // Color page

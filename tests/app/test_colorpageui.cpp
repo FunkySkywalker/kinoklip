@@ -1343,7 +1343,7 @@ private slots:
         QCOMPARE(f.steps(), beforeClear + 1);
         QVERIFY(f.session()->currentNode()->qualifier.colors.isEmpty());
         // The palette bar's Reset clears the mode, the colours and the finesse; undo brings them back.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int beforeReset = f.steps();
         reset->click();
@@ -1369,11 +1369,16 @@ private slots:
             QVERIFY(!tab->icon().isNull());
             QCOMPARE(tab->toolTip(), tab->text());
         }
-        auto* title = page->findChild<QLabel*>(QStringLiteral("ColorPaletteTitle"));
+        QLabel* title = page->paletteTitleLabel();
         QVERIFY(title);
         QCOMPARE(title->text(), QStringLiteral("Primaries"));
         page->showPalette(ColorPage::Palette::Luts);
+        title = page->paletteTitleLabel(); // the centre panel's header now
+        QVERIFY(title);
         QCOMPARE(title->text(), QStringLiteral("LUTs"));
+        // Both panels are up at once: the wheels stay while a tool shows beside them.
+        QVERIFY(page->primaries()->isVisible());
+        QVERIFY(page->luts()->isVisible());
         for (const char* name : {"ColorHighlightButton", "ColorWipeButton", "ColorSplitButton",
                  "ColorBypassButton", "ColorTargetButton", "ColorClipTargetButton"}) {
             auto* b = page->findChild<QToolButton*>(QLatin1String(name));
@@ -1427,7 +1432,7 @@ private slots:
         QCOMPARE(f.session()->currentNode()->value(gk::MistRadius, 0), 0.6);
         QCOMPARE(f.session()->currentNode()->value(gk::MistMix, 0), 0.8);
         // The palette bar's Reset puts every blur value back; one undo step brings them back.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int before = f.steps();
         reset->click();
@@ -1481,7 +1486,7 @@ private slots:
         mixer->preserveLuminance()->setChecked(true);
         QCOMPARE(f.session()->currentNode()->value(gk::MixerPreserve, 0), 1.0);
         // The palette bar's Reset restores the identity as one undo step.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int before = f.steps();
         reset->click();
@@ -1529,7 +1534,7 @@ private slots:
         QCOMPARE(f.session()->currentNode()->value(gk::AgxInput, 0), 4.0);
         Q_EMIT agx->exposureField()->valueCommitted(-1.5);
         QCOMPARE(f.session()->currentNode()->value(gk::AgxExposure, 0), -1.5);
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         for (const QString& key : gk::agxKeys())
@@ -1602,7 +1607,7 @@ private slots:
         QTest::mouseDClick(shadow, Qt::LeftButton, {}, c.toPoint());
         QCOMPARE(f.session()->currentNode()->value(gk::HdrShadowR, 0), 0.0);
         // The palette's Reset puts every HDR value back.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         for (const QString& key : gk::hdrKeys())
@@ -1715,7 +1720,7 @@ private slots:
         warper->resetGridButton()->click();
         QVERIFY(warpNow().isIdentity(WarpGrid::HueSat));
         QVERIFY(!warpNow().isIdentity(WarpGrid::ChromaLuma));
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         QVERIFY(warpNow().isIdentity());
@@ -1863,7 +1868,7 @@ private slots:
         QVERIFY(tr->stabilizerMode()->count() == 3);
         QVERIFY(!tr->stabilizeButton()->isEnabled());
         // The palette bar's Reset clears the tracker data of the node.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         QVERIFY(f.grade(clip).node(node)->track == GradeTrack {});
@@ -1945,7 +1950,7 @@ private slots:
         f.project.undoStack()->undo();
         QCOMPARE(f.session()->currentNode()->value(gk::MidtoneDetail, 0), 0.0);
         // The Primaries reset puts them back with everything else.
-        auto* reset = f.page()->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = f.page()->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         for (const QString& key : {gk::ColorBoost, gk::Shadows, gk::Highlights})
@@ -2026,7 +2031,7 @@ private slots:
         // The Log palette's wheels show the node's values after another selection.
         QVERIFY(log->field(gk::LogHighY)->value() > 0.0);
         // Reset (the bar's button) clears the Log values.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         reset->click();
         n = f.session()->currentNode();
         QCOMPARE(n->value(gk::LogShadowB, 0), 0.0);
@@ -2233,7 +2238,7 @@ private slots:
         s->flipButton(true)->click();
         QVERIFY(f.project.outputSizing(uid).staticValue(keys::FlipV, false).toBool());
         // The palette bar's Reset puts the shown scope back as one step.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int resetSteps = f.steps();
         reset->click();
@@ -2383,7 +2388,7 @@ private slots:
         // The palette bar's Reset removes the keys of the selected row, as one step.
         strip->select(1, 0);
         steps = f.steps();
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         QCOMPARE(strip->frames(1), QVector<int64_t> {10});
         reset->click();
