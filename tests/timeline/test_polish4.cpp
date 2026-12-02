@@ -143,7 +143,7 @@ private slots:
         const TimelineLayout& L = v.w.layout();
         const QRectF r = L.clipRect(L.rowOf({TrackType::Video, 0}), *ops::clipById(v.f.view(), id));
         QTest::mouseDClick(
-            v.vp(), Qt::LeftButton, {}, QPoint(int(std::lround(L.frameToX(30))), int(r.top()) + 7));
+            v.vp(), Qt::LeftButton, {}, QPoint(int(std::lround(L.frameToX(30))), int(r.bottom()) - 7));
         QVERIFY(opened);
         QCOMPARE(ops::clipById(v.f.view(), id)->markers[0].name, QStringLiteral("Edited"));
     }
