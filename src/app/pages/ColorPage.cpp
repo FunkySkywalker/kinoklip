@@ -728,6 +728,11 @@ void ColorPage::showPalette(Palette palette)
     m_overlay->setWindowControls(centre == Palette::Windows || centre == Palette::Tracker);
 }
 
+ColorPage::Palette ColorPage::currentPalette() const
+{
+    return m_current;
+}
+
 QToolButton* ColorPage::paletteResetButton() const
 {
     const Palette p = m_current;
