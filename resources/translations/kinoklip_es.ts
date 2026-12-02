@@ -3748,6 +3748,10 @@ Probablemente el sistema cerró el programa porque el equipo se quedó sin memor
         <source>Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own.</source>
         <translation>Renderiza cada pista de audio con un clip seleccionado (o con su selector de pista activado), con sus efectos y su fader, en una pista de audio nueva propia.</translation>
     </message>
+    <message>
+        <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>kk::ActionRegistry</name>
@@ -35258,6 +35262,10 @@ Reiniciar Kinoklip para aplicarlos.</translation>
     <message>
         <source>Bounce &amp;Selected Tracks</source>
         <translation>Convertir las pistas &amp;seleccionadas</translation>
+    </message>
+    <message>
+        <source>LUTs</source>
+        <translation type="unfinished">LUTs</translation>
     </message>
 </context>
 <context>

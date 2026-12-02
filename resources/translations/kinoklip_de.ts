@@ -3748,6 +3748,10 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
         <source>Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own.</source>
         <translation>Rendert jede Audiospur mit einem ausgewählten Clip (oder eingeschaltetem Spurwähler) mit ihren Effekten und ihrem Fader auf eine eigene neue Audiospur.</translation>
     </message>
+    <message>
+        <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>kk::ActionRegistry</name>
@@ -35258,6 +35262,10 @@ Kinoklip neu starten, um sie anzuwenden.</translation>
     <message>
         <source>Bounce &amp;Selected Tracks</source>
         <translation>&amp;Ausgewählte Spuren bouncen</translation>
+    </message>
+    <message>
+        <source>LUTs</source>
+        <translation type="unfinished">LUTs</translation>
     </message>
 </context>
 <context>

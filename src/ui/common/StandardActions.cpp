@@ -329,6 +329,7 @@ const ActionSpec kActions[] = {
     {"view.panels", "view.toggle_nodes",     QT_TRANSLATE_NOOP("kk::StandardActions", "Nodes"), "panel_nodes", true},
     {"view.panels", "view.toggle_spline",    QT_TRANSLATE_NOOP("kk::StandardActions", "Spline"), "curve_editor", true},
     {"view.panels", "view.toggle_gallery",   QT_TRANSLATE_NOOP("kk::StandardActions", "Gallery"), "image", true},
+    {"view.panels", "color.show_luts",       QT_TRANSLATE_NOOP("kk::StandardActions", "LUTs")},
     {"view.panels", "view.toggle_clips",     QT_TRANSLATE_NOOP("kk::StandardActions", "Clips"), "strip_view", true},
     {"view.panels", "view.toggle_color_timeline", QT_TRANSLATE_NOOP("kk::StandardActions", "Timeline"), "timeline", true},
     {"view.panels", "view.toggle_scopes",    QT_TRANSLATE_NOOP("kk::StandardActions", "Scopes"), "grid_view", true},

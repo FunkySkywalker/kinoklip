@@ -3756,6 +3756,10 @@ The program was probably closed by the system because the computer ran out of me
         <source>Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own.</source>
         <translation>Рендерить кожну аудіодоріжку з вибраним кліпом (або з увімкненим селектором доріжки) разом з її ефектами та фейдером на окрему нову аудіодоріжку.</translation>
     </message>
+    <message>
+        <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>kk::ActionRegistry</name>
@@ -7761,7 +7765,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Brings colors that lie outside a smaller gamut back inside it, softly, and keeps the picture in its own color space</source>
-        <translation>М'яко повертає кольори, що вийшли за межі меншого охоплення, назад у нього; зображення залишається у своєму колірному просторі</translation>
+        <translation>М&apos;яко повертає кольори, що вийшли за межі меншого охоплення, назад у нього; зображення залишається у своєму колірному просторі</translation>
     </message>
     <message>
         <source>Brush Size</source>
@@ -9657,7 +9661,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Squeezes values that are too bright and colors that are too saturated into the range, softly instead of clipping them</source>
-        <translation>М'яко вжимає в діапазон надто яскраві значення й надто насичені кольори замість обрізання</translation>
+        <translation>М&apos;яко вжимає в діапазон надто яскраві значення й надто насичені кольори замість обрізання</translation>
     </message>
     <message>
         <source>Starburst spikes from the bright lights of the picture, like a stopped-down lens</source>
@@ -19022,7 +19026,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Brings colors that lie outside a smaller gamut back inside it, softly, and keeps the picture in its own color space</source>
-        <translation>М'яко повертає кольори, що вийшли за межі меншого охоплення, назад у нього; зображення залишається у своєму колірному просторі</translation>
+        <translation>М&apos;яко повертає кольори, що вийшли за межі меншого охоплення, назад у нього; зображення залишається у своєму колірному просторі</translation>
     </message>
     <message>
         <source>Target Color Space</source>
@@ -19082,7 +19086,7 @@ Thank you for watching</source>
     </message>
     <message>
         <source>Squeezes values that are too bright and colors that are too saturated into the range, softly instead of clipping them</source>
-        <translation>М'яко вжимає в діапазон надто яскраві значення й надто насичені кольори замість обрізання</translation>
+        <translation>М&apos;яко вжимає в діапазон надто яскраві значення й надто насичені кольори замість обрізання</translation>
     </message>
     <message>
         <source>Highlight Limit</source>
@@ -35282,6 +35286,10 @@ Restart Kinoklip to apply them.</source>
     <message>
         <source>Bounce &amp;Selected Tracks</source>
         <translation>Звести &amp;вибрані доріжки</translation>
+    </message>
+    <message>
+        <source>LUTs</source>
+        <translation type="unfinished">Таблиці LUT</translation>
     </message>
 </context>
 <context>

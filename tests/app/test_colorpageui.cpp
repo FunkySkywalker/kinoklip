@@ -1356,6 +1356,38 @@ private slots:
         QVERIFY(f.session()->currentNode()->qualifier.hasFinesse());
     }
 
+    void iconLayout()
+    {
+        // Spec 44b.35: icon-only palette bar with tooltips, the palette's name as a title.
+        Fixture f;
+        f.showPage();
+        ColorPage* page = f.page();
+        for (int i = 0; i < 14; ++i) {
+            auto* tab = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteTab_%1").arg(i));
+            QVERIFY(tab);
+            QCOMPARE(tab->toolButtonStyle(), Qt::ToolButtonIconOnly);
+            QVERIFY(!tab->icon().isNull());
+            QCOMPARE(tab->toolTip(), tab->text());
+        }
+        auto* title = page->findChild<QLabel*>(QStringLiteral("ColorPaletteTitle"));
+        QVERIFY(title);
+        QCOMPARE(title->text(), QStringLiteral("Primaries"));
+        page->showPalette(ColorPage::Palette::Luts);
+        QCOMPARE(title->text(), QStringLiteral("LUTs"));
+        for (const char* name : {"ColorHighlightButton", "ColorWipeButton", "ColorSplitButton",
+                 "ColorBypassButton", "ColorTargetButton", "ColorClipTargetButton"}) {
+            auto* b = page->findChild<QToolButton*>(QLatin1String(name));
+            QVERIFY(b);
+            QCOMPARE(b->toolButtonStyle(), Qt::ToolButtonIconOnly);
+            QVERIFY(!b->icon().isNull());
+        }
+        auto* reverse = page->findChild<QToolButton*>(
+            QStringLiteral("ColorTransport_transport.play_reverse"));
+        QVERIFY(reverse);
+        QVERIFY(!reverse->icon().isNull());
+        QCOMPARE(reverse->toolButtonStyle(), Qt::ToolButtonIconOnly);
+    }
+
     void blurPalette()
     {
         Fixture f;

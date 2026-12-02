@@ -227,6 +227,7 @@ private:
     QWidget* m_middle = nullptr;
     QStackedWidget* m_paletteStack = nullptr;
     QButtonGroup* m_paletteButtons = nullptr;
+    QLabel* m_paletteTitle = nullptr; ///< the shown palette's name in the palette bar
     QStackedWidget* m_rightStack = nullptr;
     QButtonGroup* m_rightButtons = nullptr;
     QSplitter* m_rows = nullptr;
