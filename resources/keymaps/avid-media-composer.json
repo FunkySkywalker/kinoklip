@@ -209,6 +209,7 @@
         "view.toggle_keyframes": [],
         "view.keyframes_panel_toggle_view": [],
         "view.toggle_gallery": [],
+        "view.show_luts": [],
         "view.toggle_clips": [],
         "view.toggle_color_timeline": [],
         "view.toggle_scopes": [],

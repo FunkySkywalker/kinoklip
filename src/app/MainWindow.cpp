@@ -607,7 +607,7 @@ void MainWindow::buildInterfaceBar()
         // Resolve's Color page bar also has LUTs after the Gallery and Lightbox after the Nodes.
         const QString id = QLatin1String(toggle.actionId);
         const QString extra = id == QLatin1String("view.toggle_gallery")
-            ? QStringLiteral("color.show_luts")
+            ? QStringLiteral("view.show_luts")
             : id == QLatin1String("view.toggle_nodes") ? QStringLiteral("color.lightbox") : QString();
         if (!extra.isEmpty() && m_ctx.actions->contains(extra)) {
             if (toggle.leftSide)
@@ -837,7 +837,7 @@ void MainWindow::syncPanelToggles()
         action->setChecked(available && page->isPanelVisible(toggle.panel));
         m_interfaceBar->setActionShown(action, available);
     }
-    for (const char* id : {"color.show_luts", "color.lightbox"}) {
+    for (const char* id : {"view.show_luts", "color.lightbox"}) {
         if (m_ctx.actions->contains(QLatin1String(id)))
             m_interfaceBar->setActionShown(
                 m_ctx.actions->action(QLatin1String(id)), page && page == m_colorPage);

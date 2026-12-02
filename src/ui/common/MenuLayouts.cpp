@@ -173,7 +173,7 @@ Menu viewMenu()
             A("view.toggle_clips"),
             A("view.toggle_nodes"),
             A("view.toggle_gallery"),
-            A("color.show_luts"),
+            A("view.show_luts"),
             A("view.toggle_scopes"),
         }),
         M("Viewer", {

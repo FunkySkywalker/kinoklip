@@ -449,7 +449,7 @@ QWidget* ColorPage::buildViewer()
             b->setIconSize(QSize(metrics::kTransportIconSize, metrics::kTransportIconSize));
             b->setObjectName(QStringLiteral("ColorTransport_") + QLatin1String(id));
             if (id == std::string_view("transport.play_reverse"))
-                b->setIcon(colorGlyph(ColorGlyph::PlayReverse));
+                a->setIcon(colorGlyph(ColorGlyph::PlayReverse)); // the button follows its action
             else if (a->icon().isNull())
                 b->setText(a->text().remove(QLatin1Char('&')));
             trl->addWidget(b);
@@ -687,9 +687,9 @@ void ColorPage::connectActions()
     on("color.reset_node", [this] { m_session->resetNode(); });
     on("color.reset_grade", [this] { m_session->resetGrade(); });
     on("color.keyframe", [this] { m_session->toggleKeyframe(); });
-    on("color.show_luts", [this] { showPalette(Palette::Luts); });
+    on("view.show_luts", [this] { showPalette(Palette::Luts); });
     // The top bar shows these two with icons (the Color page's own glyphs).
-    if (QAction* a = registryAction(m_ctx, QStringLiteral("color.show_luts")))
+    if (QAction* a = registryAction(m_ctx, QStringLiteral("view.show_luts")))
         a->setIcon(colorGlyph(ColorGlyph::Luts));
     if (QAction* a = registryAction(m_ctx, QStringLiteral("color.lightbox")))
         a->setIcon(colorGlyph(ColorGlyph::Lightbox));

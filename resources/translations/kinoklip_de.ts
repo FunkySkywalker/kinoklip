@@ -3750,7 +3750,7 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
     </message>
     <message>
         <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
-        <translation type="unfinished"></translation>
+        <translation>Farbseite: zeigt die LUT-Palette, den Browser der Lookup-Tabellen, im Palettenbereich.</translation>
     </message>
 </context>
 <context>
@@ -35265,7 +35265,7 @@ Kinoklip neu starten, um sie anzuwenden.</translation>
     </message>
     <message>
         <source>LUTs</source>
-        <translation type="unfinished">LUTs</translation>
+        <translation>LUTs</translation>
     </message>
 </context>
 <context>

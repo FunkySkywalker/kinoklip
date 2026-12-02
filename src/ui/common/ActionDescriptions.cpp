@@ -707,7 +707,7 @@ const Description kDescriptions[] = {
         QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Color page: shows the graded frames of the clips selected in the clips strip side by side in the viewer.")},
     {"color.split_timeline",
         QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Color page: shows the clip under the playhead and its neighbours on the timeline in vertical strips, to match shots.")},
-    {"color.show_luts",
+    {"view.show_luts",
         QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.")},
     {"color.lightbox",
         QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Color page: replaces the viewer with a grid of the graded thumbnails of every clip on the timeline; click one to go to it.")},

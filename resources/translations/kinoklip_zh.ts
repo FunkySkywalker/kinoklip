@@ -3742,7 +3742,7 @@ The program was probably closed by the system because the computer ran out of me
     </message>
     <message>
         <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
-        <translation type="unfinished"></translation>
+        <translation>调色页面：在调色板区域显示 LUT 面板，即查找表浏览器。</translation>
     </message>
 </context>
 <context>
@@ -35241,7 +35241,7 @@ Restart Kinoklip to apply them.</source>
     </message>
     <message>
         <source>LUTs</source>
-        <translation type="unfinished">LUT</translation>
+        <translation>LUT</translation>
     </message>
 </context>
 <context>

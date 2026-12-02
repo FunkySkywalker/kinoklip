@@ -3750,7 +3750,7 @@ Probablemente el sistema cerró el programa porque el equipo se quedó sin memor
     </message>
     <message>
         <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
-        <translation type="unfinished"></translation>
+        <translation>Página Color: muestra la paleta LUTs, el explorador de tablas de consulta, en el área de paletas.</translation>
     </message>
 </context>
 <context>
@@ -35265,7 +35265,7 @@ Reiniciar Kinoklip para aplicarlos.</translation>
     </message>
     <message>
         <source>LUTs</source>
-        <translation type="unfinished">LUTs</translation>
+        <translation>LUTs</translation>
     </message>
 </context>
 <context>
