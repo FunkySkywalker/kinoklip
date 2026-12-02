@@ -39,10 +39,10 @@ inline constexpr int kComboArrow = 16;      ///< width of the combo box arrow co
 inline constexpr int kProgressHeight = 6;
 inline constexpr int kHeaderHeight = 22;
 inline constexpr int kPanelTitleHeight = 26;   ///< panel title bars (Resolve 21: about 18 px at 1440 wide)
-inline constexpr int kPageBarHeight = 39;      ///< bottom page bar (R21: 29 px at 1440 wide)
-inline constexpr int kPageButtonWidth = 72;    ///< page bar button (icon above the label)
-inline constexpr int kPageIcon = 14;
-inline constexpr int kPageUnderline = 2;       ///< red line under the current page
+inline constexpr int kPageBarHeight = 36;      ///< bottom page bar (R21: 36 px at 1920 wide)
+inline constexpr int kPageButtonWidth = 77;    ///< page bar button (icon above the label), side by side
+inline constexpr int kPageLabelPx = 10;        ///< page bar label size in pixels (small, like R21)
+inline constexpr int kPageIcon = 16;
 /// Custom-painted controls (Fairlight faders and knobs, Color wheels, node tiles).
 inline constexpr int kFaderGroove = 3;
 inline constexpr int kFaderCapWidth = 12;

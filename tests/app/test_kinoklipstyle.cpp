@@ -122,6 +122,17 @@ private slots:
         QVERIFY(bar.maximumHeight() != tk::kPageBarHeight);
         QApplication::setStyle(new KinoklipStyle);
         QCOMPARE(bar.maximumHeight(), tk::kPageBarHeight);
+        // R21's page bar: 36 px high, 77 px buttons side by side, small labels, the app name
+        // at the left, project buttons at the right.
+        QCOMPARE(tk::kPageBarHeight, 36);
+        auto* button = bar.findChild<QToolButton*>();
+        QVERIFY(button);
+        QCOMPARE(button->maximumWidth(), tk::kPageButtonWidth);
+        QCOMPARE(button->font().pixelSize(), tk::kPageLabelPx);
+        QVERIFY(bar.findChild<QWidget*>(QStringLiteral("PageBarBrand")));
+        QAction settings(QStringLiteral("Project Settings…"));
+        bar.addTrailingAction(&settings, QStringLiteral("project_settings"));
+        QCOMPARE(bar.findChildren<QToolButton*>().size(), 2);
     }
 
     void tab_buttons_draw_an_underline_when_checked()
