@@ -94,6 +94,7 @@ struct Fixture
         window->resize(1600, 900);
         window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window.get()));
+        window->editPage()->setPanelVisible(PanelId::Inspector, true); // closed by default
     }
 };
 

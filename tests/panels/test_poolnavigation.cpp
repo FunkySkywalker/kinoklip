@@ -240,6 +240,7 @@ private slots:
         auto* slider = panel.findChild<QSlider*>(QStringLiteral("MediaPoolThumbnailSize"));
         QVERIFY(slider && slider->isVisible());
         QCOMPARE(panel.thumbnailWidth(), MediaPoolModel::kPosterSize.width());
+        panel.setThumbnailWidth(144); // the wheel steps below start from this size
         const int defaultRow = g->gridSize().height();
 
         wheel(g->viewport(), -120, Qt::ControlModifier);
