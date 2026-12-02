@@ -587,7 +587,7 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
         m_wheels[size_t(w)] = wheel;
         auto* bars = new PrimaryBars(w, barsPage);
         m_bars[size_t(w)] = bars;
-        wheel->setMaximumSize(172, 160); // compact: four across, not filling the panel
+        wheel->setMaximumSize(186, 188); // compact: four across, not filling the panel
         wheelsRow->addWidget(wheel, 1, Qt::AlignCenter);
         barsRow->addWidget(bars, 1);
         for (QObject* src : {static_cast<QObject*>(wheel), static_cast<QObject*>(bars)}) {
@@ -823,7 +823,7 @@ HdrPanel::HdrPanel(ColorSession* session, QWidget* parent)
         const QString label = wheelName(w);
         auto* wheel = new ColorWheel(w, this);
         m_wheels[size_t(w)] = wheel;
-        wheel->setMaximumSize(172, 160); // compact: four across, not filling the panel
+        wheel->setMaximumSize(186, 188); // compact: four across, not filling the panel
         wheelsRow->addWidget(wheel, 1, Qt::AlignCenter);
         connect(wheel, &ColorWheel::dragStarted, this, [this, label] {
             if (m_session)
