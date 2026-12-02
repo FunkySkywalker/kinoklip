@@ -763,8 +763,7 @@ void ColorPage::showPalette(Palette palette)
         const qsizetype left = kLeft.indexOf(palette);
         const int col = left >= 0 ? 0 : 1;
         m_columnStack[col]->setCurrentIndex(int(col == 0 ? left : kCentre.indexOf(palette)));
-        QAbstractButton* b = findChild<QAbstractButton*>(
-            QStringLiteral("ColorPaletteTab_%1").arg(int(palette)));
+        QAbstractButton* b = paletteTab(palette);
         updateColumnTitle(col);
         if (b && !b->isChecked())
             b->setChecked(true);
@@ -778,11 +777,21 @@ ColorPage::Palette ColorPage::currentPalette() const
     return m_current;
 }
 
+QAbstractButton* ColorPage::paletteTab(Palette p) const
+{
+    // The bar sections may not be in the page's widget tree yet (the constructor), so look in each.
+    const QString name = QStringLiteral("ColorPaletteTab_%1").arg(int(p));
+    for (QWidget* section : m_columnBar) {
+        if (auto* b = section ? section->findChild<QAbstractButton*>(name) : nullptr)
+            return b;
+    }
+    return nullptr;
+}
+
 void ColorPage::updateColumnTitle(int col)
 {
     const Palette p = paletteOfColumn(col);
-    const QAbstractButton* b
-        = findChild<QAbstractButton*>(QStringLiteral("ColorPaletteTab_%1").arg(int(p)));
+    const QAbstractButton* b = paletteTab(p);
     QString text = b ? b->text() : QString();
     // "Palette - mode", like Resolve's headers ("Primaries - Color Wheels", "Curves - Custom").
     QString mode;

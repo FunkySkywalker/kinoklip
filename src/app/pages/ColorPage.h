@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QStringList>
 
+class QAbstractButton;
 class QAction;
 class QButtonGroup;
 class QLabel;
@@ -177,6 +178,7 @@ private:
     void resetPalette(Palette p);
     void showRightPage(int index);
     void updateColumnTitle(int col);
+    [[nodiscard]] QAbstractButton* paletteTab(Palette p) const;
     void syncPaletteBar();
     void connectActions();
     void updateOutputClient();
