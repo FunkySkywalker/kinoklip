@@ -101,13 +101,10 @@ public:
             p->drawImage(QRect(thumb.center() - QPoint(s.width() / 2, s.height() / 2), s), img);
         }
         // The clip's name under the picture (Resolve shows the clip's format there), small.
-        QFont small = p->font();
-        small.setPointSizeF(std::max(6.0, small.pointSizeF() * 0.85));
-        p->setFont(small);
         p->setPen(pal.color(QPalette::PlaceholderText));
         const QRect label(r.left() + 2, thumb.bottom() + 1, r.width() - 4, line);
         p->drawText(label, Qt::AlignLeft | Qt::AlignVCenter,
-            QFontMetrics(small).elidedText(
+            option.fontMetrics.elidedText(
                 index.data(kNameRole).toString(), Qt::ElideRight, label.width()));
         if (index.data(kGradedRole).toBool()) {
             // A small dot: this clip has a grade.
@@ -1125,9 +1122,6 @@ void ColorMiniTimeline::paintEvent(QPaintEvent*)
     // A thin ruler of timecodes on top (like Resolve's), the lanes below it.
     const int ruler = height() >= 36 ? 13 : 0;
     if (ruler) {
-        QFont small = font();
-        small.setPointSizeF(std::max(6.0, small.pointSizeF() * 0.8));
-        p.setFont(small);
         p.setPen(palette().color(QPalette::PlaceholderText));
         const int marks = std::max(2, width() / 150);
         for (int i = 0; i < marks; ++i) {

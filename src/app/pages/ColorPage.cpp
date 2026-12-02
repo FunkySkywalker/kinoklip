@@ -724,8 +724,8 @@ void ColorPage::showPalette(Palette palette)
         if (b && !b->isChecked())
             b->setChecked(true);
     }
-    const Palette centre = paletteOfColumn(1);
-    m_overlay->setWindowControls(centre == Palette::Windows || centre == Palette::Tracker);
+    // The window handles follow the palette picked last (Windows or Tracker), as before.
+    m_overlay->setWindowControls(palette == Palette::Windows || palette == Palette::Tracker);
 }
 
 ColorPage::Palette ColorPage::currentPalette() const
