@@ -46,6 +46,7 @@
 #include <QCompleter>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QFontMetrics>
 #include <QMenu>
 #include <QMimeData>
 #include <QPlainTextEdit>
@@ -1255,15 +1256,25 @@ void InspectorPanel::buildEffectSection(
         search->blockSignals(true);
         search->clear();
         search->blockSignals(false);
-        // Measure with every entry listed (the widest name sets the width), then with the
-        // folders only (the height of one row and of the search field part).
+        // Measure with the folders listed (the height of one row and of the search field part);
+        // the widest search match widens it by its extra text. Never measured with every entry
+        // shown: a list taller than the screen makes QMenu lay it out in columns, so the menu
+        // came out as wide as the window with the submenu arrows off their column.
         menu->setMinimumSize(0, 0);
         menu->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
-        for (const Match& m : flat)
-            m.action->setVisible(true);
-        const int width = menu->sizeHint().width();
         filter(QString());
         const QSize base = menu->sizeHint();
+        const QFontMetrics fm(menu->font());
+        int listedText = 0;
+        for (const QAction* a : menu->actions()) {
+            if (a->isVisible() && a != searchAction && !a->isSeparator())
+                listedText = std::max(listedText, fm.horizontalAdvance(a->text()));
+        }
+        int matchText = 0;
+        for (const Match& m : flat)
+            matchText = std::max(matchText, fm.horizontalAdvance(m.action->text()));
+        const int width = std::min(base.width() + std::max(0, matchText - listedText),
+            std::max(base.width(), 40 * fm.averageCharWidth() + 60));
         int listed = int(folders.size());
         for (const Match& m : flat)
             listed += m.inFolder ? 0 : 1;
