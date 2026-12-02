@@ -882,7 +882,7 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         const bool current = on(o, State_On) || hover;
         // Page bar: the other pages are dim grey like R21's; elsewhere clearly readable.
         const QColor col = current ? bright
-                                   : tk::mix(c.window, c.text, !enabled ? 0.4 : page ? 0.55 : 0.9);
+                                   : tk::mix(c.window, c.text, !enabled ? 0.4 : page ? 0.42 : 0.9);
         pal.setColor(QPalette::ButtonText, col);
         pal.setColor(QPalette::WindowText, col);
         copy.palette = pal;

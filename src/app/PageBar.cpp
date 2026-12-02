@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PageBar implementation.
 #include "app/PageBar.h"
+#include "app/AppInfo.h"
 
 #include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
@@ -11,6 +12,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QLabel>
+#include <QPixmap>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QToolButton>
@@ -39,7 +41,10 @@ PageBar::PageBar(QWidget* parent)
     brand->setContentsMargins(10, 0, 0, 0);
     brand->setSpacing(6);
     auto* logo = new QLabel(m_brand);
-    logo->setPixmap(QApplication::windowIcon().pixmap(16, 16));
+    // The owner's pixel-art icon at its own 16 px size (the dev build has its own).
+    logo->setPixmap(QPixmap(QStringLiteral(":/icons/app/%1-16.png")
+            .arg(appinfo::devBuildCommit().isEmpty() ? QStringLiteral("kinoklip")
+                                                     : QStringLiteral("kinoklip-dev"))));
     auto* name = new QLabel(QApplication::applicationDisplayName(), m_brand);
     name->setObjectName(QStringLiteral("PageBarBrandName"));
     name->setFont(uifonts::font(uifonts::Role::SmallEmphasis, name->font()));
