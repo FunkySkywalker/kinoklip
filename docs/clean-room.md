@@ -31,10 +31,14 @@ Breaking them is the most serious mistake a contributor can make here.
    project files, configuration or keymap files, and no text from the manuals, help or website.
    No traced, redrawn or recoloured copies of their icons: our icons follow generic conventions (a
    play triangle, a razor blade) and are drawn from scratch.
-2. **Never install, run, disassemble, decompile or inspect Resolve** (or its bundles, libraries,
-   databases or file formats) while developing Kinoklip. The AI agents that write Kinoklip work
-   without any access to Resolve. (Resolve was once installed on the development machine before
-   this rule; it was removed on the owner's request without being inspected, see status.md.)
+2. **Never disassemble, decompile or inspect Resolve** (its bundles, libraries, databases,
+   configuration or file formats), and the agents that write Kinoklip never install or run it.
+   Since 2026-12-04 (owner decision) the work is split in two teams: a separate screenshot agent
+   may run an installed Resolve only to take screenshots of its interface; it reads no files of
+   Resolve, writes no code and passes on nothing but the screenshots. The coding agents work from
+   those screenshots as a layout and colour reference, as with public screenshots above, and never
+   touch Resolve itself. (Resolve was once installed on the development machine before this rule;
+   it was removed on the owner's request without being inspected, see status.md.)
 3. **Never commit screenshots of Resolve** or other proprietary software. Screenshots in the
    repository show only Kinoklip, with media we generated ourselves or media that is openly
    licensed.
