@@ -8,6 +8,7 @@ Rules for adding assets: [Clean-room policy](docs/clean-room.md).
 | Path | What | Author | Licence |
 |---|---|---|---|
 | `resources/icons/*.svg` | the app's single-colour interface icons | original work for Kinoklip | GPL-3.0-or-later |
+| `resources/icons/kinoklip/*.svg` | the Kinoklip theme's icon set (style measured from screenshots: size, stroke weight, round caps, greys; every drawing made from scratch) | original work for Kinoklip | GPL-3.0-or-later |
 | `resources/icons/app/kinoklip.aseprite`, `kinoklip-<size>.png` | application icon (pixel art) and the sizes generated from it | hand-drawn by the project owner | see [Name and logo](#name-and-logo) |
 | `docs/images/logo/*.aseprite`, `*.png` | icon and "Kino Klip" lettering used in the readme | hand-drawn by the project owner | see [Name and logo](#name-and-logo) |
 | `docs/images/readme/*.png` | screenshots of Kinoklip (`scripts/readme_screenshots.py`) | Kinoklip itself, showing clips made from the photos below, sound and a node graph; the music and speech-like sound are generated with FFmpeg's `lavfi` sources (`aevalsrc`) by `scripts/guide_screenshots.py` and `scripts/readme_screenshots.py` | GPL-3.0-or-later (the photos: CC0, below) |

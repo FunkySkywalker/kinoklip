@@ -3687,3 +3687,11 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 | 209.2 | Default proportions at 1920x1080: top bar 30 px, viewers and media pool about 474 px high, timeline ruler 26 px, video track rows 84 px, audio track rows 58 px (clip counts show from 56 px), media pool thumbnails 80 px wide. | Done |
 | 209.3 | A linked clip shows a small link glyph (drawn by us) before its name in the name band; the band shows no duration text. | Done |
 | 209.4 | Open: a separate source patch beside the destination patch (needs a source-track mapping feature), Smart Bins pinned to the bottom of the bins sidebar. | Open |
+
+## 210. Kinoklip icon set
+
+| # | Requirement | Status |
+|---|---|---|
+| 210.1 | While the Kinoklip style is active, icons come from resources/icons/kinoklip/ (24 px grid, 1.75 stroke, round caps, outline with soft fills, tinted like the text) first; under every other style the older icons stay. The set is chosen at paint time, so a theme switch needs no restart. | Done |
+| 210.2 | The current page's button shows <name>-active.svg, a multicoloured variant drawn untinted (QIcon::On). | Done |
+| 210.3 | Covered: page bar, home, settings, interface bar toggles, timeline tools, viewer transport, track header buttons, media pool toolbar and the Color page glyphs. Other icons keep the older set. | Done |
