@@ -2,7 +2,6 @@
 // KinoklipStyle implementation.
 #include "app/KinoklipStyle.h"
 
-#include "ui/common/SchemeColors.h"
 #include "ui/common/StyleTokens.h"
 
 #include <QAbstractButton>
@@ -219,6 +218,9 @@ QSize KinoklipStyle::sizeFromContents(
         if (const auto* tb = qstyleoption_cast<const QStyleOptionToolButton*>(option);
             tb && instantMenu(tb) && tb->toolButtonStyle != Qt::ToolButtonIconOnly)
             s.setWidth(s.width() + tk::kMenuArrowWidth);
+        // Interface bar buttons (R21): 14 px of room each side of the icon and label.
+        if (flag(widget, "kkBarButton"))
+            s.setWidth(s.width() + 2 * tk::kBarButtonPad);
         break;
     case CT_MenuItem: {
         const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
@@ -425,9 +427,8 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
     }
     case PE_PanelMenuBar: {
         // R21: the menu bar is as dark as the interface bar, with a near-black line below.
-        const SchemeColors& sc = schemeColors();
-        p->fillRect(o->rect, c.dark ? sc.header : c.window);
-        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), sc.chromeSeparator);
+        p->fillRect(o->rect, c.dark ? c.bar : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         return;
     }
     case PE_FrameDefaultButton:
@@ -660,10 +661,9 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
     }
     case CE_ToolBar: {
         // R21 tool bars: the panel title colour with a near-black line above and below.
-        const SchemeColors& sc = schemeColors();
-        p->fillRect(o->rect, sc.chromePanelTitle);
-        p->fillRect(QRect(o->rect.left(), o->rect.top(), o->rect.width(), 1), sc.chromeSeparator);
-        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), sc.chromeSeparator);
+        p->fillRect(o->rect, c.dark ? c.header : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.top(), o->rect.width(), 1), c.barLine);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         return;
     }
     case CE_MenuBarItem: {

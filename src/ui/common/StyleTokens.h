@@ -39,6 +39,7 @@ inline constexpr int kComboArrow = 16;      ///< width of the combo box arrow co
 inline constexpr int kProgressHeight = 6;
 inline constexpr int kHeaderHeight = 22;
 inline constexpr int kPanelTitleHeight = 30;   ///< panel title bars (R21 at 1920x1080: 29 + 1 line)
+inline constexpr int kBarButtonPad = 10;       ///< extra room each side of an interface bar button
 inline constexpr int kMenuBarHeight = 20;      ///< menu bar, bottom line included (19 + 1)
 inline constexpr int kInterfaceBarHeight = 36; ///< top panel-toggle bar, bottom line included (35 + 1)
 inline constexpr int kTimelineToolbarHeight = 50; ///< timeline tool bar, lines included (49 + 1)
@@ -85,6 +86,8 @@ struct Colors
     QColor toolHover;   ///< flat tool button background on hover
     QColor toolPressed;
     QColor mark;         ///< the scheme's focus colour (red in Kinoklip): tab and page underlines, selected nodes, knob arcs
+    QColor bar;          ///< menu bar, interface bar, page bar (R21 #17181a on a #28282e window)
+    QColor barLine;      ///< the near-black line between bars and rows (R21 #090909)
     QColor pageActive;   ///< page bar button of the current page (near black)
     QColor faderCap, faderCapLine, faderGroove;
     QColor knobBody, knobArc;

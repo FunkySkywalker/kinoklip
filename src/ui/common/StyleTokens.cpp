@@ -53,6 +53,8 @@ Colors colors(const QPalette& p)
     c.toolHover = mix(c.window, c.text, 0.10);
     c.toolPressed = mix(c.window, c.text, 0.18);
     c.mark = schemeColors().focus.isValid() ? schemeColors().focus : c.accent;
+    c.bar = c.dark ? mix(c.window, black, 0.43) : mix(c.window, black, 0.1);
+    c.barLine = c.dark ? mix(c.window, black, 0.78) : mix(c.window, black, 0.25);
     c.pageActive = c.dark ? mix(c.window, black, 0.85) : mix(c.window, white, 0.5);
     c.faderCap = mix(c.window, c.text, c.dark ? 0.62 : 0.3);
     c.faderCapLine = mix(c.faderCap, black, 0.65);

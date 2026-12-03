@@ -67,6 +67,8 @@ public:
     /// Adds @p widget to the tool row above the title bar (R21's second row: 23 px + line, zoom
     /// at the left, display options at the right). The row is created with the first widget.
     void addToolRowWidget(QWidget* widget, bool right = false);
+    /// Makes @p widget (a ready toolbar with its own layout) the whole tool row, edge to edge.
+    void setToolRowContent(QWidget* widget);
     /// The title bar widget, e.g. to install an event filter for header gestures
     /// (the Keyframes panel floats / docks on a header double-click or drag).
     [[nodiscard]] QWidget* titleBar() const { return m_titleBar; }

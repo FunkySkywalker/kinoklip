@@ -519,7 +519,16 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
     const double badgeW = (hasFx ? 18 : 0) + (hasComp ? 20 : 0) + flagsW;
     // A linked clip (video + audio pair) shows a small link glyph before its name.
     const double glyphW = clip.linkGroup != 0 && visible.width() > 60 ? 14.0 : 0.0;
-    const int nameRoom = int(visible.width() - 10 - badgeW - glyphW);
+    // R21 prints the clip's duration (seconds:frames) after the name, e.g. "36:00".
+    const int fpsInt = std::max(1, timecode::framesPerSecond(in.data->fps));
+    const QString durText = QStringLiteral("%1:%2")
+                                .arg(clip.duration / fpsInt)
+                                .arg(clip.duration % fpsInt, 2, 10, QLatin1Char('0'));
+    const int durW = m_smallFm.horizontalAdvance(durText);
+    const bool showDur = visible.width() > durW + 60 && bandH >= 12;
+    int nameRoom = int(visible.width() - 10 - badgeW - glyphW);
+    if (showDur)
+        nameRoom -= durW + 10;
     if (nameRoom > 12 && bandH >= 12) {
         p.setFont(m_smallFont);
         p.setPen(clip.enabled ? sc().textOn(base) : m_textDim);
@@ -544,6 +553,8 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
             p.restore();
         }
         p.drawText(QPointF(visLeft + 5 + glyphW, baseline), name);
+        if (showDur)
+            p.drawText(QPointF(visLeft + 5 + glyphW + elidedNameWidth(clip) + 10, baseline), durText);
         if (showTc) {
             p.setPen(base.lighter(175));
             p.drawText(

@@ -5,13 +5,16 @@
 
 #include "ui/common/Metrics.h"
 #include "ui/common/SpringLoad.h"
+#include "ui/common/SchemeColors.h"
 #include "ui/common/StyleTokens.h"
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPainter>
 #include <QToolButton>
 
 namespace kk {
@@ -64,7 +67,35 @@ void InterfaceBar::changeEvent(QEvent* event)
 /// R21's bar is 35 px plus its line; other styles keep the compact bar.
 void InterfaceBar::applyLook()
 {
-    setFixedHeight(style::kinoklipActive() ? style::kInterfaceBarHeight : kBarHeight);
+    const bool kk = style::kinoklipActive();
+    setFixedHeight(kk ? style::kInterfaceBarHeight : kBarHeight);
+    m_left->setSpacing(kk ? 1 : metrics::kSpaceXs);
+    m_right->setSpacing(kk ? 1 : metrics::kSpaceXs);
+    if (auto* grid = qobject_cast<QGridLayout*>(layout()))
+        grid->setContentsMargins(kk ? 0 : metrics::kSpaceM, 0, kk ? 0 : metrics::kSpaceM, 0);
+    update();
+}
+
+/// R21 draws a thin vertical line between the buttons (and after the last one on the left).
+void InterfaceBar::paintEvent(QPaintEvent* event)
+{
+    ChromeBar::paintEvent(event);
+    if (!style::kinoklipActive())
+        return;
+    QPainter p(this);
+    const QColor line = style::mix(schemeColors().header, schemeColors().text, 0.25);
+    const int y = 4;
+    const int h = height() - 9;
+    for (QHBoxLayout* box : {m_left, m_right}) {
+        for (int i = 0; i < box->count(); ++i) {
+            QWidget* w = box->itemAt(i)->widget();
+            if (!w || !w->isVisible() || !qobject_cast<QToolButton*>(w))
+                continue;
+            // A line before every button of the right group, after every button of the left one.
+            const int x = box == m_left ? w->geometry().right() + 1 : w->geometry().left() - 1;
+            p.fillRect(QRect(x, y, 1, h), line);
+        }
+    }
 }
 
 void InterfaceBar::addButton(QHBoxLayout* layout, QAction* action)
@@ -78,6 +109,7 @@ void InterfaceBar::addButton(QHBoxLayout* layout, QAction* action)
     button->setAutoRaise(true); // flat until hovered/checked: the Breeze toolbar look
     button->setFocusPolicy(Qt::NoFocus);
     button->setProperty("kkFrameless", true); // Kinoklip style: brighter text instead of a frame when on
+    button->setProperty("kkBarButton", true); // Kinoklip style: R21 padding
     layout->addWidget(button);
     m_buttons.insert(action, button);
 }

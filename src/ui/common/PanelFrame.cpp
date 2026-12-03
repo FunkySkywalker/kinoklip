@@ -209,6 +209,15 @@ void PanelFrame::setTitleBarVisible(bool visible)
         m_toolRow->setVisible(visible);
 }
 
+void PanelFrame::setToolRowContent(QWidget* widget)
+{
+    addToolRowWidget(widget);
+    m_toolRowLayout->setContentsMargins(0, 0, 0, 0);
+    m_toolRowLayout->setSpacing(0);
+    m_toolRowLayout->removeWidget(widget);
+    m_toolRowLayout->insertWidget(0, widget, 1);
+}
+
 void PanelFrame::addToolRowWidget(QWidget* widget, bool right)
 {
     if (!m_toolRow) {

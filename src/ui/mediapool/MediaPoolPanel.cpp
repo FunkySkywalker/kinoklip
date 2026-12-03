@@ -13,6 +13,7 @@
 #include "media/MediaCache.h"
 #include "platform/DroppedFiles.h"
 #include "ui/common/ActionRegistry.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/AppContext.h"
 #include "ui/common/DragAndDrop.h"
 #include "ui/common/DragMime.h"
@@ -208,7 +209,11 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     layout->setSpacing(0);
     auto* toolbar = new QWidget;
     buildToolbar(toolbar);
-    layout->addWidget(toolbar);
+    // R21: the tool bar is its own 23 px row above the panel's title row.
+    if (style::kinoklipActive())
+        setToolRowContent(toolbar);
+    else
+        layout->addWidget(toolbar);
 
     m_bins = new BinList;
     m_bins->setObjectName(QStringLiteral("MediaPoolBins"));
@@ -443,7 +448,7 @@ void MediaPoolPanel::buildToolbar(QWidget* host)
     m_toolbar = host;
     host->installEventFilter(this);
     auto* layout = new QHBoxLayout(host);
-    layout->setContentsMargins(6, 4, 6, 4);
+    layout->setContentsMargins(6, style::kinoklipActive() ? 0 : 4, 6, style::kinoklipActive() ? 0 : 4);
     layout->setSpacing(4);
     m_binsButton = new QToolButton(host);
     m_binsButton->setObjectName(QStringLiteral("MediaPoolShowBins"));
