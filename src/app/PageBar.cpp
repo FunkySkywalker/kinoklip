@@ -133,7 +133,7 @@ void PageBar::applyLook()
 {
     const bool kk = style::kinoklipActive();
     setFixedHeight(kk ? style::kPageBarHeight : kBarHeight);
-    m_buttons->setSpacing(kk ? 0 : metrics::kSpaceM);
+    m_buttons->setSpacing(kk ? style::kPageButtonGap : metrics::kSpaceM);
     for (QToolButton* b : std::as_const(m_pageButtons)) {
         b->setProperty("kkPage", kk);
         b->setToolButtonStyle(kk ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonTextBesideIcon);
@@ -141,8 +141,8 @@ void PageBar::applyLook()
         b->setIconSize(QSize(icon, icon));
         b->setMinimumWidth(kk ? style::kPageButtonWidth : kButtonMinWidth);
         b->setMaximumWidth(kk ? style::kPageButtonWidth : QWIDGETSIZE_MAX);
-        // Small labels under the icons, like R21 (10 px).
-        b->setFont(kk ? uifonts::font(uifonts::Role::Tiny, QFont()) : QFont());
+        // Labels under the icons are the 12 px body text, like R21 (cap height 9 px).
+        b->setFont(kk ? uifonts::font(uifonts::Role::Body, QFont()) : QFont());
         if (kk) {
             b->setFixedHeight(style::kPageBarHeight - 1); // the bar's own top line
         } else {

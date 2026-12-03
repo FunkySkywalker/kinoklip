@@ -198,6 +198,7 @@ private:
     /// providers.
     [[nodiscard]] static QString clipPreviewPath(const ClipData& clip, const MediaItem* item);
     void paintTrackArea(QPainter& p, const TimelinePaintInput& in);
+    void paintDivider(QPainter& p, const QRect& r);
     void paintRow(QPainter& p, const TimelinePaintInput& in, int row);
     void paintClip(QPainter& p, const TimelinePaintInput& in, int row, const TrackData& track,
         const ClipData& clip);
@@ -260,6 +261,7 @@ private:
     int m_fontAscent = 10;
     QFontMetrics m_smallFm {QFont()}; ///< of m_smallFont, made once per style (not per clip)
     QColor m_base, m_window, m_text, m_textDim, m_accent, m_lane, m_laneAlt, m_line, m_timecode;
+    QColor m_hline, m_rowLine, m_laneFlank, m_dividerEdge, m_dividerBody, m_rulerLine;
     QPixmap m_iconLock, m_iconUnlock;
 
     // Caches / scratch buffers reused across paints.

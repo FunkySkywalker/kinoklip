@@ -64,6 +64,9 @@ public:
     [[nodiscard]] QHBoxLayout* titleBarToolsLayout() const { return m_toolsLayout; }
     /// Shows or hides the title bar (e.g. for the viewer in full-screen mode).
     void setTitleBarVisible(bool visible);
+    /// Adds @p widget to the tool row above the title bar (R21's second row: 23 px + line, zoom
+    /// at the left, display options at the right). The row is created with the first widget.
+    void addToolRowWidget(QWidget* widget, bool right = false);
     /// The title bar widget, e.g. to install an event filter for header gestures
     /// (the Keyframes panel floats / docks on a header double-click or drag).
     [[nodiscard]] QWidget* titleBar() const { return m_titleBar; }
@@ -90,6 +93,8 @@ private:
     void applyTitleHeight();
     QWidget* m_focusRing = nullptr;
     QWidget* m_titleBar = nullptr;
+    QWidget* m_toolRow = nullptr;
+    QHBoxLayout* m_toolRowLayout = nullptr;
     QLabel* m_titleLabel = nullptr;
     QHBoxLayout* m_toolsLayout = nullptr;
     QHBoxLayout* m_leadingLayout = nullptr;

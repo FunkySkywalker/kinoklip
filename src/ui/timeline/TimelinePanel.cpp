@@ -11,6 +11,7 @@
 #include "playback/PlaybackEngine.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/DragMime.h"
 #include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
@@ -144,6 +145,16 @@ TimelinePanel::TimelinePanel(AppContext& ctx, QWidget* parent)
     m_toolBar->addWidget(m_zoomSlider);
     if (ctx.actions)
         m_toolBar->addAction(ctx.actions->action(QStringLiteral("timeline.zoom_in")));
+    if (style::kinoklipActive()) {
+        // R21: a 50 px tool bar (49 + line) with 24 px icons, one button every 40 px.
+        m_toolBar->setFixedHeight(style::kTimelineToolbarHeight);
+        m_toolBar->setIconSize(QSize(24, 24));
+        for (QAction* action : m_toolBar->actions()) {
+            if (auto* button = qobject_cast<QToolButton*>(m_toolBar->widgetForAction(action));
+                button && !button->menu() && button->popupMode() != QToolButton::InstantPopup)
+                button->setFixedSize(40, style::kTimelineToolbarHeight - 2);
+        }
+    }
     layout->addWidget(m_toolBar);
 
     // Stacked timelines: two slots in a vertical splitter; the editor group (tabs + view)

@@ -5,6 +5,7 @@
 
 #include "ui/common/Metrics.h"
 #include "ui/common/SpringLoad.h"
+#include "ui/common/StyleTokens.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -50,6 +51,20 @@ InterfaceBar::InterfaceBar(QWidget* parent)
     grid->addLayout(m_right, 0, 2, Qt::AlignRight | Qt::AlignVCenter);
     grid->setColumnStretch(0, 1);
     grid->setColumnStretch(2, 1);
+    applyLook();
+}
+
+void InterfaceBar::changeEvent(QEvent* event)
+{
+    ChromeBar::changeEvent(event);
+    if (event->type() == QEvent::StyleChange)
+        applyLook();
+}
+
+/// R21's bar is 35 px plus its line; other styles keep the compact bar.
+void InterfaceBar::applyLook()
+{
+    setFixedHeight(style::kinoklipActive() ? style::kInterfaceBarHeight : kBarHeight);
 }
 
 void InterfaceBar::addButton(QHBoxLayout* layout, QAction* action)

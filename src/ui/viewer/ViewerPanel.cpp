@@ -159,7 +159,7 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
         if (i >= 0 && i < int(Zoom::Custom))
             setZoom(Zoom(i));
     });
-    addTitleBarLeadingWidget(m_zoomBox);
+    addToolRowWidget(m_zoomBox);
 
     m_qualityBox = new QComboBox;
     m_qualityBox->setObjectName(QStringLiteral("ViewerQuality"));
@@ -193,8 +193,8 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
     connect(SchemeColorsNotifier::instance(), &SchemeColorsNotifier::changed, m_proxyLabel,
         styleProxyLabel);
     m_proxyLabel->setVisible(false);
-    addTitleBarWidget(m_proxyLabel);
-    addTitleBarWidget(m_qualityBox);
+    addToolRowWidget(m_proxyLabel, true);
+    addToolRowWidget(m_qualityBox, true);
 
     m_timecode = new QLabel(timecode::format(0, Rational {}));
     m_timecode->setObjectName(QStringLiteral("TimecodeLabel"));
