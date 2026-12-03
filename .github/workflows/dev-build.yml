@@ -160,6 +160,26 @@ jobs:
             $IMG --appimage-extract-and-run --screenshot edit "$PWD/smoke-edit.png"
           file smoke-edit.png | grep -q 'PNG image data, 1920 x 1080'
 
+      - name: Edit page screenshot (round trips without the big artifact)
+        run: |
+          set -eu
+          git clone --depth 1 -b ci-demo-assets "${{ github.server_url }}/${{ github.repository }}" "$RUNNER_TEMP/demo"
+          mkdir -p /tmp/kinoklip-demo/Videos
+          ln -sfn "$RUNNER_TEMP/demo" /tmp/kinoklip-demo/Videos/Shoot
+          mkdir -p "$RUNNER_TEMP/home" shots
+          for t in edit; do
+            HOME="$RUNNER_TEMP/home" KK_SCREENSHOT_DELAY_MS=5000 xvfb-run -a -s '-screen 0 1920x1080x24' \
+              "$KK_DIST_DIR/KinoklipDev-x86_64.AppImage" --appimage-extract-and-run --color-scheme Kinoklip \
+              --screenshot $t "$PWD/shots/$t.png" "$RUNNER_TEMP/demo/readme-edit.kkproj" || true
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: shots
+          path: shots/*.png
+          if-no-files-found: warn
+
       - name: Tests
         if: ${{ inputs.tests != 'none' }}
         run: |
