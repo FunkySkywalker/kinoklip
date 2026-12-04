@@ -2,6 +2,8 @@
 // Icon lookup: Breeze theme icons for standard actions, tinted own SVGs for editor glyphs.
 #include "ui/common/Icons.h"
 
+#include "ui/common/StyleTokens.h"
+
 #include <QFile>
 #include <QGuiApplication>
 #include <QIconEngine>
@@ -21,6 +23,19 @@ Q_LOGGING_CATEGORY(lcIcons, "kk.ui.icons", QtInfoMsg)
 QString iconPath(const QString& name)
 {
     return QStringLiteral(":/icons/%1.svg").arg(name);
+}
+
+/// The Kinoklip icon set (drawn from scratch to match the look of the Kinoklip theme) lives in
+/// resources/icons/kinoklip/. <name>-active.svg is a multicoloured variant of the checked state
+/// (the current page); it is drawn untinted.
+QString kinoklipPath(const QString& name, bool active = false)
+{
+    return QStringLiteral(":/icons/kinoklip/%1%2.svg").arg(name, active ? QStringLiteral("-active") : QString());
+}
+
+bool kinoklipOn()
+{
+    return style::kinoklipActive();
 }
 
 /// Our icon name -> freedesktop / Breeze icon name. Names not listed here (blade, trim,
@@ -90,9 +105,12 @@ constexpr ThemeIcon kThemeIcons[] = {
 class TintedSvgIconEngine : public QIconEngine
 {
 public:
-    TintedSvgIconEngine(const QString& name, const QColor& fixedColor)
+    /// @p fallback is what the other themes show for a name that the Kinoklip set also draws
+    /// (a Breeze theme icon, or null for our own resources/icons/<name>.svg).
+    TintedSvgIconEngine(const QString& name, const QColor& fixedColor, const QIcon& fallback = {})
         : m_name(name)
         , m_fixedColor(fixedColor)
+        , m_fallback(fallback)
     { }
 
     void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override
@@ -105,24 +123,35 @@ public:
 
     QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override
     {
+        // The set is chosen at paint time, so a theme switch needs no new icon objects.
+        const bool kk = kinoklipOn() && QFile::exists(kinoklipPath(m_name));
+        if (!kk && !m_fallback.isNull())
+            return m_fallback.pixmap(size, mode, state);
+        const bool coloured = kk && state == QIcon::On && QFile::exists(kinoklipPath(m_name, true));
         const QColor tint = tintFor(mode, state);
-        const QString key = QStringLiteral("kkicon:%1:%2x%3:%4")
+        const QString key = QStringLiteral("kkicon:%1:%2:%3x%4:%5")
+                                .arg(kk ? (coloured ? 'c' : 'k') : 'o')
                                 .arg(m_name)
                                 .arg(size.width())
                                 .arg(size.height())
-                                .arg(tint.rgba(), 0, 16);
+                                .arg(coloured ? 0 : tint.rgba(), 0, 16);
         QPixmap cached;
         if (QPixmapCache::find(key, &cached))
             return cached;
 
         QImage image(size, QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);
-        QSvgRenderer renderer(iconPath(m_name));
+        QSvgRenderer renderer(kk ? kinoklipPath(m_name, coloured) : iconPath(m_name));
         if (renderer.isValid()) {
             QPainter p(&image);
             renderer.render(&p, QRectF(QPointF(0, 0), QSizeF(size)));
-            p.setCompositionMode(QPainter::CompositionMode_SourceIn);
-            p.fillRect(image.rect(), tint);
+            if (!coloured) {
+                p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+                p.fillRect(image.rect(), tint);
+            } else if (mode == QIcon::Disabled) {
+                p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+                p.fillRect(image.rect(), QColor(0, 0, 0, 90));
+            }
         }
         QPixmap result = QPixmap::fromImage(image);
         QPixmapCache::insert(key, result);
@@ -130,7 +159,10 @@ public:
     }
 
     QSize actualSize(const QSize& size, QIcon::Mode, QIcon::State) override { return size; }
-    QIconEngine* clone() const override { return new TintedSvgIconEngine(m_name, m_fixedColor); }
+    QIconEngine* clone() const override
+    {
+        return new TintedSvgIconEngine(m_name, m_fixedColor, m_fallback);
+    }
     QString key() const override { return QStringLiteral("kk.tintedsvg"); }
 
 private:
@@ -151,9 +183,10 @@ private:
 
     QString m_name;
     QColor m_fixedColor;
+    QIcon m_fallback;
 };
 
-QIcon makeIcon(const QString& name, const QColor& color)
+QIcon makeIcon(const QString& name, const QColor& color, const QIcon& fallback = {})
 {
     if (!hasIcon(name)) {
         static QSet<QString> warned;
@@ -163,7 +196,7 @@ QIcon makeIcon(const QString& name, const QColor& color)
         }
         return {};
     }
-    return QIcon(new TintedSvgIconEngine(name, color));
+    return QIcon(new TintedSvgIconEngine(name, color, fallback));
 }
 
 /// Engine of paletteIcon(): looks the colour up at paint time.
@@ -207,8 +240,8 @@ public:
             break;
         }
         const QSize device = (QSizeF(size) * scale).toSize();
-        const QString key = QStringLiteral("kkpal:%1:%2x%3:%4")
-                                .arg(m_key)
+        const QString key = QStringLiteral("kkpal:%1%2:%3x%4:%5")
+                                .arg(m_key, kinoklipOn() ? QStringLiteral("+kk") : QString())
                                 .arg(device.width())
                                 .arg(device.height())
                                 .arg(c.rgba(), 0, 16);
@@ -261,7 +294,12 @@ QIcon icon(const QString& name)
     // Theme icons follow theme and palette changes by themselves (QIconLoaderEngine reloads
     // on a theme switch, KIconEngine recolours per paint), so they can be cached by callers.
     const QString themeName = themeIconName(name);
-    if (!themeName.isEmpty() && QIcon::hasThemeIcon(themeName))
+    const bool themed = !themeName.isEmpty() && QIcon::hasThemeIcon(themeName);
+    // A name the Kinoklip set draws is resolved at paint time: that set under the Kinoklip
+    // style, the theme icon or our older SVG under every other style.
+    if (hasKinoklipIcon(name))
+        return makeIcon(name, QColor(), themed ? QIcon::fromTheme(themeName) : QIcon());
+    if (themed)
         return QIcon::fromTheme(themeName);
     return makeIcon(name, QColor());
 }
@@ -271,9 +309,14 @@ QIcon icon(const QString& name, const QColor& color)
     return makeIcon(name, color);
 }
 
+bool hasKinoklipIcon(const QString& name)
+{
+    return !name.isEmpty() && QFile::exists(kinoklipPath(name));
+}
+
 bool hasIcon(const QString& name)
 {
-    return !name.isEmpty() && QFile::exists(iconPath(name));
+    return !name.isEmpty() && (QFile::exists(iconPath(name)) || QFile::exists(kinoklipPath(name)));
 }
 
 QStringList iconNames()

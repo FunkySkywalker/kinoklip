@@ -41,6 +41,12 @@ using GlyphPainter
 [[nodiscard]] QIcon paletteIcon(
     const QString& cacheKey, GlyphPainter draw, qreal normalOpacity = 1.0);
 
+/// True if the Kinoklip icon set (resources/icons/kinoklip/<name>.svg, used only while the
+/// Kinoklip style is active) draws @p name. icon() then picks that set at paint time and falls
+/// back to the theme icon / older SVG under every other style. A checked button (QIcon::On)
+/// shows <name>-active.svg untinted when the set has one (the current page).
+[[nodiscard]] bool hasKinoklipIcon(const QString& name);
+
 /// True if an icon with this name exists in the resources.
 [[nodiscard]] bool hasIcon(const QString& name);
 

@@ -17,6 +17,7 @@
 #include "ui/common/Icons.h"
 #include "ui/common/SchemeColors.h"
 #include "ui/common/SourceTimecode.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/TimecodeFormat.h"
 #include "ui/common/UiFonts.h"
 #include "ui/timeline/LevelLines.h"
@@ -1298,6 +1299,24 @@ void paintAutoSelectGlyph(QPainter& p, const QRect& r, const QColor& color)
     p.save();
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setBrush(Qt::NoBrush);
+    if (style::kinoklipActive()) {
+        // Kinoklip icon set: four corner brackets round a centre dot (a selection target).
+        p.setPen(QPen(color, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        QPainterPath path;
+        for (const int sx : {-1, 1}) {
+            for (const int sy : {-1, 1}) {
+                path.moveTo(c.x() + sx * 6.0, c.y() + sy * 2.6);
+                path.lineTo(c.x() + sx * 6.0, c.y() + sy * 6.0);
+                path.lineTo(c.x() + sx * 2.6, c.y() + sy * 6.0);
+            }
+        }
+        p.drawPath(path);
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        p.drawEllipse(c, 1.5, 1.5);
+        p.restore();
+        return;
+    }
     p.setPen(QPen(color, 1.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     QPainterPath path;
     path.moveTo(c.x() - 4.4, c.y() - 2.8); // left chevron
@@ -1322,6 +1341,17 @@ void paintFilmGlyph(QPainter& p, const QRect& r, const QColor& color)
     const QRectF f = QRectF(r).adjusted(3.5, 4.5, -3.5, -4.5);
     p.save();
     p.setRenderHint(QPainter::Antialiasing, true);
+    if (style::kinoklipActive()) {
+        // Kinoklip icon set: a rounded frame with a small play triangle (the track plays).
+        p.setPen(QPen(color, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(f, 2.2, 2.2);
+        const QPointF m = f.center();
+        p.setBrush(color);
+        p.drawPolygon(QPolygonF({{m.x() - 1.8, m.y() - 2.4}, {m.x() + 2.4, m.y()}, {m.x() - 1.8, m.y() + 2.4}}));
+        p.restore();
+        return;
+    }
     // Resolve's enable glyph is drawn in outline: the strip's edge, the frame window, and
     // the perforations as small dots down both sides.
     p.setPen(QPen(color, 1.1));

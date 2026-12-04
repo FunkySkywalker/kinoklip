@@ -33,12 +33,12 @@
 #include <QStyle>
 #include <QStyleFactory>
 
+#include "adwaitastyle.h"
 #ifdef KK_HAVE_KF6
 #include <KColorScheme>
 #include <KColorSchemeManager>
 #include <KColorSchemeModel>
 #include <KIconTheme>
-#include "adwaitastyle.h"
 
 #include <KSharedConfig>
 #include <kcolorscheme_version.h>

@@ -3688,15 +3688,34 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 | 209.3 | A linked clip shows a small link glyph (drawn by us) before its name in the name band; the band shows no duration text. | Done |
 | 209.4 | Open: a separate source patch beside the destination patch (needs a source-track mapping feature), Smart Bins pinned to the bottom of the bins sidebar. | Open |
 
-## 210. Edit page and window chrome measured at 1920x1080 against R21 (pass 3)
+## 213. Edit page and window chrome measured at 1920x1080 against R21 (pass 3)
 
 All sizes are device pixels at 100 % scaling; "line" is the 1 px near-black line the bar ends in.
 
 | # | Behaviour | Status |
 |---|---|---|
-| 210.1 | Bars from the top: menu bar 19 + line (text dim grey #8c8c8c, white while open), top interface bar 35 + line, the second row of the media pool and the viewers 23 + line, panel title rows 29 + line, timeline tool bar 49 + line, bottom page bar 47 + line. Lines are near black (#090909); the menu bar, interface bar and page bar are #17181a, rows and panel title bars #212126, panels #28282e. | Done |
-| 210.2 | The page bar buttons are 100 px wide with 2 px between them, the label under the icon is the 12 px body text, the current page is black with a 2 px red (#e64b3d) line under it; other pages are grey (#878787). The red is the scheme's focus colour and the playhead colour. | Done |
-| 210.3 | Timeline: ruler 39 + line, then a 10 px strip before the first track; track header column 260 px wide; video rows 85 px and audio rows 60 px with a light line at the top of each lane flanked by darker ones; the gap between video and audio is 4 px (black, lighter band inside). The playhead head is a 15 px wide shield at the top of the ruler. Ruler ticks hang from the top: minor 9 px and faint, major 2 px wide fading out over 24 px, label right of it. | Done |
-| 210.4 | Track header: a 3 px track colour strip, then cells: patch (32 x 20 at x 54, dark red plate with a red outline when it is the destination), then lock, auto select and enable as 24 px bare glyphs 27 px apart, name at x 17 under them with the clip count below (rows from 56 px). The lettered S / M tiles are 20 px. | Done |
-| 210.5 | Clips: the clip colour (video #4376a1, audio #448f64, title #b9b097) with a 1 px darker rim and a near-black 1 px outline outside it. Video pictures sit in a black frame inside the rim; audio waveforms are drawn on the clip colour. The name band is 24 px (name, then the duration as seconds:frames, e.g. "36:00"). | Done |
-| 210.6 | With one open timeline the timeline tab strip is hidden (the name is in the viewer header); with two or more it shows. The viewers' zoom and quality drop-downs, and the media pool tool bar, are their own 23 px row above the panel title row. | Done |
+| 213.1 | Bars from the top: menu bar 19 + line (text dim grey #8c8c8c, white while open), top interface bar 35 + line, the second row of the media pool and the viewers 23 + line, panel title rows 29 + line, timeline tool bar 49 + line, bottom page bar 47 + line. Lines are near black (#090909); the menu bar, interface bar and page bar are #17181a, rows and panel title bars #212126, panels #28282e. | Done |
+| 213.2 | The page bar buttons are 100 px wide with 2 px between them, the label under the icon is the 12 px body text, the current page is black with a 2 px red (#e64b3d) line under it; other pages are grey (#878787). The red is the scheme's focus colour and the playhead colour. | Done |
+| 213.3 | Timeline: ruler 39 + line, then a 10 px strip before the first track; track header column 260 px wide; video rows 85 px and audio rows 60 px with a light line at the top of each lane flanked by darker ones; the gap between video and audio is 4 px (black, lighter band inside). The playhead head is a 15 px wide shield at the top of the ruler. Ruler ticks hang from the top: minor 9 px and faint, major 2 px wide fading out over 24 px, label right of it. | Done |
+| 213.4 | Track header: a 3 px track colour strip, then cells: patch (32 x 20 at x 54, dark red plate with a red outline when it is the destination), then lock, auto select and enable as 24 px bare glyphs 27 px apart, name at x 17 under them with the clip count below (rows from 56 px). The lettered S / M tiles are 20 px. | Done |
+| 213.5 | Clips: the clip colour (video #4376a1, audio #448f64, title #b9b097) with a 1 px darker rim and a near-black 1 px outline outside it. Video pictures sit in a black frame inside the rim; audio waveforms are drawn on the clip colour. The name band is 24 px (name, then the duration as seconds:frames, e.g. "36:00"). | Done |
+| 213.6 | With one open timeline the timeline tab strip is hidden (the name is in the viewer header); with two or more it shows. The viewers' zoom and quality drop-downs, and the media pool tool bar, are their own 23 px row above the panel title row. | Done |
+
+## 210. Kinoklip icon set
+
+| # | Requirement | Status |
+|---|---|---|
+| 210.1 | While the Kinoklip style is active, icons come from resources/icons/kinoklip/ (24 px grid, 1.75 stroke, round caps, outline with soft fills, tinted like the text) first; under every other style the older icons stay. The set is chosen at paint time, so a theme switch needs no restart. | Done |
+| 210.2 | The current page's button shows <name>-active.svg, a multicoloured variant drawn untinted (QIcon::On). | Done |
+| 210.3 | Covered: page bar, home, settings, interface bar toggles, timeline tools, viewer transport, track header buttons, media pool toolbar and the Color page glyphs. Other icons keep the older set. | Done |
+
+## 211. Media page arrangement and proportions measured against Resolve 21
+
+| # | Requirement | Status |
+|---|---|---|
+| 211.1 | At 1920x1080 the Media page has two columns: left 1500 px (Media Storage browser 750 px + viewer 750 px over the Media Pool), right 420 px (Embedded Audio over Metadata). The rows split at about the half of the page height. | Done |
+| 211.2 | Embedded Audio (right column, top): tabs Meters / Waveform in a 30 px strip with the title bar's fill and line, 16 channel strips (10 px wide, 21 px pitch, numbers above, dB scale 0 to -50 at the left) and a Monitor strip of two bars. Strips of the clip's own channels have lit numbers; levels stay empty while nothing plays. | Done |
+| 211.3 | Media Storage header: folder list toggle, back / forward, the current folder as the title, thumbnail size slider, sort menu (Name, Size, Date Modified, Descending), thumbnail / list view buttons, search (filters the file names) and a "..." menu with Add to Media Pool, Clone Tool and the places (Home, Videos, ...). | Done |
+| 211.4 | Media Storage body: folder list 250 px wide with 27 px rows, then the clip browser. Thumbnails 112 x 63 px on a 154 x 108 px pitch, name centred below, a 2 px accent frame around clips already in the media pool; audio files show a waveform tile. In both lists the current row is darker than the panel, not lighter. | Done |
+| 211.5 | Media Pool on the Media page: one 30 px header (bin list toggle, import and new bin over the bin list, the bin's name over the clips, search, colour filter, size and view buttons at the right), a 250 px bin list with a "Bins" sub-header (plus creates a bin) and 27 px rows, and the bin's name over the clips. | Done |
+| 211.6 | Open: Smart Bins pinned to the bottom of the bin list, Embedded Audio levels while the clip plays, the Waveform tab, clip browser list columns (Reel Name, Start TC, Start, End, Frames), 70 px pool thumbnails with the red usage bar, header toolbar icons of the pool's left part (link, add, comments, cloud). | Open |

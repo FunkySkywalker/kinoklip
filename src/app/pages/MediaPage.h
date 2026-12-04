@@ -9,6 +9,7 @@ class QSplitter;
 namespace kk {
 
 struct AppContext;
+class EmbeddedAudioPanel;
 class MediaBrowserPanel;
 class MediaPoolPanel;
 class MetadataPanel;
@@ -16,8 +17,8 @@ class ViewerPanel;
 
 /// Media page layout (PLAN §4):
 /// ```
-/// | Media storage browser | Preview viewer | Metadata |
-/// |                 Media Pool                       |
+/// | Media storage browser | Preview viewer | Embedded Audio |
+/// |           Media Pool                   | Metadata       |
 /// ```
 class MediaPage : public Page
 {
@@ -48,6 +49,9 @@ private:
     MediaPoolPanel* m_mediaPool = nullptr;
     QSplitter* m_topRow = nullptr;
     QSplitter* m_main = nullptr;
+    QSplitter* m_right = nullptr;
+    QSplitter* m_columns = nullptr;
+    EmbeddedAudioPanel* m_audio = nullptr;
 };
 
 } // namespace kk

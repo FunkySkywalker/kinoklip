@@ -907,7 +907,11 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         pal.setColor(QPalette::ButtonText, col);
         pal.setColor(QPalette::WindowText, col);
         copy.palette = pal;
-        if (!tb->icon.isNull())
+        if (!tb->icon.isNull() && page && on(o, State_On) && enabled)
+            // The current page keeps its multicoloured icon: the Kinoklip set's <name>-active.svg
+            // (QIcon::On state) is drawn untinted by the icon engine.
+            copy.icon = tb->icon;
+        else if (!tb->icon.isNull())
             copy.icon = tintedIcon(tb->icon, tb->iconSize, widget->devicePixelRatioF(), col, on(o, State_On) ? QIcon::On : QIcon::Off);
         if (page && on(o, State_On))
             p->fillRect(o->rect, c.pageActive);
