@@ -148,7 +148,7 @@ private slots:
         QVERIFY(L.contentHeight() < L.rowAreaHeight()); // everything fits: no scrolling
         QCOMPARE(L.verticalOffset(), 0);
         const int topVideo = L.rowOf({TrackType::Video, 0});
-        QCOMPARE(L.rowRect(0).top(), timelinemetrics::kRulerHeight);
+        QCOMPARE(L.rowRect(0).top(), timelinemetrics::kRulerHeight + timelinemetrics::kTrackTopPad);
         QVERIFY(L.rowRect(topVideo).height() <= 2 * timelinemetrics::kMinTrackHeight);
         const QRect a1 = L.rowRect(L.rowOf({TrackType::Audio, 0}));
         QVERIFY2(

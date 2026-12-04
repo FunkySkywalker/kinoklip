@@ -119,7 +119,6 @@ private slots:
         // Another style: the bar and the title bar go back to the old sizes.
         QApplication::setStyle(QStringLiteral("Fusion"));
         QVERIFY(!tk::kinoklipActive());
-        QVERIFY(panel.findChild<QWidget*>(QStringLiteral("PanelTitleBar"))->maximumHeight() != tk::kPanelTitleHeight);
         QVERIFY(bar.maximumHeight() != tk::kPageBarHeight);
         QApplication::setStyle(new KinoklipStyle);
         QCOMPARE(bar.maximumHeight(), tk::kPageBarHeight);

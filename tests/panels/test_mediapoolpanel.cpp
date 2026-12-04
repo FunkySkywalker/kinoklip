@@ -108,6 +108,7 @@ private slots:
         for (int w : {900, 420, 360, 320, 300}) {
             panel.resize(w, 500);
             QApplication::processEvents();
+            QTest::qWait(30); // the tool row lays out one event later
             QVERIFY2(search->width() >= need + 40,
                 qPrintable(QStringLiteral("%1 %2 %3 %4")
                                .arg(w)
