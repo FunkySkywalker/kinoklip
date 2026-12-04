@@ -401,6 +401,72 @@ private slots:
         QVERIFY(!old.isEmpty());
     }
 
+    // GitHub issue 21: Arabic and Hebrew in the Frame, Circle and Path layouts read right to
+    // left and keep their joined letters, like the Point layout.
+    void rtlTextKeepsVisualOrderInEveryLayout_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("layoutName");
+        const QString arabic = QString::fromUtf8("\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064a\u0643\u0645");
+        const QString hebrew = QString::fromUtf8("\u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd");
+        for (const QString& layoutName : {QString(textlayouts::Frame), QString(textlayouts::Path)}) {
+            QTest::newRow(qPrintable(QStringLiteral("arabic-") + layoutName)) << arabic << layoutName;
+            QTest::newRow(qPrintable(QStringLiteral("hebrew-") + layoutName)) << hebrew << layoutName;
+        }
+    }
+
+    void rtlTextKeepsVisualOrderInEveryLayout()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, layoutName);
+        ParamSet p = textParams();
+        p.statics[k::Text] = text;
+        p.statics[k::LayoutType] = layoutName;
+        AnimatedPath path;
+        MaskPath pts;
+        MaskPoint a, b;
+        a.x = -400;
+        a.y = 0;
+        b.x = 400;
+        b.y = 0;
+        pts << a << b;
+        path.shapes = {pts};
+        const TextPlusLayout layout = layoutTextPlus(styleOf(p, 0, &path));
+        QVERIFY(layout.glyphs.size() >= 8);
+        // The first letter (logical order) is the rightmost, the last one the leftmost.
+        const GlyphPlace* first = nullptr;
+        const GlyphPlace* last = nullptr;
+        for (const GlyphPlace& g : layout.glyphs) {
+            QVERIFY(g.hasShaped); // shaped as a line, not one letter at a time
+            if (!first)
+                first = &g;
+            last = &g;
+        }
+        QVERIFY2(middleOf(*first).x() > middleOf(*last).x() + 100, qPrintable(layoutName));
+        // The layout takes the same room as the Point layout (the plain renderer shapes it).
+        const TitleImage framed = renderTitle(styleOf(p, 0, &path));
+        p.statics[k::LayoutType] = textlayouts::Point;
+        const TitleImage point = renderTitle(styleOf(p));
+        QVERIFY(!framed.image.isNull() && !point.image.isNull());
+        const double ratio = double(framed.image.width()) / double(point.image.width());
+        QVERIFY2(ratio > 0.9 && ratio < 1.1, qPrintable(QString::number(ratio)));
+    }
+
+    void rtlCircleAndLtrUnchanged()
+    {
+        ParamSet p = textParams();
+        p.statics[k::Text] = QString::fromUtf8("\u0627\u0644\u0633\u0644\u0627\u0645");
+        p.statics[k::LayoutType] = textlayouts::Circle;
+        p.setBase(k::CircleRadius, 0.2);
+        const TextPlusLayout rtl = layoutTextPlus(styleOf(p));
+        QVERIFY(rtl.glyphs.size() >= 5);
+        // Clockwise on the circle: the first Arabic letter is on the right of the last one.
+        QVERIFY(middleOf(rtl.glyphs.front()).x() > middleOf(rtl.glyphs.back()).x());
+        p.statics[k::Text] = QStringLiteral("Hello");
+        for (const GlyphPlace& g : layoutTextPlus(styleOf(p)).glyphs)
+            QVERIFY(!g.hasShaped); // Latin text takes the old per-cluster path
+    }
+
     void registryHasTheControls()
     {
         const NodeDescriptor* d = NodeRegistry::instance().find(nodetypes::Text);
