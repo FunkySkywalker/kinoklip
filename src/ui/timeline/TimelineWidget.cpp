@@ -374,6 +374,7 @@ void TimelineWidget::paintEvent(QPaintEvent*)
     in.mediaPool = m_ctx.project->mediaPool();
     in.timelines = &m_timelineLookup;
     in.playhead = m_ctx.project->timeline()->playhead();
+    in.cornerTimecode = m_options.cornerTimecode;
     in.targetVideo = m_controller->targetVideoTrack();
     in.targetAudio = m_controller->targetAudioTrack();
     in.editTailClip = m_controller->selectedEdit().tailClip;

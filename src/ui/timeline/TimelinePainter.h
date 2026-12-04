@@ -108,6 +108,9 @@ struct TimelinePaintInput
     const TimelineOverlay* overlay = nullptr;
     const MediaPool* mediaPool = nullptr;
     int64_t playhead = 0;
+    /// The big playhead timecode in the ruler's top-left corner (off on the Audio page, whose
+    /// transport row shows it).
+    bool cornerTimecode = true;
     int targetVideo = -1;
     int targetAudio = -1;
     bool hasFocus = false;

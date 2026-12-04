@@ -66,6 +66,9 @@ struct TimelineViewOptions
     /// Audio page headers: record arm (disabled), channel format and a level meter in the
     /// headers of audio tracks (the meter reads headerMeter).
     bool audioPageHeaders = false;
+    /// The playhead timecode in the ruler's top-left corner (the Audio page shows it in its
+    /// transport row instead).
+    bool cornerTimecode = true;
     /// Level (dBFS, left and right; mono: equal) of the audio track with the given id, for
     /// the header meters; empty = no meters.
     std::function<std::pair<float, float>(quint64 trackId)> headerMeter;
