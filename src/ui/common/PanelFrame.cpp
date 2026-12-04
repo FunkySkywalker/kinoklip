@@ -216,6 +216,8 @@ void PanelFrame::setToolRowContent(QWidget* widget)
     m_toolRowLayout->setSpacing(0);
     m_toolRowLayout->removeWidget(widget);
     m_toolRowLayout->insertWidget(0, widget, 1);
+    // The trailing stretch of addToolRowWidget() would take half of the row.
+    delete m_toolRowLayout->takeAt(m_toolRowLayout->count() - 1);
 }
 
 void PanelFrame::addToolRowWidget(QWidget* widget, bool right)
