@@ -38,10 +38,17 @@ inline constexpr int kSpinButtons = 12;     ///< width of the spin box arrow col
 inline constexpr int kComboArrow = 16;      ///< width of the combo box arrow column
 inline constexpr int kProgressHeight = 6;
 inline constexpr int kHeaderHeight = 22;
-inline constexpr int kPanelTitleHeight = 26;   ///< panel title bars (Resolve 21: about 18 px at 1440 wide)
-inline constexpr int kPageBarHeight = 36;      ///< bottom page bar (R21: 36 px at 1920 wide)
-inline constexpr int kPageButtonWidth = 77;    ///< page bar button (icon above the label), side by side
-inline constexpr int kPageIcon = 16;
+inline constexpr int kPanelTitleHeight = 30;   ///< panel title bars (R21 at 1920x1080: 29 + 1 line)
+inline constexpr int kBarButtonPad = 10;       ///< extra room each side of an interface bar button
+inline constexpr int kMenuBarHeight = 20;      ///< menu bar, bottom line included (19 + 1)
+inline constexpr int kInterfaceBarHeight = 36; ///< top panel-toggle bar, bottom line included (35 + 1)
+inline constexpr int kTimelineToolbarHeight = 51; ///< timeline tool bar, its lines included (R21: 50 + the line below)
+inline constexpr int kToolbarRowHeight = 24;   ///< second row (media pool / viewer toolbars), line included (23 + 1)
+inline constexpr int kPageBarHeight = 48;      ///< bottom page bar, top line included (R21 at 1920x1080: 1 + 47)
+inline constexpr int kPageButtonWidth = 100;   ///< page bar button (icon above the label); R21 pitch is 102
+inline constexpr int kPageButtonGap = 2;
+inline constexpr int kPageIcon = 20;
+inline constexpr int kPageUnderline = 2;       ///< red line under the current page
 /// Custom-painted controls (Fairlight faders and knobs, Color wheels, node tiles).
 inline constexpr int kFaderGroove = 3;
 inline constexpr int kFaderCapWidth = 12;
@@ -79,6 +86,8 @@ struct Colors
     QColor toolHover;   ///< flat tool button background on hover
     QColor toolPressed;
     QColor mark;         ///< the scheme's focus colour (red in Kinoklip): tab and page underlines, selected nodes, knob arcs
+    QColor bar;          ///< menu bar, interface bar, page bar (R21 #17181a on a #28282e window)
+    QColor barLine;      ///< the near-black line between bars and rows (R21 #090909)
     QColor pageActive;   ///< page bar button of the current page (near black)
     QColor faderCap, faderCapLine, faderGroove;
     QColor knobBody, knobArc;

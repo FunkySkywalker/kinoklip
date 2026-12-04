@@ -37,7 +37,12 @@ public:
     /// through MCP) is connected to this window and may change the project. Hidden at 0.
     void setRemoteControlClients(int clients);
 
+protected:
+    void changeEvent(QEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
+
 private:
+    void applyLook();
     void addButton(QHBoxLayout* layout, QAction* action);
 
     QHBoxLayout* m_left = nullptr;

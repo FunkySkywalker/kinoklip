@@ -13,6 +13,7 @@
 #include "media/MediaCache.h"
 #include "platform/DroppedFiles.h"
 #include "ui/common/ActionRegistry.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/AppContext.h"
 #include "ui/common/DragAndDrop.h"
 #include "ui/common/DragMime.h"
@@ -215,7 +216,11 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     layout->setSpacing(0);
     auto* toolbar = new QWidget;
     buildToolbar(toolbar);
-    layout->addWidget(toolbar);
+    // R21: the tool bar is its own 23 px row above the panel's title row.
+    if (style::kinoklipActive())
+        setToolRowContent(toolbar);
+    else
+        layout->addWidget(toolbar);
 
     m_bins = new BinList;
     m_bins->setObjectName(QStringLiteral("MediaPoolBins"));
@@ -450,7 +455,7 @@ void MediaPoolPanel::buildToolbar(QWidget* host)
     m_toolbar = host;
     host->installEventFilter(this);
     auto* layout = new QHBoxLayout(host);
-    layout->setContentsMargins(6, 4, 6, 4);
+    layout->setContentsMargins(6, style::kinoklipActive() ? 0 : 4, 6, style::kinoklipActive() ? 0 : 4);
     layout->setSpacing(4);
     m_binsButton = new QToolButton(host);
     m_binsButton->setObjectName(QStringLiteral("MediaPoolShowBins"));
@@ -1285,7 +1290,12 @@ void MediaPoolPanel::fitZoomSlider()
     const int searchNeed
         = m_search->fontMetrics().horizontalAdvance(m_search->placeholderText()) + kSearchChrome;
     // Items plus the slider, each separated by the spacing.
-    const int room = m_toolbar->width() - others - items * spacing - searchNeed - spacing;
+    // In the tool row (Kinoklip look) the bar is laid out one event after the panel, so the
+    // panel's own width is the reliable one.
+    const bool inToolRow = m_toolbar->parentWidget()
+        && m_toolbar->parentWidget()->objectName() == QLatin1String("PanelToolRow");
+    const int avail = inToolRow ? width() : m_toolbar->width();
+    const int room = avail - others - items * spacing - searchNeed - spacing;
     const bool fits = room >= kZoomSliderMinWidth;
     if (fits)
         m_zoomSlider->setFixedWidth(std::min(kZoomSliderWidth, room));

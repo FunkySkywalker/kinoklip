@@ -3674,7 +3674,7 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 
 | # | Behaviour | Status |
 |---|---|---|
-| 208.1 | A timeline clip shows its picture (thumbnails) or waveform over the whole body and the name band (15 px, clip colour, name, fx / node badges, flags, clip marker diamonds) at the BOTTOM of the clip. The speed bar sits at the top of the clip, the level line and fade handles above the name band. The Trim tool slides a clip when the press is in the name band (bottom), slips elsewhere. Clip markers are picked in the name band. | Done (test_parity spec8_6_trimToolNameBandSlides, test_waveforms, test_retimebar) |
+| 208.1 | A timeline clip shows its picture (thumbnails) or waveform over the whole body and the name band (24 px, clip colour, name, duration, fx / node badges, flags, clip marker diamonds) at the BOTTOM of the clip. The speed bar sits at the top of the clip, the level line and fade handles above the name band. The Trim tool slides a clip when the press is in the name band (bottom), slips elsewhere. Clip markers are picked in the name band. | Done (test_parity spec8_6_trimToolNameBandSlides, test_waveforms, test_retimebar) |
 | 208.2 | Track headers of rows 60 px or taller show the track name with the clip count under it ("7 Clips"); Edit page audio headers show the channel layout ("2.0" stereo, "1.0" mono) at the right of the patch row. | Done (test_timelinelayout nameLineSitsUnderTheButtons) |
 | 208.3 | The timeline tool bar centres the edit tool groups: the view options button stays at the left, zoom controls at the right. | Done |
 | 208.4 | The media pool shows its bin list from 380 px wide (was 460), so the Edit page column shows the bins beside the clip grid. | Done |
@@ -3690,6 +3690,19 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 | 209.5 | Color page bottom area (R21 screenshots, 1920x1080): the icon bar is 36 px high, every palette icon sits in its own 60 px cell (59 px button + 1 px divider, 30 px high) and the groups are packed left (Log, Primaries, HDR, RGB Mixer, AgX), left from 30 px (Curves group) and right-aligned (Scopes group); panel header lines are 24 px with the palette name in the panel-title font; the Wheels / Bars and Curves-mode buttons sit in that header line. | Done (round 1) |
 | 209.6 | Primaries panel: a 36 px row with the Auto circle and Temp, Tint, Contrast, Pivot, Mid/Detail (46 x 20 wells, a 3 px gradient bar under each), a wheel row (title row 36 px, 95 px disc with a 6 px hue ring at 78 % of the radius and the master arc on the dark outer ring, a ridged 148 x 14 master strip, channel wells 34 x 20 (Offset: three 46 x 20) 13 px under the disc), and a 36 px row with Color Boost, Shadows, Highlights, Saturation, Hue, Lum Mix (short labels below 700 px). | Done (round 1) |
 | 209.7 | Curves panel: the plot sits 14 px inside the panel and fills it (custom curves up to 1.9:1), the side panel is 241 px wide with the Edit row (Link, Y R G B as 22 px filled squares) and the Soft Clip wells (Low, High, L.S., H.S., 46 x 20); it shows for the custom curves only. | Done (round 1) |
+
+## 213. Edit page and window chrome measured at 1920x1080 against R21 (pass 3)
+
+All sizes are device pixels at 100 % scaling; "line" is the 1 px near-black line the bar ends in.
+
+| # | Behaviour | Status |
+|---|---|---|
+| 213.1 | Bars from the top: menu bar 19 + line (text dim grey #8c8c8c, white while open), top interface bar 35 + line, the second row of the media pool and the viewers 23 + line, panel title rows 29 + line, timeline tool bar 49 + line, bottom page bar 47 + line. Lines are near black (#090909); the menu bar, interface bar and page bar are #17181a, rows and panel title bars #212126, panels #28282e. | Done |
+| 213.2 | The page bar buttons are 100 px wide with 2 px between them, the label under the icon is the 12 px body text, the current page is black with a 2 px red (#e64b3d) line under it; other pages are grey (#878787). The red is the scheme's focus colour and the playhead colour. | Done |
+| 213.3 | Timeline: ruler 39 + line, then a 10 px strip before the first track; track header column 260 px wide; video rows 85 px and audio rows 60 px with a light line at the top of each lane flanked by darker ones; the gap between video and audio is 4 px (black, lighter band inside). The playhead head is a 15 px wide shield at the top of the ruler. Ruler ticks hang from the top: minor 9 px and faint, major 2 px wide fading out over 24 px, label right of it. | Done |
+| 213.4 | Track header: a 3 px track colour strip, then cells: patch (32 x 20 at x 54, dark red plate with a red outline when it is the destination), then lock, auto select and enable as 24 px bare glyphs 27 px apart, name at x 17 under them with the clip count below (rows from 56 px). The lettered S / M tiles are 20 px. | Done |
+| 213.5 | Clips: the clip colour (video #4376a1, audio #448f64, title #b9b097) with a 1 px darker rim and a near-black 1 px outline outside it. Video pictures sit in a black frame inside the rim; audio waveforms are drawn on the clip colour. The name band is 24 px (name, then the duration as seconds:frames, e.g. "36:00"). | Done |
+| 213.6 | With one open timeline the timeline tab strip is hidden (the name is in the viewer header); with two or more it shows. The viewers' zoom and quality drop-downs, and the media pool tool bar, are their own 23 px row above the panel title row. | Done |
 
 ## 210. Kinoklip icon set
 

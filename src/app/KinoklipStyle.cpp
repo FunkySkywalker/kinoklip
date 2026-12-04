@@ -218,6 +218,9 @@ QSize KinoklipStyle::sizeFromContents(
         if (const auto* tb = qstyleoption_cast<const QStyleOptionToolButton*>(option);
             tb && instantMenu(tb) && tb->toolButtonStyle != Qt::ToolButtonIconOnly)
             s.setWidth(s.width() + tk::kMenuArrowWidth);
+        // Interface bar buttons (R21): 14 px of room each side of the icon and label.
+        if (flag(widget, "kkBarButton"))
+            s.setWidth(s.width() + 2 * tk::kBarButtonPad);
         break;
     case CT_MenuItem: {
         const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
@@ -240,7 +243,7 @@ QSize KinoklipStyle::sizeFromContents(
         break;
     }
     case CT_MenuBarItem: // tight: the text plus a small padding on each side
-        s = QSize(size.width() + 2 * tk::kMenuBarPadding, std::max(size.height() + 2 * tk::kPaddingV, tk::kMenuItemHeight));
+        s = QSize(size.width() + 2 * tk::kMenuBarPadding, tk::kMenuBarHeight); // R21: 19 px + 1 px line
         break;
     default: break;
     }
@@ -420,6 +423,12 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
         p->setBrush(pressed || on(o, State_On) ? c.toolPressed : c.toolHover);
         p->drawRoundedRect(QRectF(o->rect), tk::kRadius, tk::kRadius);
         p->restore();
+        return;
+    }
+    case PE_PanelMenuBar: {
+        // R21: the menu bar is as dark as the interface bar, with a near-black line below.
+        p->fillRect(o->rect, c.dark ? c.bar : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         return;
     }
     case PE_FrameDefaultButton:
@@ -648,7 +657,15 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         return;
     }
     case CE_MenuBarEmptyArea: {
-        p->fillRect(o->rect, c.window);
+        p->fillRect(o->rect, c.dark ? c.bar : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
+        return;
+    }
+    case CE_ToolBar: {
+        // R21 tool bars: the panel title colour with a near-black line above and below.
+        p->fillRect(o->rect, c.dark ? c.header : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.top(), o->rect.width(), 1), c.barLine);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         return;
     }
     case CE_MenuBarItem: {
@@ -656,14 +673,18 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         if (!item)
             break;
         p->save();
+        p->fillRect(o->rect, c.dark ? c.bar : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         if (on(o, State_Selected) || on(o, State_Sunken)) {
             p->setPen(Qt::NoPen);
             p->setBrush(c.toolPressed);
-            p->drawRect(o->rect);
+            p->drawRect(o->rect.adjusted(0, 0, 0, -1));
         }
-        p->setPen(enabled ? c.text : c.textDisabled);
+        // R21: menu titles are dim grey (#8c8c8c), white while open.
+        p->setPen(!enabled ? c.textDisabled
+                           : (on(o, State_Selected) || on(o, State_Sunken)) ? c.text : tk::mix(c.window, c.text, 0.65));
         p->setFont(item->font);
-        p->drawText(o->rect, Qt::AlignCenter | Qt::TextShowMnemonic | Qt::TextSingleLine, item->text);
+        p->drawText(o->rect.adjusted(0, 0, 0, -1), Qt::AlignCenter | Qt::TextHideMnemonic | Qt::TextSingleLine, item->text);
         p->restore();
         return;
     }
@@ -882,7 +903,7 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         const bool current = on(o, State_On) || hover;
         // Page bar: the other pages are dim grey like R21's; elsewhere clearly readable.
         const QColor col = current ? bright
-                                   : tk::mix(c.window, c.text, !enabled ? 0.4 : page ? 0.42 : 0.9);
+                                   : tk::mix(c.window, c.text, !enabled ? 0.4 : page ? 0.6 : 0.65);
         pal.setColor(QPalette::ButtonText, col);
         pal.setColor(QPalette::WindowText, col);
         copy.palette = pal;
@@ -895,6 +916,10 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         if (page && on(o, State_On))
             p->fillRect(o->rect, c.pageActive);
         QProxyStyle::drawComplexControl(control, &copy, p, widget);
+        if (page && on(o, State_On)) { // R21: a 2 px red line under the current page
+            const int h = tk::kPageUnderline;
+            p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), c.mark);
+        }
         if (tab && on(o, State_On)) { // the current page is the near-black tile only
             const int h = tk::kTabUnderline;
             p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), c.mark);

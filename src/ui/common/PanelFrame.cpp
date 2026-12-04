@@ -216,6 +216,40 @@ void PanelFrame::resizeEvent(QResizeEvent* event)
 void PanelFrame::setTitleBarVisible(bool visible)
 {
     m_titleBar->setVisible(visible);
+    if (m_toolRow)
+        m_toolRow->setVisible(visible);
+}
+
+void PanelFrame::setToolRowContent(QWidget* widget)
+{
+    addToolRowWidget(widget);
+    m_toolRowLayout->setContentsMargins(0, 0, 0, 0);
+    m_toolRowLayout->setSpacing(0);
+    m_toolRowLayout->removeWidget(widget);
+    m_toolRowLayout->insertWidget(0, widget, 1);
+    // The trailing stretch of addToolRowWidget() would take half of the row.
+    delete m_toolRowLayout->takeAt(m_toolRowLayout->count() - 1);
+}
+
+void PanelFrame::addToolRowWidget(QWidget* widget, bool right)
+{
+    if (!m_toolRow) {
+        m_toolRow = new ChromeBar(ChromeBar::Fill::PanelTitle, ChromeBar::BottomLine, this);
+        m_toolRow->setObjectName(QStringLiteral("PanelToolRow"));
+        m_toolRow->setFixedHeight(style::kinoklipActive() ? style::kToolbarRowHeight : kTitleBarHeight);
+        m_toolRowLayout = new QHBoxLayout(m_toolRow);
+        m_toolRowLayout->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceS, 0);
+        m_toolRowLayout->setSpacing(metrics::kSpaceS);
+        m_toolRowLayout->addStretch(1);
+        static_cast<QVBoxLayout*>(layout())->insertWidget(0, m_toolRow);
+        m_toolRow->setVisible(m_titleBar->isVisibleTo(this));
+    }
+    widget->setParent(m_toolRow);
+    // Left widgets go before the stretch, right widgets after it.
+    if (right)
+        m_toolRowLayout->addWidget(widget);
+    else
+        m_toolRowLayout->insertWidget(m_toolRowLayout->count() - 1, widget);
 }
 
 QWidget* createPlaceholderContent(const QString& text, QWidget* parent)

@@ -26,7 +26,7 @@ IntensityEffect=0
 [Colors:Button]
 BackgroundAlternate=60,59,64
 BackgroundNormal=55,54,59
-DecorationFocus=190,56,52
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=236,96,88
 ForegroundInactive=128,127,134
@@ -40,7 +40,7 @@ ForegroundVisited=166,128,206
 [Colors:Complementary]
 BackgroundAlternate=29,30,33
 BackgroundNormal=23,24,26
-DecorationFocus=190,56,52
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=236,96,88
 ForegroundInactive=128,127,134
@@ -54,7 +54,7 @@ ForegroundVisited=166,128,206
 [Colors:Header]
 BackgroundAlternate=29,30,33
 BackgroundNormal=23,24,26
-DecorationFocus=190,56,52
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=236,96,88
 ForegroundInactive=128,127,134
@@ -68,7 +68,7 @@ ForegroundVisited=166,128,206
 [Colors:Header][Inactive]
 BackgroundAlternate=29,30,33
 BackgroundNormal=23,24,26
-DecorationFocus=190,56,52
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=236,96,88
 ForegroundInactive=128,127,134
@@ -82,7 +82,7 @@ ForegroundVisited=166,128,206
 [Colors:Selection]
 BackgroundAlternate=62,60,70
 BackgroundNormal=70,68,80
-DecorationFocus=190,56,52
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=242,242,244
 ForegroundInactive=128,127,134
@@ -96,7 +96,7 @@ ForegroundVisited=166,128,206
 [Colors:Tooltip]
 BackgroundAlternate=29,30,33
 BackgroundNormal=23,24,26
-DecorationFocus=190,56,52
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=236,96,88
 ForegroundInactive=128,127,134
@@ -110,7 +110,7 @@ ForegroundVisited=166,128,206
 [Colors:View]
 BackgroundAlternate=38,37,43
 BackgroundNormal=34,33,39
-DecorationFocus=190,56,52
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=236,96,88
 ForegroundInactive=128,127,134
@@ -123,8 +123,8 @@ ForegroundVisited=166,128,206
 
 [Colors:Window]
 BackgroundAlternate=45,45,53
-BackgroundNormal=40,40,48
-DecorationFocus=190,56,52
+BackgroundNormal=40,40,46
+DecorationFocus=230,75,61
 DecorationHover=112,110,122
 ForegroundActive=236,96,88
 ForegroundInactive=128,127,134

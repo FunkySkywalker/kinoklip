@@ -12,6 +12,7 @@
 #include "ui/audio/VoiceOverController.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/DragAndDrop.h"
 #include "ui/common/DragMime.h"
 #include "ui/common/Icons.h"
@@ -56,8 +57,8 @@ namespace kk {
 
 namespace {
 
-constexpr int kTransportIconSize = metrics::kTransportIconSize;
-constexpr int kTransportBarHeight = 36;
+constexpr int kTransportIconSize = 22; ///< R21 viewer transport glyphs (22-24 px)
+constexpr int kTransportBarHeight = 40; // + the 20 px scrub bar = R21's 60 px under the picture
 constexpr int kDragPixmapWidth = 160; ///< width of the picture shown while dragging a range
 /// While the window (or a splitter) is being resized, the engine renders for the new picture
 /// size only once the size has been stable this long. Meanwhile the surface draws the last
@@ -159,7 +160,8 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
         if (i >= 0 && i < int(Zoom::Custom))
             setZoom(Zoom(i));
     });
-    addTitleBarLeadingWidget(m_zoomBox);
+    m_zoomBox->setFrame(false); // R21: plain text and a chevron in the tool row
+    addToolRowWidget(m_zoomBox);
 
     m_qualityBox = new QComboBox;
     m_qualityBox->setObjectName(QStringLiteral("ViewerQuality"));
@@ -193,8 +195,9 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
     connect(SchemeColorsNotifier::instance(), &SchemeColorsNotifier::changed, m_proxyLabel,
         styleProxyLabel);
     m_proxyLabel->setVisible(false);
-    addTitleBarWidget(m_proxyLabel);
-    addTitleBarWidget(m_qualityBox);
+    m_qualityBox->setFrame(false);
+    addToolRowWidget(m_proxyLabel, true);
+    addToolRowWidget(m_qualityBox, true);
 
     m_timecode = new QLabel(timecode::format(0, Rational {}));
     m_timecode->setObjectName(QStringLiteral("TimecodeLabel"));
@@ -264,7 +267,7 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
     m_transport->setFixedHeight(kTransportBarHeight);
     auto* bar = new QHBoxLayout(m_transport);
     bar->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceM, 0);
-    bar->setSpacing(metrics::kSpaceXs);
+    bar->setSpacing(style::kinoklipActive() ? 10 : metrics::kSpaceXs);
     if (m_maskOverlay) {
         // Bottom-left on-screen controls menu (Off / Mask), like Resolve's viewer.
         QAction* masks
