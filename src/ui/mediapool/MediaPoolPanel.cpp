@@ -29,6 +29,7 @@
 #include "ui/mediapool/MediaPoolDelegate.h"
 #include "ui/mediapool/MediaPoolStripDelegate.h"
 
+#include <functional>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
@@ -39,6 +40,8 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QStyledItemDelegate>
+#include <QBoxLayout>
+#include <QEvent>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
@@ -842,6 +845,29 @@ void MediaPoolPanel::setMediaPageLook(bool on)
     applyPageLook();
 }
 
+namespace {
+/// Calls @p fn whenever the watched widget is shown or hidden.
+class VisibilityRelay : public QObject
+{
+public:
+    VisibilityRelay(QWidget* watched, std::function<void(bool)> fn)
+        : QObject(watched)
+        , m_fn(std::move(fn))
+    {
+        watched->installEventFilter(this);
+    }
+    bool eventFilter(QObject* o, QEvent* e) override
+    {
+        if (e->type() == QEvent::Show || e->type() == QEvent::Hide)
+            m_fn(e->type() == QEvent::Show);
+        return QObject::eventFilter(o, e);
+    }
+
+private:
+    std::function<void(bool)> m_fn;
+};
+} // namespace
+
 void MediaPoolPanel::setCutPageLook(bool on)
 {
     m_cutLook = on;
@@ -855,6 +881,31 @@ void MediaPoolPanel::setCutPageLook(bool on)
         m_splitter->widget(0)->hide(); // the "Bins" header with the list
     applyThumbnailStep(nearestThumbnailStep(105), false);
     setTitleHeightOverride(30);
+    // The search field would be squeezed in the 960 px header: a search button stands in for
+    // it and the field takes its place while it has text or the focus.
+    if (m_search && m_toolbar && !m_searchButton) {
+        auto* box = qobject_cast<QBoxLayout*>(m_toolbar->layout());
+        const int at = box ? box->indexOf(m_search) : -1;
+        if (at >= 0) {
+            m_searchButton = new QToolButton(m_toolbar);
+            m_searchButton->setObjectName(QStringLiteral("MediaPoolSearchButton"));
+            m_searchButton->setIcon(icon(QStringLiteral("search")));
+            m_searchButton->setToolTip(tr("Search media"));
+            m_searchButton->setAutoRaise(true);
+            box->insertWidget(at, m_searchButton);
+            m_search->setMinimumWidth(150);
+            m_search->hide();
+            connect(m_searchButton, &QToolButton::clicked, this, [this] {
+                m_search->show();
+                m_search->setFocus();
+            });
+            connect(m_search, &QLineEdit::editingFinished, this, [this] {
+                if (m_search->text().isEmpty())
+                    m_search->hide();
+            });
+            new VisibilityRelay(m_search, [this](bool shown) { m_searchButton->setVisible(!shown); });
+        }
+    }
 }
 
 void MediaPoolPanel::applyPageLook()
@@ -1050,6 +1101,8 @@ bool MediaPoolPanel::scrollByWheel(QAbstractItemView* view, const QWheelEvent* e
 
 void MediaPoolPanel::setSearchText(const QString& text)
 {
+    if (!text.isEmpty())
+        m_search->show(); // a collapsed field (Cut page look)
     m_search->setText(text); // textChanged updates the proxy
 }
 

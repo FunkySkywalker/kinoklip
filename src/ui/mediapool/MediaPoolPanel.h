@@ -414,6 +414,7 @@ private:
     QSplitter* m_splitter = nullptr;
     bool m_pageLook = false; ///< setMediaPageLook()
     bool m_cutLook = false; ///< setCutPageLook()
+    QToolButton* m_searchButton = nullptr; ///< the collapsed search of the Cut look
     QLabel* m_crumb = nullptr; ///< Media page: bin name above the clips
     QToolButton* m_importButton = nullptr; ///< title bar: import
     QToolButton* m_newBinButton = nullptr; ///< title bar: new bin

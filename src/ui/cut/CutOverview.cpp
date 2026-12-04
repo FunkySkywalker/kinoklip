@@ -13,7 +13,11 @@
 #include "ui/common/UiFonts.h"
 #include "ui/timeline/TimelinePainter.h"
 
+#include "ui/common/ActionRegistry.h"
+#include "ui/common/Icons.h"
+
 #include <QMouseEvent>
+#include <QToolButton>
 #include <QPainter>
 
 #include <algorithm>
@@ -67,6 +71,19 @@ CutOverview::CutOverview(AppContext& ctx, QWidget* parent)
             m_glideTimer.stop();
         update();
     });
+    // The left column's tool icons (Resolve 21 puts three of them over the track names).
+    for (const char* id : {"timeline.snapping", "timeline.linked_selection", "tool.trim"}) {
+        if (!ctx.actions || !ctx.actions->contains(QLatin1String(id)))
+            continue;
+        auto* b = new QToolButton(this);
+        b->setObjectName(QStringLiteral("CutOverviewButton_") + QLatin1String(id));
+        b->setDefaultAction(ctx.actions->action(QLatin1String(id)));
+        b->setAutoRaise(true);
+        b->setFocusPolicy(Qt::NoFocus);
+        b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        b->setIconSize(QSize(22, 22));
+        m_tools.append(b);
+    }
     connect(ctx.project, &Project::activeTimelineChanged, this, qOverload<>(&QWidget::update));
     connect(SchemeColorsNotifier::instance(), &SchemeColorsNotifier::changed, this,
         qOverload<>(&QWidget::update));
@@ -110,6 +127,18 @@ int64_t CutOverview::xToFrame(double x) const
     const double width = std::max(1, this->width() - kGutter - 2 * kSidePadding);
     const double frame = (x - kGutter - kSidePadding) * double(visibleFrames()) / width;
     return std::max<int64_t>(0, int64_t(std::floor(frame)));
+}
+
+void CutOverview::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    // Three buttons spread over the 203 px tool area, centred on the lanes.
+    const int n = int(m_tools.size());
+    for (int i = 0; i < n; ++i) {
+        const QSize size(36, 36);
+        const int x = (kGutter - kNameColumn) * (2 * i + 1) / (2 * n) - size.width() / 2;
+        m_tools[i]->setGeometry(QRect(QPoint(x, (height() + kRulerHeight - size.height()) / 2), size));
+    }
 }
 
 void CutOverview::paintEvent(QPaintEvent*)

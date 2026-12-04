@@ -91,6 +91,7 @@ bool PanelFrame::focusSearchField()
 {
     if (!m_searchField || !m_searchField->isEnabled())
         return false;
+    m_searchField->show(); // a collapsed field (the Cut page's search button) expands
     m_searchField->setFocus(Qt::ShortcutFocusReason);
     m_searchField->selectAll();
     return true;

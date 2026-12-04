@@ -39,7 +39,7 @@ constexpr int kViewerWidth = 960;
 constexpr int kTopRowHeight = 489;
 constexpr int kTimelinesHeight = 487;
 constexpr int kOverviewHeight = 112;
-constexpr int kLowerHeight = 375;
+constexpr int kLowerHeight = 375; ///< with its 38 px tool row
 constexpr double kCompactAudio = 0.55; ///< audio row height factor of the lower timeline
 
 QAction* registryAction(const AppContext& ctx, const char* id)
@@ -103,7 +103,14 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
 
     m_timelines = new PanelSplitter(Qt::Vertical);
     m_timelines->addWidget(m_overview);
-    m_timelines->addWidget(m_lower);
+    // The detail timeline under its 38 px tool row.
+    auto* lowerColumn = new QWidget;
+    auto* lowerLayout = new QVBoxLayout(lowerColumn);
+    lowerLayout->setContentsMargins(0, 0, 0, 0);
+    lowerLayout->setSpacing(0);
+    lowerLayout->addWidget(new CutTimelineBar(ctx));
+    lowerLayout->addWidget(m_lower, 1);
+    m_timelines->addWidget(lowerColumn);
     m_timelines->setStretchFactor(1, 1);
     m_timelines->setSizes({kOverviewHeight, kLowerHeight});
 

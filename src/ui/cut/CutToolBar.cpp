@@ -125,6 +125,29 @@ CutToolBar::CutToolBar(AppContext& ctx, QWidget* parent)
     }
 }
 
+CutTimelineBar::CutTimelineBar(AppContext& ctx, QWidget* parent)
+    : QWidget(parent)
+{
+    setObjectName(QStringLiteral("CutTimelineBar"));
+    setFixedHeight(38);
+    auto* layout = new QHBoxLayout(this);
+    layout->setContentsMargins(18, 0, 8, 0);
+    layout->setSpacing(18);
+    for (const char* id : {"timeline.zoom_fit", "edit.split", "mark.add_marker"}) {
+        if (!ctx.actions || !ctx.actions->contains(QLatin1String(id)))
+            continue;
+        auto* b = new QToolButton(this);
+        b->setObjectName(QStringLiteral("CutTimelineButton_") + QLatin1String(id));
+        b->setDefaultAction(ctx.actions->action(QLatin1String(id)));
+        b->setAutoRaise(true);
+        b->setFocusPolicy(Qt::NoFocus);
+        b->setIconSize(QSize(kIconSize, kIconSize));
+        b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        layout->addWidget(b);
+    }
+    layout->addStretch(1);
+}
+
 QToolButton* CutToolBar::addActionButton(const char* actionId, bool withText)
 {
     if (!m_ctx.actions || !m_ctx.actions->contains(QLatin1String(actionId)))
