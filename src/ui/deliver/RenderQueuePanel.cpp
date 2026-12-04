@@ -145,6 +145,7 @@ public:
         details += plural(end - first, tr(" · %n frame"), tr(" · %n frames"));
         textfit::setElidedText(m_details, details, QDir::toNativeSeparators(s.outputPath));
         m_status->setText(RenderQueue::statusText(*job));
+        m_status->setVisible(job->status != RenderQueue::Status::Queued); // a waiting job: no line
         m_status->setToolTip(job->status == RenderQueue::Status::Failed ? job->result.error
                 : job->status == RenderQueue::Status::Done
                 ? QStringList {job->result.audioNotice, job->result.fallbackNote}
