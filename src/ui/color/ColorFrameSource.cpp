@@ -196,7 +196,7 @@ void ColorFrameSource::renderThumbnailsNow()
         m_thumbs[id].signature = sig;
         Job job;
         job.frame = c->start + std::max<int64_t>(0, c->duration / 2);
-        job.size = kThumbSize;
+        job.size = thumbSize();
         job.grades = PlaybackEngine::ImageGrades::All; // the strip ignores Shift+D
         job.timeline = isolatedTimeline(*m_project->timeline()->snapshot(), id);
         job.done = [this, id, sig](const QImage& image) {

@@ -99,7 +99,10 @@ public:
 
 
     /// Strip width (px).
-    static constexpr int kWidth = 67;
+    static constexpr int kWidthR21 = 67;
+    /// Strip width without the Resolve look.
+    static constexpr int kWidthClassic = 92;
+    [[nodiscard]] static int stripWidth();
 
     /// Asks for a new name (a double-click on the strip's name, or the menu's Rename), given
     /// the current one; nothing = cancelled. The default is an input dialog; tests replace it.

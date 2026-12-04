@@ -21,7 +21,7 @@ void TimelineLayout::rebuild(const TimelineData& data)
         = [this](int h) { return std::max(kMinTrackHeight, int(std::lround(h * m_heightScale))); };
     m_rows.clear();
     m_rows.reserve(data.subtitleTracks.size() + data.videoTracks.size() + data.audioTracks.size());
-    int y = kTrackTopPad;
+    int y = trackTopPad();
     // Subtitle tracks sit above every video track (like Resolve): ST(n) first, ST1 last.
     for (int i = int(data.subtitleTracks.size()) - 1; i >= 0; --i) {
         const TrackData& t = data.subtitleTracks[size_t(i)];
@@ -38,7 +38,7 @@ void TimelineLayout::rebuild(const TimelineData& data)
         y += h;
     }
     m_videoHeight = y;
-    y += kSectionGap;
+    y += sectionGap();
     for (int i = 0; i < int(data.audioTracks.size()); ++i) {
         const TrackData& t = data.audioTracks[size_t(i)];
         const int automation = m_automationHeights.value(t.id, 0);
@@ -79,9 +79,9 @@ int TimelineLayout::trackHeight(const TrackData& track)
         return std::clamp(track.height, kMinTrackHeight, kMaxTrackHeight);
     switch (track.type) {
     case TrackType::Video:
-        return kDefaultVideoHeight;
+        return defaultVideoHeight();
     case TrackType::Audio:
-        return kDefaultAudioHeight;
+        return defaultAudioHeight();
     case TrackType::Subtitle:
         break;
     }
@@ -137,7 +137,7 @@ int TimelineLayout::verticalOffset() const
 
 int TimelineLayout::dividerY() const
 {
-    return kRulerHeight + verticalOffset() + m_videoHeight - m_scrollY;
+    return rulerHeight() + verticalOffset() + m_videoHeight - m_scrollY;
 }
 
 QRect TimelineLayout::rowRect(int index) const
@@ -146,14 +146,14 @@ QRect TimelineLayout::rowRect(int index) const
         return {};
     const TimelineRow& row = m_rows[size_t(index)];
     return QRect(
-        0, kRulerHeight + verticalOffset() + row.top - m_scrollY, m_viewSize.width(), row.height);
+        0, rulerHeight() + verticalOffset() + row.top - m_scrollY, m_viewSize.width(), row.height);
 }
 
 int TimelineLayout::rowAtY(double y) const
 {
-    if (y < kRulerHeight)
+    if (y < rulerHeight())
         return -1;
-    const double contentY = y - kRulerHeight - verticalOffset() + m_scrollY;
+    const double contentY = y - rulerHeight() - verticalOffset() + m_scrollY;
     // Rows are sorted by top: binary search for the last row starting at or above contentY.
     auto it = std::upper_bound(m_rows.cbegin(), m_rows.cend(), contentY,
         [](double v, const TimelineRow& r) { return v < r.top; });
@@ -211,7 +211,7 @@ bool TimelineLayout::twoLineHeader(int row) const
         || m_rows[size_t(row)].ref.type != TrackType::Audio)
         return false;
     const QRect r = rowRect(row);
-    return r.height() - m_rows[size_t(row)].laneHeight >= kTwoLineHeaderMinHeight;
+    return r.height() - m_rows[size_t(row)].laneHeight >= twoLineHeaderMinHeight();
 }
 
 bool TimelineLayout::nameBelowButtons(int row) const
@@ -241,35 +241,35 @@ QRect TimelineLayout::headerButtonRect(int row, HeaderButton button) const
     if (r.isEmpty() || button == HeaderButton::None)
         return {};
     // Buttons sit on the first line of the header, vertically centred in small rows.
-    int y = r.top() + std::min(4, (r.height() - kHeaderPatchH) / 2);
+    int y = r.top() + std::min(r21() ? 4 : 6, (r.height() - headerPatchH()) / 2);
     if (button == HeaderButton::Target)
-        return QRect(kHeaderPatchX, y, kHeaderPatchW, kHeaderPatchH);
+        return QRect(headerPatchX(), y, headerPatchW(), headerPatchH());
     // The buttons are centred on the patch's line.
-    y -= (kHeaderButton - kHeaderPatchH) / 2;
+    y -= (headerButtonSize() - headerPatchH()) / 2;
     const TrackType type = m_rows[size_t(row)].ref.type;
     // Audio page: the buttons and meter leave no room for the name on one line, so tall
     // headers put the buttons on a second line (the name keeps the first).
     if (twoLineHeader(row))
-        y += kHeaderButton + kHeaderLineGap;
+        y += headerButtonSize() + kHeaderLineGap;
     const auto& buttons = buttonsFor(type);
     if (nameBelowButtons(row)) {
         // Resolve's arrangement: the buttons follow the patch from the left, in the reverse of
         // the list order (the list runs from the right edge), the name has the line below.
-        int left = kHeaderPatchX + kHeaderPatchW + 4;
+        int left = headerPatchX() + headerPatchW() + (r21() ? 4 : 8);
         for (auto it = buttons.rbegin(); it != buttons.rend(); ++it) {
             if (*it == button)
-                return QRect(left, y, kHeaderButton, kHeaderButton);
-            left += kHeaderButton + kHeaderButtonGap;
+                return QRect(left, y, headerButtonSize(), headerButtonSize());
+            left += headerButtonSize() + kHeaderButtonGap;
         }
         return {};
     }
-    int x = m_headerWidth - 8 - kHeaderButton;
+    int x = m_headerWidth - 8 - headerButtonSize();
     if (m_audioPageHeaders && type == TrackType::Audio)
         x -= kHeaderMeterWidth + 2; // the meter sits at the right edge
     for (HeaderButton b : buttons) {
         if (b == button)
-            return QRect(x, y, kHeaderButton, kHeaderButton);
-        x -= kHeaderButton + kHeaderButtonGap;
+            return QRect(x, y, headerButtonSize(), headerButtonSize());
+        x -= headerButtonSize() + kHeaderButtonGap;
     }
     return {};
 }
@@ -284,9 +284,8 @@ QRect TimelineLayout::headerNameRect(int row) const
         // Rows tall enough for the clip count under the name pull the name up to the patch row.
         const bool countBelow = m_rows[size_t(row)].height - m_rows[size_t(row)].laneHeight
             >= kClipCountMinHeight;
-        (void)countBelow;
-        const int top = patch.bottom() + kHeaderLineGap + 3;
-        return QRect(kHeaderNameX, top, m_headerWidth - 2 * kHeaderNameX, kHeaderNameLine);
+        const int top = patch.bottom() + (countBelow && !r21() ? 2 : kHeaderLineGap + 3);
+        return QRect(headerNameX(), top, m_headerWidth - 2 * headerNameX(), kHeaderNameLine);
     }
     int right = m_headerWidth;
     if (twoLineHeader(row)) {
@@ -319,7 +318,8 @@ QRectF TimelineLayout::clipRect(int row, const ClipData& clip) const
     const double x0 = frameToX(double(clip.start));
     const double x1 = frameToX(double(clip.end()));
     const int lane = r.isEmpty() ? 0 : m_rows[size_t(row)].laneHeight;
-    return QRectF(x0, r.top() + 2, x1 - x0, r.height() - lane - 3);
+    return r21() ? QRectF(x0, r.top() + 2, x1 - x0, r.height() - lane - 3)
+                  : QRectF(x0, r.top() + 1, x1 - x0, r.height() - lane - 2);
 }
 
 QRect TimelineLayout::laneRect(int index) const
@@ -348,7 +348,7 @@ TimelineHit TimelineLayout::hitTest(const TimelineData& data, QPointF pos) const
 {
     TimelineHit hit;
     hit.frame = xToFrame(pos.x());
-    if (pos.y() < kRulerHeight) {
+    if (pos.y() < rulerHeight()) {
         if (pos.x() >= m_headerWidth)
             hit.area = TimelineHit::Area::Ruler;
         return hit;

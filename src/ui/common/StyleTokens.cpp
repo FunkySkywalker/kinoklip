@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/common/StyleTokens.h"
 
+#include "core/Preferences.h"
 #include "ui/common/SchemeColors.h"
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QSettings>
 #include <QStyle>
 
 #include <algorithm>
@@ -68,6 +70,33 @@ Colors colors(const QPalette& p)
     c.nodeBorder = c.dark ? mix(c.window, black, 0.6) : mix(c.window, black, 0.25);
     return c;
 }
+
+namespace {
+int s_resolveOverride = -1;
+}
+
+bool resolveLook()
+{
+    if (s_resolveOverride >= 0)
+        return s_resolveOverride != 0;
+    static const bool value = [] {
+        if (qEnvironmentVariableIsSet("KK_RESOLVE_LOOK"))
+            return qEnvironmentVariableIntValue("KK_RESOLVE_LOOK") != 0;
+        return QSettings().value(QLatin1String(prefs::kResolveLook), false).toBool();
+    }();
+    return value;
+}
+
+void setResolveLookOverride(int on)
+{
+    s_resolveOverride = on;
+}
+
+int panelTitleHeight() { return resolveLook() ? kPanelTitleHeight : kPanelTitleHeightClassic; }
+int pageBarHeight() { return resolveLook() ? kPageBarHeight : kPageBarHeightClassic; }
+int pageButtonWidth() { return resolveLook() ? kPageButtonWidth : kPageButtonWidthClassic; }
+int pageButtonGap() { return resolveLook() ? kPageButtonGap : 0; }
+int pageIcon() { return resolveLook() ? kPageIcon : kPageIconClassic; }
 
 bool kinoklipActive()
 {

@@ -20,6 +20,7 @@
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelFrame.h"
 #include "ui/common/PanelSplitter.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/editindex/EditIndexPanel.h"
 #include "ui/effects/EffectActions.h"
 #include "ui/effects/EffectsLibraryPanel.h"
@@ -71,8 +72,10 @@ constexpr int kRightColumnWidth = 480; ///< inspector / metadata column
 /// after a start in single viewer mode (updateViewers() before the first layout).
 constexpr int kLayoutVersion = 5; ///< 5: the Inspector starts closed (Resolve's default)
 constexpr int kRowsLayoutVersion = 3; ///< oldest version whose row heights are still used
-constexpr int kTopRowHeight = 486; ///< R21 at 1920x1080: viewers and media pool, 56 to 544
-constexpr int kBottomRowHeight = 487; ///< timeline, 545 to 1031
+// Row heights at 1920x1080. With the Resolve look: R21's viewers and media pool (56 to 544) and
+// timeline (545 to 1031); otherwise the older 474 / 506.
+int topRowHeight() { return style::resolveLook() ? 486 : 474; }
+int bottomRowHeight() { return style::resolveLook() ? 487 : 506; }
 constexpr int kMixerWidth = 260;
 constexpr int kKeyframesMinDockHeight = 160; ///< below this a shown docked panel is resized
 /// Room kept for two viewers next to the default columns. A constant, not the viewers' size
@@ -187,7 +190,7 @@ EditPage::EditPage(AppContext& ctx, QWidget* parent)
     m_main->addWidget(m_topRow);
     m_main->addWidget(m_bottomRow);
     m_main->setStretchFactor(1, 1);
-    m_main->setSizes({kTopRowHeight, kBottomRowHeight});
+    m_main->setSizes({topRowHeight(), bottomRowHeight()});
 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -520,7 +523,7 @@ void EditPage::applyDefaultHeights()
     const int height = m_main->height();
     if (height <= 0)
         return;
-    const int top = int(qint64(kTopRowHeight) * height / (kTopRowHeight + kBottomRowHeight));
+    const int top = int(qint64(topRowHeight()) * height / (topRowHeight() + bottomRowHeight()));
     m_main->setSizes({top, height - top});
     m_bottomRow->setSizes({m_bottomRow->width() - kMixerWidth, kMixerWidth});
 }

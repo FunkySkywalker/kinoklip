@@ -40,6 +40,7 @@ public:
     [[nodiscard]] MediaPoolPanel* mediaPool() const { return m_mediaPool; }
 
 private:
+    void buildResolveLayout();
     [[nodiscard]] QWidget* panel(PanelId id) const;
 
     AppContext& m_ctx;

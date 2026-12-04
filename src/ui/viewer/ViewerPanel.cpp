@@ -57,8 +57,10 @@ namespace kk {
 
 namespace {
 
-constexpr int kTransportIconSize = 22; ///< R21 viewer transport glyphs (22-24 px)
-constexpr int kTransportBarHeight = 40; // + the 20 px scrub bar = R21's 60 px under the picture
+/// Transport glyphs: R21's 22 px with the Resolve look. The bar is 40 px with it (+ the 20 px
+/// scrub bar = R21's 60 px under the picture), else 36 px.
+int transportIconSize() { return style::resolveLook() ? 22 : metrics::kTransportIconSize; }
+int transportBarHeight() { return style::resolveLook() ? 40 : 36; }
 constexpr int kDragPixmapWidth = 160; ///< width of the picture shown while dragging a range
 /// While the window (or a splitter) is being resized, the engine renders for the new picture
 /// size only once the size has been stable this long. Meanwhile the surface draws the last
@@ -77,7 +79,7 @@ ViewerPanel* s_active = nullptr;
 QIcon mirrored(const QIcon& base)
 {
     QIcon out;
-    const QSize size(kTransportIconSize * 2, kTransportIconSize * 2);
+    const QSize size(transportIconSize() * 2, transportIconSize() * 2);
     for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Disabled, QIcon::Active}) {
         out.addPixmap(base.pixmap(size, mode).transformed(QTransform().scale(-1, 1)), mode);
     }
@@ -93,7 +95,7 @@ QIcon bracketed(const QIcon& base, const QString& cacheKey)
         const qreal s = qMin(size.width(), size.height());
         const QRectF inner(s / 4, s / 4, s / 2, s / 2);
         base.paint(&p, inner.toAlignedRect());
-        p.setPen(QPen(color, 2.5 * s / (kTransportIconSize * 2)));
+        p.setPen(QPen(color, 2.5 * s / (transportIconSize() * 2)));
         const qreal t = s / 6;
         const qreal b = s - s / 6;
         p.drawPolyline(QPolygonF({{s / 4, t}, {s / 8, t}, {s / 8, b}, {s / 4, b}}));
@@ -160,8 +162,12 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
         if (i >= 0 && i < int(Zoom::Custom))
             setZoom(Zoom(i));
     });
-    m_zoomBox->setFrame(false); // R21: plain text and a chevron in the tool row
-    addToolRowWidget(m_zoomBox);
+    if (style::resolveLook()) {
+        m_zoomBox->setFrame(false); // R21: plain text and a chevron in the tool row
+        addToolRowWidget(m_zoomBox);
+    } else {
+        addTitleBarLeadingWidget(m_zoomBox);
+    }
 
     m_qualityBox = new QComboBox;
     m_qualityBox->setObjectName(QStringLiteral("ViewerQuality"));
@@ -195,9 +201,14 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
     connect(SchemeColorsNotifier::instance(), &SchemeColorsNotifier::changed, m_proxyLabel,
         styleProxyLabel);
     m_proxyLabel->setVisible(false);
-    m_qualityBox->setFrame(false);
-    addToolRowWidget(m_proxyLabel, true);
-    addToolRowWidget(m_qualityBox, true);
+    if (style::resolveLook()) {
+        m_qualityBox->setFrame(false);
+        addToolRowWidget(m_proxyLabel, true);
+        addToolRowWidget(m_qualityBox, true);
+    } else {
+        addTitleBarWidget(m_proxyLabel);
+        addTitleBarWidget(m_qualityBox);
+    }
 
     m_timecode = new QLabel(timecode::format(0, Rational {}));
     m_timecode->setObjectName(QStringLiteral("TimecodeLabel"));
@@ -264,10 +275,10 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
 
     m_transport = new QWidget(m_body);
     m_transport->setObjectName(QStringLiteral("ViewerTransport"));
-    m_transport->setFixedHeight(kTransportBarHeight);
+    m_transport->setFixedHeight(transportBarHeight());
     auto* bar = new QHBoxLayout(m_transport);
     bar->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceM, 0);
-    bar->setSpacing(style::kinoklipActive() ? 10 : metrics::kSpaceXs);
+    bar->setSpacing(style::resolveLook() ? 10 : metrics::kSpaceXs);
     if (m_maskOverlay) {
         // Bottom-left on-screen controls menu (Off / Mask), like Resolve's viewer.
         QAction* masks
@@ -393,7 +404,7 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
         auto* button = new QToolButton;
         button->setAutoRaise(true);
         button->setFocusPolicy(Qt::NoFocus);
-        button->setIconSize(QSize(kTransportIconSize, kTransportIconSize));
+        button->setIconSize(QSize(transportIconSize(), transportIconSize()));
         button->setDefaultAction(loop);
         bar->addWidget(button);
         connect(loop, &QAction::toggled, this, [this](bool on) {
@@ -468,7 +479,7 @@ QToolButton* ViewerPanel::addButton(QHBoxLayout* layout, const QString& actionId
     button->setObjectName(QStringLiteral("ViewerButton_") + actionId);
     button->setAutoRaise(true);
     button->setFocusPolicy(Qt::NoFocus); // keys stay with the viewer / application
-    button->setIconSize(QSize(kTransportIconSize, kTransportIconSize));
+    button->setIconSize(QSize(transportIconSize(), transportIconSize()));
     button->setIcon(buttonIcon);
     // Tooltip with the action's current shortcut (looked up, never hard-coded; it follows
     // Keyboard Customization).
@@ -831,7 +842,7 @@ void ViewerPanel::setCutPageLook(bool on)
 {
     m_cutLook = on;
     m_scrub->setVisible(!on);
-    m_transport->setFixedHeight(on ? 44 : kTransportBarHeight);
+    m_transport->setFixedHeight(on ? 44 : transportBarHeight());
     if (on)
         mergeToolRowIntoTitle(30);
     else {
@@ -870,7 +881,7 @@ void ViewerPanel::setDeliverPageLook(bool on)
     m_zoomBox->setFrame(!on);
     m_qualityBox->setFrame(!on);
     m_scrub->setFixedHeight(on ? 26 : 20);
-    m_transport->setFixedHeight(on ? 33 : kTransportBarHeight);
+    m_transport->setFixedHeight(on ? 33 : transportBarHeight());
     if (m_marksLabel)
         m_marksLabel->setVisible(!on);
     if (on && !m_bigTimecode) {

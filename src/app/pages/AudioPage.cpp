@@ -19,6 +19,7 @@
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/effects/EffectsLibraryPanel.h"
 #include "ui/inspector/InspectorPanel.h"
 #include "ui/timeline/TimelineController.h"
@@ -45,6 +46,15 @@ constexpr int kTopRowHeight = 199; ///< + the 3 px handle (line at y = 256) + th
 constexpr int kBottomRowHeight = 780;
 constexpr int kTimelineWidth = 1648;
 constexpr int kMixerWidth = 272;
+// Without the Resolve look: the older arrangement (viewer, meters and analyzer in one row).
+constexpr int kClassicViewerWidth = 420;
+constexpr int kClassicMetersWidth = 1000;
+constexpr int kClassicTopRowHeight = 250;
+constexpr int kClassicBottomRowHeight = 710;
+constexpr int kClassicTimelineWidth = 1080;
+constexpr int kClassicMixerWidth = 840;
+constexpr int kClassicAnalyzerWidth = 760;
+constexpr double kClassicAudioRowScale = 2.0;
 constexpr int kHeaderWidth = AudioTransportRow::kHeaderColumnWidth; ///< R21 Audio page: line at x = 230
 constexpr int kMixerTopGap = 51; ///< empty strip above the mixer's title bar
 constexpr int kPanelTitleHeight = 24;
@@ -75,27 +85,32 @@ AudioPage::AudioPage(AppContext& ctx, TimelineController* controller, QWidget* p
     m_meterModel = new MeterModel(this);
     m_meterModel->setEngine(ctx.playback);
 
+    const bool r21 = style::resolveLook();
     m_viewer = new ViewerPanel(ViewerPanel::Mode::Timeline, ctx);
     m_viewer->setObjectName(QStringLiteral("AudioViewer"));
-    m_viewer->setChromeVisible(false); // the picture only; the transport row has the controls
+    if (r21)
+        m_viewer->setChromeVisible(false); // the picture only; the transport row has the controls
     m_viewerDock = new QWidget;
     auto* dockLayout = new QVBoxLayout(m_viewerDock);
     dockLayout->setContentsMargins(0, 0, 0, 0);
     dockLayout->addWidget(m_viewer);
     m_meters = new LoudnessPanel(ctx, m_mixerController, m_meterModel);
-    m_meters->setTitleHeightOverride(kPanelTitleHeight);
+    if (r21)
+        m_meters->setTitleHeightOverride(kPanelTitleHeight);
 
     m_timeline = new TimelineWidget(ctx, controller);
     setPanelInfo(m_timeline, tr("Audio Timeline"),
         tr("The timeline with tall audio tracks, level lines and fade handles."));
     m_timeline->setObjectName(QStringLiteral("AudioTimeline"));
     TimelineViewOptions options;
-    options.audioHeightScale = kAudioRowScale;
+    options.audioHeightScale = r21 ? kAudioRowScale : kClassicAudioRowScale;
     options.videoHeightScale = kVideoRowScale;
     options.rowsFromTop = true; // audio tracks from the top, under a thin strip of video
     options.audioPageHeaders = true;
-    options.cornerTimecode = false;
-    options.headerWidth = kHeaderWidth;
+    if (r21) {
+        options.cornerTimecode = false;
+        options.headerWidth = kHeaderWidth;
+    }
     options.keepsViewState = false; // the Edit page's view owns the per-timeline zoom
     options.doubleClickOpensSource = false;
     options.headerMeter = [this](quint64 trackId) {
@@ -105,67 +120,95 @@ AudioPage::AudioPage(AppContext& ctx, TimelineController* controller, QWidget* p
     m_timeline->setViewOptions(options);
     m_timeline->setProperty("kkProgramFocus", true);
     // The header meters repaint with the meters (only the header column).
-    connect(m_meterModel, &MeterModel::changed, this, [this] {
+    const int headerWidth = r21 ? kHeaderWidth : timelinemetrics::defaultHeaderWidth();
+    connect(m_meterModel, &MeterModel::changed, this, [this, headerWidth] {
         m_timeline->viewport()->update(
-            QRect(0, 0, kHeaderWidth, m_timeline->viewport()->height()));
+            QRect(0, 0, headerWidth, m_timeline->viewport()->height()));
     });
 
     m_mixer = new MixerPanel(ctx, m_mixerController, m_meterModel);
-
-    m_topRow = new PanelSplitter(Qt::Horizontal);
-    m_topRow->addWidget(m_meters);
     m_analyzer = new AnalyzerPanel(ctx, m_mixerController, m_meterModel);
-    m_analyzer->setTitleHeightOverride(kPanelTitleHeight);
-    m_topRow->addWidget(m_analyzer);
-    m_topRow->addWidget(m_viewerDock);
-    m_topRow->setStretchFactor(0, 1);
-    m_topRow->setStretchFactor(1, 1);
-    m_topRow->setSizes({kMetersWidth, kAnalyzerWidth, kViewerWidth});
-
-    // Left: the tool row (in / out timecodes, tools) above the timeline; right: the mixer
-    // under an empty strip as tall as the tool row's icons.
-    m_mixer->setTitleHeightOverride(kPanelTitleHeight);
-    auto* timelineColumn = new QWidget;
-    auto* timelineLayout = new QVBoxLayout(timelineColumn);
-    timelineLayout->setContentsMargins(0, 0, 0, 0);
-    timelineLayout->setSpacing(0);
-    timelineLayout->addWidget(new AudioToolRow(ctx));
-    timelineLayout->addWidget(m_timeline, 1);
-    m_mixerColumn = new QWidget;
-    auto* mixerLayout = new QVBoxLayout(m_mixerColumn);
-    mixerLayout->setContentsMargins(0, 0, 0, 0);
-    mixerLayout->setSpacing(0);
-    auto* gap = new QWidget;
-    gap->setFixedHeight(kMixerTopGap);
-    gap->setAutoFillBackground(true);
-    {
-        QPalette pal = gap->palette();
-        pal.setColor(QPalette::Window, schemeColors().chromePanelTitle);
-        gap->setPalette(pal);
-    }
-    mixerLayout->addWidget(gap);
-    mixerLayout->addWidget(m_mixer, 1);
+    m_topRow = new PanelSplitter(Qt::Horizontal);
     m_bottomRow = new PanelSplitter(Qt::Horizontal);
-    m_bottomRow->addWidget(timelineColumn);
-    m_bottomRow->addWidget(m_mixerColumn);
-    m_bottomRow->setStretchFactor(0, 1);
-    m_bottomRow->setSizes({kTimelineWidth, kMixerWidth});
-
     m_main = new PanelSplitter(Qt::Vertical);
-    m_main->addWidget(m_topRow);
-    // The transport row (timecode, transport, Automation modes) spans the timeline and mixer.
-    auto* bottom = new QWidget;
-    auto* bottomLayout = new QVBoxLayout(bottom);
-    bottomLayout->setContentsMargins(0, 0, 0, 0);
-    bottomLayout->setSpacing(0);
-    m_transportRow = new AudioTransportRow(ctx, m_mixerController);
-    m_automationBar = m_transportRow->automationBar();
-    bottomLayout->addWidget(m_transportRow);
-    bottomLayout->addWidget(m_bottomRow, 1);
-    m_main->addWidget(bottom);
-    m_main->setStretchFactor(1, 1);
-    m_main->setSizes({kTopRowHeight, kBottomRowHeight});
-    m_topRow->setMaximumHeight(kTopRowHeight);
+    if (r21) {
+        m_topRow->addWidget(m_meters);
+        m_analyzer->setTitleHeightOverride(kPanelTitleHeight);
+        m_topRow->addWidget(m_analyzer);
+        m_topRow->addWidget(m_viewerDock);
+        m_topRow->setStretchFactor(0, 1);
+        m_topRow->setStretchFactor(1, 1);
+        m_topRow->setSizes({kMetersWidth, kAnalyzerWidth, kViewerWidth});
+
+        // Left: the tool row (in / out timecodes, tools) above the timeline; right: the mixer
+        // under an empty strip as tall as the tool row's icons.
+        m_mixer->setTitleHeightOverride(kPanelTitleHeight);
+        auto* timelineColumn = new QWidget;
+        auto* timelineLayout = new QVBoxLayout(timelineColumn);
+        timelineLayout->setContentsMargins(0, 0, 0, 0);
+        timelineLayout->setSpacing(0);
+        timelineLayout->addWidget(new AudioToolRow(ctx));
+        timelineLayout->addWidget(m_timeline, 1);
+        m_mixerColumn = new QWidget;
+        auto* mixerLayout = new QVBoxLayout(m_mixerColumn);
+        mixerLayout->setContentsMargins(0, 0, 0, 0);
+        mixerLayout->setSpacing(0);
+        auto* gap = new QWidget;
+        gap->setFixedHeight(kMixerTopGap);
+        gap->setAutoFillBackground(true);
+        {
+            QPalette pal = gap->palette();
+            pal.setColor(QPalette::Window, schemeColors().chromePanelTitle);
+            gap->setPalette(pal);
+        }
+        mixerLayout->addWidget(gap);
+        mixerLayout->addWidget(m_mixer, 1);
+        m_bottomRow->addWidget(timelineColumn);
+        m_bottomRow->addWidget(m_mixerColumn);
+        m_bottomRow->setStretchFactor(0, 1);
+        m_bottomRow->setSizes({kTimelineWidth, kMixerWidth});
+
+        m_main->addWidget(m_topRow);
+        // The transport row (timecode, transport, Automation modes) spans the timeline and mixer.
+        auto* bottom = new QWidget;
+        auto* bottomLayout = new QVBoxLayout(bottom);
+        bottomLayout->setContentsMargins(0, 0, 0, 0);
+        bottomLayout->setSpacing(0);
+        m_transportRow = new AudioTransportRow(ctx, m_mixerController);
+        m_automationBar = m_transportRow->automationBar();
+        bottomLayout->addWidget(m_transportRow);
+        bottomLayout->addWidget(m_bottomRow, 1);
+        m_main->addWidget(bottom);
+        m_main->setStretchFactor(1, 1);
+        m_main->setSizes({kTopRowHeight, kBottomRowHeight});
+        m_topRow->setMaximumHeight(kTopRowHeight);
+    } else {
+        m_mixerColumn = m_mixer;
+        m_topRow->addWidget(m_viewerDock);
+        m_topRow->addWidget(m_meters);
+        m_topRow->addWidget(m_analyzer);
+        m_topRow->setStretchFactor(1, 1);
+        m_topRow->setStretchFactor(2, 1);
+        m_topRow->setSizes({kClassicViewerWidth, kClassicMetersWidth, kClassicAnalyzerWidth});
+
+        m_bottomRow->addWidget(m_timeline);
+        m_bottomRow->addWidget(m_mixer);
+        m_bottomRow->setStretchFactor(0, 1);
+        m_bottomRow->setSizes({kClassicTimelineWidth, kClassicMixerWidth});
+
+        m_main->addWidget(m_topRow);
+        // The Automation toolbar sits above the timeline and the mixer.
+        auto* bottom = new QWidget;
+        auto* bottomLayout = new QVBoxLayout(bottom);
+        bottomLayout->setContentsMargins(0, 0, 0, 0);
+        bottomLayout->setSpacing(0);
+        m_automationBar = new AutomationBar(m_mixerController);
+        bottomLayout->addWidget(m_automationBar);
+        bottomLayout->addWidget(m_bottomRow, 1);
+        m_main->addWidget(bottom);
+        m_main->setStretchFactor(1, 1);
+        m_main->setSizes({kClassicTopRowHeight, kClassicBottomRowHeight});
+    }
 
     // Effects Library (Audio FX) and Inspector: columns left and right, hidden until toggled.
     m_effects = new EffectsLibraryPanel(ctx);

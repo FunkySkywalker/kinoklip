@@ -151,7 +151,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent* event)
     case TimelineHit::Area::None:
         // The empty space above and below the tracks: a click deselects, a drag draws the
         // rubber band like on an empty part of a track (spec 7.5).
-        if (pos.x() >= m_layout.headerWidth() && pos.y() >= kRulerHeight
+        if (pos.x() >= m_layout.headerWidth() && pos.y() >= rulerHeight()
             && m_controller->tool() != TimelineTool::Blade) {
             if (!(m_drag.modifiers & (Qt::ShiftModifier | Qt::ControlModifier))) {
                 m_ctx.selection->clear();
@@ -286,7 +286,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent* event)
         if (behaviour.trimToolSlideInNameBar) {
             if (const ClipData* c = ops::clipById(data, hit.clipId)) {
                 const QRectF r = m_layout.clipRect(hit.row, *c);
-                slide = pos.y() >= r.bottom() - kClipNameBandPx;
+                slide = pos.y() >= r.bottom() - clipNameBandPx();
             }
         }
         if (m_drag.modifiers & Qt::AltModifier)
@@ -1140,7 +1140,7 @@ void TimelineWidget::updateRubberBand(QPointF pos)
 {
     const QRect band = QRectF(m_drag.pressPos, pos).normalized().toRect();
     m_overlay.rubberBand = band.intersected(QRect(
-        m_layout.headerWidth(), kRulerHeight, viewport()->width() - m_layout.headerWidth(), viewport()->height()));
+        m_layout.headerWidth(), rulerHeight(), viewport()->width() - m_layout.headerWidth(), viewport()->height()));
     const TimelineData& data = m_ctx.project->timeline()->data();
     const double f0 = m_layout.xToFrame(band.left());
     const double f1 = m_layout.xToFrame(band.right());

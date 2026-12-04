@@ -23638,6 +23638,10 @@ Import files with %1 or drop them here.</source>
 <context>
     <name>kk::MenuLayouts</name>
     <message>
+        <source>Resolve Look</source>
+        <translation>Resolve 外观</translation>
+    </message>
+    <message>
         <source>&amp;Audio</source>
         <translation>音频(&amp;A)</translation>
     </message>

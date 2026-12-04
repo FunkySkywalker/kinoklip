@@ -72,6 +72,12 @@ public:
     static constexpr double kTileWidth = 3.4;
     /// Tile height in pixels at zoom 1.
     static constexpr double kTileHeightPx = 27.0;
+    /// The measures before the Resolve look: unit and tile height 30 px.
+    static constexpr double kOldUnitPx = 30.0;
+    static constexpr double kOldTileHeightPx = 30.0;
+    /// The measures in use: the Resolve look's or the old ones.
+    [[nodiscard]] static double unitPx();
+    [[nodiscard]] static double tileHeightPx();
     /// Zoom limits.
     static constexpr double kMinZoom = 0.1;
     static constexpr double kMaxZoom = 4.0;

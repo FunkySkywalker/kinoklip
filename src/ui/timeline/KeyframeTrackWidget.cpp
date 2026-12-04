@@ -22,7 +22,7 @@ KeyframeTrackWidget::KeyframeTrackWidget(
     , m_clipId(clipId)
 {
     setClips({clipId});
-    setLabelWidth(timelinemetrics::kHeaderWidth);
+    setLabelWidth(timelinemetrics::defaultHeaderWidth());
     setRowHeight(kRowHeight);
     connect(ctx.project->timeline(), &Timeline::changed, this, &KeyframeTrackWidget::refreshRows);
     refreshRows();
