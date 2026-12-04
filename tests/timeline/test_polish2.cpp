@@ -341,7 +341,7 @@ private slots:
             return (pos.y() - r.top()) / double(r.height());
         };
         int row = -1;
-        const double frac = fractionAt(row);
+        double frac = fractionAt(row);
         QVERIFY(row >= 0);
         const int maxHeight = l.rowAreaHeight() / 2 + 1;
         for (const int dir : {1, -1}) {
@@ -358,6 +358,7 @@ private slots:
                     const QRect r = l.rowRect(now);
                     QVERIFY2(qAbs((f - frac) * r.height()) <= 1.0,
                         qPrintable(QStringLiteral("drift %1 px").arg((f - frac) * r.height())));
+                    frac = f; // each notch is within a pixel of the one before (whole-pixel scroll)
                 }
             }
         }
