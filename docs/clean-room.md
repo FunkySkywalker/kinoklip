@@ -60,6 +60,12 @@ Every non-code asset (image, icon, font, colour scheme, sound, sample media, pre
 Every asset gets a row in [attribution.md](../attribution.md) in the same change. When in doubt,
 leave it out and make our own.
 
+## Notes
+- **Kinoklip icon set** (`resources/icons/kinoklip/`, `ColorGlyphs`, a few timeline glyphs): drawn
+  from scratch, style matched from screenshots. Only measurable style was taken (icon box, stroke
+  weight, round caps, idle grey, the coloured active page); each drawing was designed from the
+  idea of its button with its own construction, never traced, overlaid or nudged.
+
 ## Honesty about how Kinoklip is made
 A traditional clean room uses two separate teams: one studies the original, the other writes code
 from a written description without ever seeing it. Kinoklip is built by one owner directing AI
