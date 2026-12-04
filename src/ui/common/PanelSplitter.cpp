@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PanelSplitter implementation: a handle that paints its own hover / press highlight.
 #include "ui/common/PanelSplitter.h"
+#include "ui/common/StyleTokens.h"
 
 #include <QChildEvent>
 #include <QMouseEvent>
@@ -111,7 +112,8 @@ PanelSplitter::PanelSplitter(Qt::Orientation orientation, QWidget* parent)
 {
     setObjectName(QStringLiteral("PanelSplitter"));
     setChildrenCollapsible(false);
-    setHandleWidth(kHandleGrabPx);
+    // R21 panels are 1 px apart; the Kinoklip look keeps 3 px (1 px line) so the handle can still be grabbed.
+    setHandleWidth(style::kinoklipActive() ? 3 : kHandleGrabPx);
 }
 
 void PanelSplitter::childEvent(QChildEvent* event)

@@ -12,6 +12,7 @@
 #include "ui/audio/VoiceOverController.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/DragAndDrop.h"
 #include "ui/common/DragMime.h"
 #include "ui/common/Icons.h"
@@ -56,7 +57,7 @@ namespace kk {
 
 namespace {
 
-constexpr int kTransportIconSize = metrics::kTransportIconSize;
+constexpr int kTransportIconSize = 22; ///< R21 viewer transport glyphs (22-24 px)
 constexpr int kTransportBarHeight = 40; // + the 20 px scrub bar = R21's 60 px under the picture
 constexpr int kDragPixmapWidth = 160; ///< width of the picture shown while dragging a range
 /// While the window (or a splitter) is being resized, the engine renders for the new picture
@@ -266,7 +267,7 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
     m_transport->setFixedHeight(kTransportBarHeight);
     auto* bar = new QHBoxLayout(m_transport);
     bar->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceM, 0);
-    bar->setSpacing(metrics::kSpaceXs);
+    bar->setSpacing(style::kinoklipActive() ? 10 : metrics::kSpaceXs);
     if (m_maskOverlay) {
         // Bottom-left on-screen controls menu (Off / Mask), like Resolve's viewer.
         QAction* masks
