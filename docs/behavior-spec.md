@@ -3751,3 +3751,11 @@ All sizes are device pixels at 100 % scaling; "line" is the 1 px near-black line
 | 220.7 | Inspector: a Tools / Modifiers tab row (Modifiers is greyed while the node has none and scrolls to the first modifier section), then the node row with the enable box, the name, a lock button and Reset. | Done |
 | 220.8 | Play backwards plays the clip range at rate -1 (Loop wraps to the last frame, Once stops at the first). | Done |
 | 220.9 | Open: the Controls / Settings tab icons of the Inspector, the Default / LUT / grid display lists of the viewer header, the Fusion-style Inspector row look (right-aligned labels, slider and value well) which the shared parameter rows still draw the Edit page's way. | Open |
+
+## 225. User fixes (December 2026)
+
+| # | Requirement | Status |
+|---|---|---|
+| 225.1 | Text+ layouts shape right-to-left text (issue 21): a line with Arabic or Hebrew is shaped as a whole with QTextLayout in the Frame, Circle and Path layouts, so the letters join, the order is visual (the first letter is at the right) and mixed left-to-right words keep their order. Each cluster is placed along the frame, circle or path by its visual position and drawn from the shaped outline. Left-to-right text takes the old per-cluster path unchanged. | Done |
+| 225.2 | The Compositing page Inspector groups parameters in collapsible sections (issue 22): a node parameter may name a section; the Text node has Text, Layout, Transform, Style and Animation. Sections keep their order, the first one is the node's main group, and each node type's open / closed states are kept for the session. The Tools / Modifiers tab row stays. | Done |
+| 225.3 | The meter of a mono track or bus shows the louder side after the pan, so a mono track panned 100 % right is not dead (the meter had read the left side only). | Done |
