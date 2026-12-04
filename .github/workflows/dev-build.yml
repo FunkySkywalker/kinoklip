@@ -167,10 +167,11 @@ jobs:
           mkdir -p /tmp/kinoklip-demo/Videos
           ln -sfn "$RUNNER_TEMP/demo" /tmp/kinoklip-demo/Videos/Shoot
           mkdir -p "$RUNNER_TEMP/home" shots
-          for t in edit; do
-            HOME="$RUNNER_TEMP/home" KK_SCREENSHOT_DELAY_MS=5000 xvfb-run -a -s '-screen 0 1920x1080x24' \
+          for t in edit clip:V3:title; do
+            n=$(echo "$t" | tr ':' '-')
+            HOME="$RUNNER_TEMP/home" KK_SCREENSHOT_DELAY_MS=5000 KK_SCREENSHOT_SOURCE=guitarist-stage.mp4 xvfb-run -a -s '-screen 0 1920x1080x24' \
               "$KK_DIST_DIR/KinoklipDev-x86_64.AppImage" --appimage-extract-and-run --color-scheme Kinoklip \
-              --screenshot $t "$PWD/shots/$t.png" "$RUNNER_TEMP/demo/readme-edit.kkproj" || true
+              --screenshot "$t" "$PWD/shots/$n.png" "$RUNNER_TEMP/demo/readme-edit.kkproj" || true
           done
 
       - uses: actions/upload-artifact@v4
