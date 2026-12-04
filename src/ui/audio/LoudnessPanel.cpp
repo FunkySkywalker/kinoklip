@@ -222,6 +222,7 @@ LoudnessPanel::LoudnessPanel(
     auto* lower = new QHBoxLayout;
     auto* form = new QFormLayout;
     form->setLabelAlignment(Qt::AlignRight);
+    form->setVerticalSpacing(2); // the six readouts fit the 200 px top row of the Audio page
     m_momentary = new QLabel;
     m_shortTerm = new QLabel;
     m_integrated = new QLabel;

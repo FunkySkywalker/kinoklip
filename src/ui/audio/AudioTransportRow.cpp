@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// AudioTransportRow and AudioToolRow implementation.
+#include "ui/audio/AudioTransportRow.h"
+
+#include "core/Project.h"
+#include "core/Timeline.h"
+#include "ui/audio/AutomationBar.h"
+#include "ui/common/ActionRegistry.h"
+#include "ui/common/AppContext.h"
+#include "ui/common/Icons.h"
+#include "ui/common/SchemeColors.h"
+#include "ui/common/TimecodeFormat.h"
+#include "ui/common/UiFonts.h"
+#include "ui/timeline/TimelineLayout.h"
+
+#include <QAction>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPainter>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+namespace kk {
+
+namespace {
+
+constexpr int kIconSize = 22;
+constexpr int kButtonSize = 30;
+constexpr int kToolRowHeight = 64; ///< the timeline's track rows then start where Resolve's do
+
+/// A widget with a flat fill and one-pixel hairlines (top and bottom) in the chrome colours.
+class FlatRow : public QWidget
+{
+public:
+    FlatRow(bool bottomLine, QWidget* parent = nullptr)
+        : QWidget(parent)
+        , m_bottom(bottomLine)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        const SchemeColors& sc = schemeColors();
+        QPainter p(this);
+        p.fillRect(rect(), sc.chromePanelTitle);
+        p.fillRect(QRect(0, 0, width(), 1), sc.chromeSeparator);
+        if (m_bottom)
+            p.fillRect(QRect(0, height() - 1, width(), 1), sc.chromeSeparator);
+    }
+
+private:
+    bool m_bottom;
+};
+
+QToolButton* actionButton(QWidget* parent, const AppContext& ctx, const char* id)
+{
+    if (!ctx.actions || !ctx.actions->contains(QLatin1String(id)))
+        return nullptr;
+    auto* b = new QToolButton(parent);
+    b->setObjectName(QStringLiteral("AudioButton_") + QLatin1String(id));
+    b->setDefaultAction(ctx.actions->action(QLatin1String(id)));
+    b->setAutoRaise(true);
+    b->setFocusPolicy(Qt::NoFocus);
+    b->setIconSize(QSize(kIconSize, kIconSize));
+    b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    b->setProperty("kkFrameless", true); // no plate: the icon alone, lit while on
+    b->setFixedSize(kButtonSize, kButtonSize);
+    return b;
+}
+
+} // namespace
+
+AudioTransportRow::AudioTransportRow(AppContext& ctx, MixerController* mixer, QWidget* parent)
+    : QWidget(parent)
+    , m_ctx(ctx)
+{
+    setObjectName(QStringLiteral("AudioTransportRow"));
+    setFixedHeight(kHeight);
+    auto* outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    auto* row = new FlatRow(true);
+    outer->addWidget(row);
+    auto* h = new QHBoxLayout(row);
+    h->setContentsMargins(0, 1, 8, 1);
+    h->setSpacing(0);
+
+    m_timecode = new QLabel(timecode::format(0, Rational {}));
+    m_timecode->setObjectName(QStringLiteral("AudioTimecode"));
+    m_timecode->setAlignment(Qt::AlignCenter);
+    m_timecode->setFixedWidth(timelinemetrics::kHeaderWidth);
+    m_timecode->setToolTip(tr("Current timecode"));
+    uifonts::bindLabel(m_timecode, uifonts::Role::Timecode);
+    {
+        // White on the dark scheme (black on a light one), brighter than the other labels.
+        QPalette pal = m_timecode->palette();
+        pal.setColor(QPalette::WindowText, schemeColors().dark ? Qt::white : Qt::black);
+        m_timecode->setPalette(pal);
+    }
+    h->addWidget(m_timecode);
+
+    m_name = new QLabel;
+    m_name->setObjectName(QStringLiteral("AudioTimelineName"));
+    m_name->setContentsMargins(40, 0, 0, 0);
+    uifonts::bindLabel(m_name, uifonts::Role::Small);
+    h->addWidget(m_name);
+    h->addStretch(1);
+
+    auto* buttons = new QHBoxLayout;
+    buttons->setSpacing(6);
+    // Plain buttons that trigger the registry commands (the shuttle commands have no icon of
+    // their own: rewind and fast forward use the double chevrons).
+    struct Entry
+    {
+        const char* id;
+        const char* icon; ///< icon name; null = the action's own
+    };
+    const Entry entries[] = {{"transport.shuttle_reverse", "prev_edit"},
+        {"transport.shuttle_forward", "next_edit"}, {"transport.play_pause", nullptr},
+        {"transport.shuttle_stop", nullptr}, {"transport.record", nullptr},
+        {"transport.loop", nullptr}};
+    for (const Entry& e : entries) {
+        QToolButton* b = actionButton(row, ctx, e.id);
+        if (!b)
+            continue;
+        if (e.icon) {
+            // A plain button (not the action's default one) so it keeps this icon.
+            QAction* action = ctx.actions->action(QLatin1String(e.id));
+            delete b;
+            b = new QToolButton(row);
+            b->setObjectName(QStringLiteral("AudioButton_") + QLatin1String(e.id));
+            b->setAutoRaise(true);
+            b->setFocusPolicy(Qt::NoFocus);
+            b->setIconSize(QSize(kIconSize, kIconSize));
+            b->setFixedSize(kButtonSize, kButtonSize);
+            b->setProperty("kkFrameless", true);
+            b->setIcon(icon(QLatin1String(e.icon)));
+            b->setToolTip(action->toolTip());
+            connect(b, &QToolButton::clicked, action, &QAction::trigger);
+            connect(action, &QAction::changed, b, [b, action] { b->setToolTip(action->toolTip()); });
+        }
+        buttons->addWidget(b);
+    }
+    h->addLayout(buttons);
+    h->addStretch(1);
+
+    m_automation = new AutomationBar(mixer);
+    h->addWidget(m_automation);
+
+    if (ctx.project && ctx.project->timeline()) {
+        connect(ctx.project->timeline(), &Timeline::playheadChanged, this,
+            &AudioTransportRow::refreshTimecode);
+        connect(ctx.project->timeline(), &Timeline::changed, this,
+            &AudioTransportRow::refreshTimecode);
+    }
+    refreshTimecode();
+}
+
+void AudioTransportRow::refreshTimecode()
+{
+    if (!m_ctx.project || !m_ctx.project->timeline())
+        return;
+    const Timeline* t = m_ctx.project->timeline();
+    m_timecode->setText(timecode::formatRecord(t->playhead(), t->data()));
+    m_name->setText(t->data().name);
+}
+
+AudioToolRow::AudioToolRow(AppContext& ctx, QWidget* parent)
+    : QWidget(parent)
+    , m_ctx(ctx)
+{
+    setObjectName(QStringLiteral("AudioToolRow"));
+    setFixedHeight(kToolRowHeight);
+    auto* outer = new QHBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+
+    // Left: the in and out timecodes in boxes as wide as the track headers.
+    auto* marks = new FlatRow(false);
+    marks->setFixedWidth(timelinemetrics::kHeaderWidth);
+    auto* mv = new QVBoxLayout(marks);
+    mv->setContentsMargins(0, 1, 0, 0);
+    mv->setSpacing(0);
+    auto makeMark = [&](const QString& iconName, const QString& tip, QLabel*& label) {
+        auto* line = new QWidget;
+        auto* lh = new QHBoxLayout(line);
+        lh->setContentsMargins(14, 0, 8, 0);
+        auto* ic = new QLabel;
+        ic->setPixmap(icon(iconName).pixmap(QSize(16, 16)));
+        ic->setFixedWidth(30);
+        label = new QLabel;
+        label->setToolTip(tip);
+        uifonts::bindLabel(label, uifonts::Role::Body);
+        lh->addWidget(ic);
+        lh->addWidget(label, 1);
+        lh->addStretch(0);
+        mv->addWidget(line, 1);
+    };
+    makeMark(QStringLiteral("mark_in"), tr("In point"), m_in);
+    makeMark(QStringLiteral("mark_out"), tr("Out point"), m_out);
+    outer->addWidget(marks);
+
+    auto* tools = new FlatRow(false);
+    outer->addWidget(tools, 1);
+    auto* h = new QHBoxLayout(tools);
+    // The icons sit in the upper 50 px of the row; the rest is the ruler's top part.
+    h->setContentsMargins(14, 1, 14, 14);
+    h->setSpacing(18);
+    auto add = [&](const char* id) {
+        if (QToolButton* b = actionButton(tools, ctx, id))
+            h->addWidget(b);
+    };
+    add("timeline.zoom_fit");
+    h->addStretch(1);
+    for (const char* id : {"tool.select", "tool.trim", "tool.blade", "timeline.snapping",
+             "timeline.linked_selection", "mark.add_marker"})
+        add(id);
+    h->addStretch(1);
+
+    if (ctx.project && ctx.project->timeline()) {
+        connect(ctx.project->timeline(), &Timeline::changed, this, &AudioToolRow::refreshMarks);
+    }
+    refreshMarks();
+}
+
+void AudioToolRow::refreshMarks()
+{
+    if (!m_ctx.project || !m_ctx.project->timeline())
+        return;
+    const TimelineData& d = m_ctx.project->timeline()->data();
+    const int64_t in = d.markIn >= 0 ? d.markIn : 0;
+    const int64_t out = d.markOut > 0 ? d.markOut : d.duration();
+    m_in->setText(timecode::formatRecord(in, d));
+    m_out->setText(timecode::formatRecord(out, d));
+}
+
+} // namespace kk

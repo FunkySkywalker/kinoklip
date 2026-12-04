@@ -10,6 +10,7 @@ class QSplitter;
 namespace kk {
 
 struct AppContext;
+class AudioTransportRow;
 class AutomationBar;
 class EffectsLibraryPanel;
 class InspectorPanel;
@@ -72,8 +73,8 @@ public:
     void setViewerFloating(bool floating);
     [[nodiscard]] bool isViewerFloating() const;
 
-    /// Height factor of the audio rows of the page's timeline.
-    static constexpr double kAudioRowScale = 2.0;
+    /// Height factor of the audio rows of the page's timeline (60 px rows: the base row is 58).
+    static constexpr double kAudioRowScale = 60.0 / 58.0;
     /// Height factor of the video rows (collapsed to the minimum row height).
     static constexpr double kVideoRowScale = 0.1;
 
@@ -96,6 +97,8 @@ private:
     AnalyzerPanel* m_analyzer = nullptr;
     TimelineWidget* m_timeline = nullptr;
     MixerPanel* m_mixer = nullptr;
+    QWidget* m_mixerColumn = nullptr; ///< the mixer under its top gap (shown / hidden with it)
+    AudioTransportRow* m_transportRow = nullptr;
     AutomationBar* m_automationBar = nullptr; ///< Off / Read / Touch / Latch / Write / Trim
     EffectsLibraryPanel* m_effects = nullptr;
     InspectorPanel* m_inspector = nullptr;

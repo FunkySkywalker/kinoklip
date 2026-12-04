@@ -7,6 +7,7 @@
 #include "core/Project.h"
 #include "core/Timeline.h"
 #include "playback/PlaybackEngine.h"
+#include "ui/audio/AudioTransportRow.h"
 #include "ui/audio/AutomationBar.h"
 #include "ui/audio/AnalyzerPanel.h"
 #include "ui/audio/LoudnessPanel.h"
@@ -17,6 +18,7 @@
 #include "ui/common/AppContext.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
+#include "ui/common/SchemeColors.h"
 #include "ui/effects/EffectsLibraryPanel.h"
 #include "ui/inspector/InspectorPanel.h"
 #include "ui/timeline/TimelineController.h"
@@ -35,13 +37,17 @@ namespace kk {
 namespace {
 
 // Default sizes for a 1920x1080 window (splitters scale them).
-constexpr int kViewerWidth = 420;
-constexpr int kMetersWidth = 1000;
-constexpr int kTopRowHeight = 250;
-constexpr int kBottomRowHeight = 710;
-constexpr int kTimelineWidth = 1080;
-constexpr int kMixerWidth = 840;
-constexpr int kAnalyzerWidth = 760;
+// Resolve 21 at 1920x1080: meters 56..255 (200 px, the viewer 355 px wide at the right edge),
+// a 36 px transport row, then the timeline and the 272 px mixer panel that starts 51 px lower.
+constexpr int kViewerWidth = 355;
+constexpr int kMetersWidth = 900;
+constexpr int kTopRowHeight = 200;
+constexpr int kBottomRowHeight = 780;
+constexpr int kTimelineWidth = 1648;
+constexpr int kMixerWidth = 272;
+constexpr int kMixerTopGap = 51; ///< empty strip above the mixer's title bar
+constexpr int kPanelTitleHeight = 24;
+constexpr int kAnalyzerWidth = 665;
 const QSize kFloatingViewerSize(480, 300);
 constexpr int kEffectsWidth = 320;
 constexpr int kInspectorWidth = 380;
@@ -70,11 +76,13 @@ AudioPage::AudioPage(AppContext& ctx, TimelineController* controller, QWidget* p
 
     m_viewer = new ViewerPanel(ViewerPanel::Mode::Timeline, ctx);
     m_viewer->setObjectName(QStringLiteral("AudioViewer"));
+    m_viewer->setChromeVisible(false); // the picture only; the transport row has the controls
     m_viewerDock = new QWidget;
     auto* dockLayout = new QVBoxLayout(m_viewerDock);
     dockLayout->setContentsMargins(0, 0, 0, 0);
     dockLayout->addWidget(m_viewer);
     m_meters = new LoudnessPanel(ctx, m_mixerController, m_meterModel);
+    m_meters->setTitleHeightOverride(kPanelTitleHeight);
 
     m_timeline = new TimelineWidget(ctx, controller);
     setPanelInfo(m_timeline, tr("Audio Timeline"),
@@ -85,6 +93,7 @@ AudioPage::AudioPage(AppContext& ctx, TimelineController* controller, QWidget* p
     options.videoHeightScale = kVideoRowScale;
     options.rowsFromTop = true; // audio tracks from the top, under a thin strip of video
     options.audioPageHeaders = true;
+    options.cornerTimecode = false;
     options.keepsViewState = false; // the Edit page's view owns the per-timeline zoom
     options.doubleClickOpensSource = false;
     options.headerMeter = [this](quint64 trackId) {
@@ -102,33 +111,59 @@ AudioPage::AudioPage(AppContext& ctx, TimelineController* controller, QWidget* p
     m_mixer = new MixerPanel(ctx, m_mixerController, m_meterModel);
 
     m_topRow = new PanelSplitter(Qt::Horizontal);
-    m_topRow->addWidget(m_viewerDock);
     m_topRow->addWidget(m_meters);
     m_analyzer = new AnalyzerPanel(ctx, m_mixerController, m_meterModel);
+    m_analyzer->setTitleHeightOverride(kPanelTitleHeight);
     m_topRow->addWidget(m_analyzer);
+    m_topRow->addWidget(m_viewerDock);
+    m_topRow->setStretchFactor(0, 1);
     m_topRow->setStretchFactor(1, 1);
-    m_topRow->setStretchFactor(2, 1);
-    m_topRow->setSizes({kViewerWidth, kMetersWidth, kAnalyzerWidth});
+    m_topRow->setSizes({kMetersWidth, kAnalyzerWidth, kViewerWidth});
 
+    // Left: the tool row (in / out timecodes, tools) above the timeline; right: the mixer
+    // under an empty strip as tall as the tool row's icons.
+    m_mixer->setTitleHeightOverride(kPanelTitleHeight);
+    auto* timelineColumn = new QWidget;
+    auto* timelineLayout = new QVBoxLayout(timelineColumn);
+    timelineLayout->setContentsMargins(0, 0, 0, 0);
+    timelineLayout->setSpacing(0);
+    timelineLayout->addWidget(new AudioToolRow(ctx));
+    timelineLayout->addWidget(m_timeline, 1);
+    m_mixerColumn = new QWidget;
+    auto* mixerLayout = new QVBoxLayout(m_mixerColumn);
+    mixerLayout->setContentsMargins(0, 0, 0, 0);
+    mixerLayout->setSpacing(0);
+    auto* gap = new QWidget;
+    gap->setFixedHeight(kMixerTopGap);
+    gap->setAutoFillBackground(true);
+    {
+        QPalette pal = gap->palette();
+        pal.setColor(QPalette::Window, schemeColors().chromePanelTitle);
+        gap->setPalette(pal);
+    }
+    mixerLayout->addWidget(gap);
+    mixerLayout->addWidget(m_mixer, 1);
     m_bottomRow = new PanelSplitter(Qt::Horizontal);
-    m_bottomRow->addWidget(m_timeline);
-    m_bottomRow->addWidget(m_mixer);
+    m_bottomRow->addWidget(timelineColumn);
+    m_bottomRow->addWidget(m_mixerColumn);
     m_bottomRow->setStretchFactor(0, 1);
     m_bottomRow->setSizes({kTimelineWidth, kMixerWidth});
 
     m_main = new PanelSplitter(Qt::Vertical);
     m_main->addWidget(m_topRow);
-    // The Automation toolbar sits above the timeline and the mixer.
+    // The transport row (timecode, transport, Automation modes) spans the timeline and mixer.
     auto* bottom = new QWidget;
     auto* bottomLayout = new QVBoxLayout(bottom);
     bottomLayout->setContentsMargins(0, 0, 0, 0);
     bottomLayout->setSpacing(0);
-    m_automationBar = new AutomationBar(m_mixerController);
-    bottomLayout->addWidget(m_automationBar);
+    m_transportRow = new AudioTransportRow(ctx, m_mixerController);
+    m_automationBar = m_transportRow->automationBar();
+    bottomLayout->addWidget(m_transportRow);
     bottomLayout->addWidget(m_bottomRow, 1);
     m_main->addWidget(bottom);
     m_main->setStretchFactor(1, 1);
     m_main->setSizes({kTopRowHeight, kBottomRowHeight});
+    m_topRow->setMaximumHeight(kTopRowHeight);
 
     // Effects Library (Audio FX) and Inspector: columns left and right, hidden until toggled.
     m_effects = new EffectsLibraryPanel(ctx);
@@ -259,7 +294,7 @@ QWidget* AudioPage::panelWidget(PanelId id) const
 {
     switch (id) {
     case PanelId::Mixer:
-        return m_mixer;
+        return m_mixerColumn;
     case PanelId::Effects:
         return m_effects;
     case PanelId::Inspector:
