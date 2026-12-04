@@ -151,8 +151,6 @@ public:
                       .join(QLatin1Char('\n'))
                       .trimmed()
                 : QString());
-        const bool finished = job->status != RenderQueue::Status::Queued
-            && job->status != RenderQueue::Status::Rendering;
         int value = int(job->progress.fraction() * 1000);
         if (job->status == RenderQueue::Status::Done) {
             value = 1000;
