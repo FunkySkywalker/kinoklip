@@ -145,7 +145,7 @@ TimelinePanel::TimelinePanel(AppContext& ctx, QWidget* parent)
     m_toolBar->addWidget(m_zoomSlider);
     if (ctx.actions)
         m_toolBar->addAction(ctx.actions->action(QStringLiteral("timeline.zoom_in")));
-    if (style::kinoklipActive()) {
+    if (style::resolveLook()) {
         // R21: a 50 px tool bar (49 + line) with 24 px icons, one button every 40 px.
         m_toolBar->setFixedHeight(style::kTimelineToolbarHeight);
         m_toolBar->setIconSize(QSize(24, 24));

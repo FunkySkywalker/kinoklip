@@ -460,6 +460,8 @@ const Description kDescriptions[] = {
         QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Shows rulers along the top and left edges of the viewer picture; new guides are dragged out of them.")},
     {"view.guides_show",
         QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Shows or hides the guides over the viewer picture.")},
+    {"view.resolve_look",
+        QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Draws the whole program like DaVinci Resolve 21: the Kinoklip widget style, colour scheme and icons with Resolve's page layouts. Off keeps your own style, colours and icons. Applies after a restart.")},
     {"view.guides_lock",
         QT_TRANSLATE_NOOP("kk::ActionDescriptions", "Locks the guides so they cannot be moved by accident.")},
     {"view.guides_snap",

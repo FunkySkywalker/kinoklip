@@ -23657,6 +23657,10 @@ Importar archivos con %1 o soltarlos aquí.</translation>
 <context>
     <name>kk::MenuLayouts</name>
     <message>
+        <source>Resolve Look</source>
+        <translation>Aspecto Resolve</translation>
+    </message>
+    <message>
         <source>Outside</source>
         <translation>Exterior</translation>
     </message>

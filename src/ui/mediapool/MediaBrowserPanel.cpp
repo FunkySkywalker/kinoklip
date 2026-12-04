@@ -129,7 +129,8 @@ public:
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
         QSize size = QStyledItemDelegate::sizeHint(option, index);
-        size.setHeight(27);
+        if (style::resolveLook())
+            size.setHeight(27);
         return size;
     }
 };
@@ -192,7 +193,7 @@ public:
         // Frame: 2 px, the accent while the clip is in the pool, a dark line otherwise.
         QColor frame = pal.color(QPalette::Dark);
         if (m_inPool && m_inPool(path))
-            frame = style::kinoklipActive() ? QColor(0xfa, 0x5b, 0x4a) : schemeColors().negative;
+            frame = style::resolveLook() ? QColor(0xfa, 0x5b, 0x4a) : schemeColors().negative;
         if (selected)
             frame = pal.color(QPalette::Highlight);
         p->setPen(QPen(frame, 2, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
@@ -546,7 +547,7 @@ void MediaBrowserPanel::applyViewColors()
 {
     // Resolve 21 draws its lists and the clip browser on the panel colour itself and marks the
     // current row darker, not lighter; the Kinoklip theme does the same for these views.
-    if (!style::kinoklipActive())
+    if (!style::resolveLook())
         return;
     QPalette pal = QApplication::palette();
     const QColor window = pal.color(QPalette::Window);

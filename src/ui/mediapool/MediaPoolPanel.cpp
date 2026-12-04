@@ -217,7 +217,7 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     auto* toolbar = new QWidget;
     buildToolbar(toolbar);
     // R21: the tool bar is its own 23 px row above the panel's title row.
-    if (style::kinoklipActive())
+    if (style::resolveLook())
         setToolRowContent(toolbar);
     else
         layout->addWidget(toolbar);
@@ -455,7 +455,7 @@ void MediaPoolPanel::buildToolbar(QWidget* host)
     m_toolbar = host;
     host->installEventFilter(this);
     auto* layout = new QHBoxLayout(host);
-    layout->setContentsMargins(6, style::kinoklipActive() ? 0 : 4, 6, style::kinoklipActive() ? 0 : 4);
+    layout->setContentsMargins(6, style::resolveLook() ? 0 : 4, 6, style::resolveLook() ? 0 : 4);
     layout->setSpacing(4);
     m_binsButton = new QToolButton(host);
     m_binsButton->setObjectName(QStringLiteral("MediaPoolShowBins"));
@@ -917,7 +917,7 @@ void MediaPoolPanel::setCutPageLook(bool on)
 
 void MediaPoolPanel::applyPageLook()
 {
-    if (!m_pageLook || !style::kinoklipActive())
+    if (!m_pageLook || !style::resolveLook())
         return;
     QPalette pal = QApplication::palette();
     const QColor window = pal.color(QPalette::Window);

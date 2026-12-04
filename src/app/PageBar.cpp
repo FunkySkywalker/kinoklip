@@ -132,19 +132,19 @@ void PageBar::changeEvent(QEvent* event)
 void PageBar::applyLook()
 {
     const bool kk = style::kinoklipActive();
-    setFixedHeight(kk ? style::kPageBarHeight : kBarHeight);
-    m_buttons->setSpacing(kk ? style::kPageButtonGap : metrics::kSpaceM);
+    setFixedHeight(kk ? style::pageBarHeight() : kBarHeight);
+    m_buttons->setSpacing(kk ? style::pageButtonGap() : metrics::kSpaceM);
     for (QToolButton* b : std::as_const(m_pageButtons)) {
         b->setProperty("kkPage", kk);
         b->setToolButtonStyle(kk ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonTextBesideIcon);
-        const int icon = kk ? style::kPageIcon : kIconSize;
+        const int icon = kk ? style::pageIcon() : kIconSize;
         b->setIconSize(QSize(icon, icon));
-        b->setMinimumWidth(kk ? style::kPageButtonWidth : kButtonMinWidth);
-        b->setMaximumWidth(kk ? style::kPageButtonWidth : QWIDGETSIZE_MAX);
+        b->setMinimumWidth(kk ? style::pageButtonWidth() : kButtonMinWidth);
+        b->setMaximumWidth(kk ? style::pageButtonWidth() : QWIDGETSIZE_MAX);
         // Labels under the icons are the 12 px body text, like R21 (cap height 9 px).
-        b->setFont(kk ? uifonts::font(uifonts::Role::Body, QFont()) : QFont());
+        b->setFont(kk ? uifonts::font(style::resolveLook() ? uifonts::Role::Body : uifonts::Role::Tiny, QFont()) : QFont());
         if (kk) {
-            b->setFixedHeight(style::kPageBarHeight - 1); // the bar's own top line
+            b->setFixedHeight(style::pageBarHeight() - 1); // the bar's own top line
         } else {
             b->setMinimumHeight(0);
             b->setMaximumHeight(QWIDGETSIZE_MAX);

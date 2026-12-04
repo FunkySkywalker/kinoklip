@@ -249,6 +249,8 @@ Menu viewMenu()
         }),
         S(),
         M("Look", {
+            A("view.resolve_look", "Resolve Look"),
+            S(),
             C("settings.color_scheme", "Colour Scheme"),
             C("settings.style", "Widget Style"),
         }),

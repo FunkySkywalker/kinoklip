@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SchemeColors implementation: scheme roles + application palette -> editor colours.
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -91,7 +92,7 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     c.chromeSeparator.setAlpha(255);
     // Near-black header below the window (the Kinoklip scheme): lines between bars are near
     // black too (R21: #090909).
-    if (c.dark && c.header.lightness() < c.window.lightness())
+    if (style::resolveLook() && c.dark && c.header.lightness() < c.window.lightness())
         c.chromeSeparator = mixColors(c.header, Qt::black, 0.6);
     // Near-black top and page bars (the Kinoklip scheme): panel title bars and toolbars sit a
     // little below the window, not on it (Resolve: #222127 under a #282830 panel).
@@ -126,12 +127,14 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     c.subtitleClip = fill(mixColors(c.neutral, c.textDim, 0.5));
     if (kinoklipLook) {
         // Resolve-like clip palette (values sampled from public screenshots): the role colours
-        // stay as they are for text, meters and links.
-        c.videoClip = QColor(0x43, 0x76, 0xa1);
-        c.audioClip = QColor(0x44, 0x8f, 0x64);
+        // stay as they are for text, meters and links. Without the Resolve look the palette is
+        // the one from before the Resolve 21 pass.
+        const bool r21 = style::resolveLook();
+        c.videoClip = r21 ? QColor(0x43, 0x76, 0xa1) : QColor(0x30, 0x78, 0xa6);
+        c.audioClip = r21 ? QColor(0x44, 0x8f, 0x64) : QColor(0x18, 0x91, 0x5f);
         c.nestedClip = QColor(0x2a, 0x8a, 0x8a);
         c.nestedAudioClip = QColor(0x1b, 0x7f, 0x78);
-        c.titleClip = QColor(0xb9, 0xb0, 0x97);
+        c.titleClip = r21 ? QColor(0xb9, 0xb0, 0x97) : QColor(0x7a, 0x5a, 0xa8);
         c.generatorClip = QColor(0xa1, 0x71, 0xa1);
         c.adjustmentClip = QColor(0x5a, 0x7a, 0x92);
         c.solidClip = QColor(0x6b, 0x6e, 0x75);
@@ -142,9 +145,9 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     c.audioTrack = mixColors(kinoklipLook ? c.audioClip : c.positive, c.view, kBadgeMix);
     c.subtitleTrack = mixColors(mixColors(c.neutral, c.textDim, 0.35), c.view, kBadgeMix);
 
-    if (kinoklipLook)
+    if (kinoklipLook && style::resolveLook())
         c.clipText = QColor(0xf3, 0xf6, 0xf9);
-    c.selection = kinoklipLook ? c.focus : c.neutral; // R21: a red outline
+    c.selection = kinoklipLook && style::resolveLook() ? c.focus : c.neutral; // R21: a red outline
     c.transition = c.focus;
     c.playhead = c.negative;
     // Resolve shows the big timeline timecode in light grey; the Kinoklip scheme (near-black

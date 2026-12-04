@@ -217,6 +217,7 @@ private:
     };
     QVector<NamedLabel> m_labels;
     std::array<QWidget*, gradekeys::kWheelCount> m_fieldRows {};
+    bool m_panelLayout = false; ///< the Resolve look's Primaries layout (see the constructor)
 
     QPointer<ColorSession> m_session;
     Kind m_kind = Kind::Primaries;

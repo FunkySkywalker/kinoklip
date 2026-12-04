@@ -137,7 +137,7 @@ void AutomationLaneWidget::refreshPicker()
 void AutomationLaneWidget::layoutPicker()
 {
     using namespace timelinemetrics;
-    m_picker->setGeometry(8, 8 - m_yOffset, kHeaderWidth - 16, m_picker->sizeHint().height());
+    m_picker->setGeometry(8, 8 - m_yOffset, defaultHeaderWidth() - 16, m_picker->sizeHint().height());
 }
 
 void AutomationLaneWidget::placeLane(const QRect& lane, int minTop)
@@ -182,7 +182,7 @@ std::pair<double, double> AutomationLaneWidget::displayRange() const
 QRectF AutomationLaneWidget::canvas() const
 {
     using namespace timelinemetrics;
-    return QRectF(kHeaderWidth - x(), kPadTop, width() - (kHeaderWidth - x()),
+    return QRectF(defaultHeaderWidth() - x(), kPadTop, width() - (defaultHeaderWidth() - x()),
         double(kLaneHeight) - kPadTop - kPadBottom);
 }
 
@@ -624,7 +624,7 @@ void AutomationLanes::syncGeometry()
                 [this](quint64 trackId, const QString& key) { m_parameter.insert(trackId, key); });
             m_widgets.insert(id, w);
         }
-        w->placeLane(lane, timelinemetrics::kRulerHeight);
+        w->placeLane(lane, timelinemetrics::rulerHeight());
     }
 }
 

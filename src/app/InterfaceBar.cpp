@@ -64,10 +64,10 @@ void InterfaceBar::changeEvent(QEvent* event)
         applyLook();
 }
 
-/// R21's bar is 35 px plus its line; other styles keep the compact bar.
+/// With the Resolve look the bar is R21's 35 px plus its line; otherwise the compact bar.
 void InterfaceBar::applyLook()
 {
-    const bool kk = style::kinoklipActive();
+    const bool kk = style::resolveLook();
     setFixedHeight(kk ? style::kInterfaceBarHeight : kBarHeight);
     m_left->setSpacing(kk ? 1 : metrics::kSpaceXs);
     m_right->setSpacing(kk ? 1 : metrics::kSpaceXs);
@@ -80,7 +80,7 @@ void InterfaceBar::applyLook()
 void InterfaceBar::paintEvent(QPaintEvent* event)
 {
     ChromeBar::paintEvent(event);
-    if (!style::kinoklipActive())
+    if (!style::resolveLook())
         return;
     QPainter p(this);
     const QColor line = style::mix(schemeColors().header, schemeColors().text, 0.25);
@@ -109,7 +109,7 @@ void InterfaceBar::addButton(QHBoxLayout* layout, QAction* action)
     button->setAutoRaise(true); // flat until hovered/checked: the Breeze toolbar look
     button->setFocusPolicy(Qt::NoFocus);
     button->setProperty("kkFrameless", true); // Kinoklip style: brighter text instead of a frame when on
-    button->setProperty("kkBarButton", true); // Kinoklip style: R21 padding
+    button->setProperty("kkBarButton", true); // Kinoklip style: R21 padding (Resolve look only)
     layout->addWidget(button);
     m_buttons.insert(action, button);
 }

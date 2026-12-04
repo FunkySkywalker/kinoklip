@@ -20,6 +20,7 @@
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
 #include "ui/common/StandardActions.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/TimelineCommandSuspension.h"
 #include "core/CompGroups.h"
 #include "ui/comp/CompAdapter.h"
@@ -65,8 +66,15 @@ constexpr int kCentreWidth = 1499;
 constexpr int kInspectorWidth = 421;
 constexpr int kViewersHeight = 602; ///< viewers with the ruler and the play row
 constexpr int kNodeAreaHeight = 351; ///< tool strip and node editor
+// The layout before the Resolve look.
+constexpr int kOldCentreWidth = 1260;
+constexpr int kOldInspectorWidth = 400;
+constexpr int kOldViewersHeight = 470;
+constexpr int kOldNodeAreaHeight = 420;
 /// Layout version of the saved splitter states (bump when the structure changes).
 constexpr int kLayoutVersion = 3;
+constexpr int kOldLayoutVersion = 2;
+int layoutVersion() { return style::resolveLook() ? kLayoutVersion : kOldLayoutVersion; }
 constexpr int kToolStripHeight = 50; ///< the node tool strip (Resolve 21 at 1920x1080)
 constexpr int kNodesTitleHeight = 24;
 
@@ -124,6 +132,9 @@ CompositingPage::CompositingPage(AppContext& ctx, QWidget* parent)
     na->setContentsMargins(0, 0, 0, 0);
     na->setSpacing(0);
     na->addWidget(m_toolBar);
+    if (!style::resolveLook()) {
+        na->addWidget(m_editor, 1);
+    } else {
     // The node editor in a panel titled "Nodes" with a "..." menu, like Resolve's.
     m_nodesFrame = new PanelFrame(tr("Nodes"));
     m_nodesFrame->setObjectName(QStringLiteral("CompNodesFrame"));
@@ -142,6 +153,7 @@ CompositingPage::CompositingPage(AppContext& ctx, QWidget* parent)
     more->setMenu(moreMenu);
     m_nodesFrame->addTitleBarWidget(more);
     na->addWidget(m_nodesFrame, 1);
+    }
 
     // Spline and Keyframes (interface bar, off by default) sit beside the node editor like
     // Resolve's Fusion page; they show the animated parameters of the selected nodes.
@@ -166,7 +178,10 @@ CompositingPage::CompositingPage(AppContext& ctx, QWidget* parent)
     m_centre->addWidget(viewerArea);
     m_centre->addWidget(m_nodeRow);
     m_centre->setStretchFactor(1, 1);
-    m_centre->setSizes({kViewersHeight, kNodeAreaHeight});
+    if (style::resolveLook())
+        m_centre->setSizes({kViewersHeight, kNodeAreaHeight});
+    else
+        m_centre->setSizes({kOldViewersHeight, kOldNodeAreaHeight});
 
     m_library = new NodeLibraryPanel(m_session);
     m_mediaPool = new MediaPoolPanel(ctx);
@@ -176,14 +191,18 @@ CompositingPage::CompositingPage(AppContext& ctx, QWidget* parent)
     m_leftColumn->addWidget(m_mediaPool);
     m_leftColumn->addWidget(m_library);
     m_inspector = new CompInspector(ctx, m_session);
-    m_inspector->setTitleHeightOverride(kNodesTitleHeight); // R21: 24 px like the other headers
+    if (style::resolveLook())
+        m_inspector->setTitleHeightOverride(kNodesTitleHeight); // R21: 24 px like the other headers
     m_columns = new PanelSplitter(Qt::Horizontal);
     m_columns->setObjectName(QStringLiteral("CompColumnsSplitter"));
     m_columns->addWidget(m_leftColumn);
     m_columns->addWidget(m_centre);
     m_columns->addWidget(m_inspector);
     m_columns->setStretchFactor(1, 1);
-    m_columns->setSizes({kLibraryWidth, kCentreWidth, kInspectorWidth});
+    if (style::resolveLook())
+        m_columns->setSizes({kLibraryWidth, kCentreWidth, kInspectorWidth});
+    else
+        m_columns->setSizes({kLibraryWidth, kOldCentreWidth, kOldInspectorWidth});
     // Toggles (interface bar "Media Pool" / "Effects"), off by default.
     m_mediaPool->hide();
     m_library->hide();
@@ -301,6 +320,27 @@ QWidget* CompositingPage::buildToolBar()
     // However many tools there are, the row takes the width it is given (extra buttons fold
     // into "»") and never widens the panels beside the node editor.
     bar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    const bool r21 = style::resolveLook();
+    if (!r21) {
+        bar->layout()->setContentsMargins(
+            metrics::kSpaceM, metrics::kSpaceXs, metrics::kSpaceM, metrics::kSpaceXs);
+        bar->layout()->setSpacing(metrics::kSpaceXs);
+        for (const QString& type : compadapter::toolbarTypes()) {
+            const compadapter::NodeTypeInfo* info = compadapter::nodeType(type);
+            auto* b = new QToolButton(bar);
+            b->setObjectName(QStringLiteral("CompTool:") + type);
+            b->setText(info->name);
+            b->setToolTip(tr("Add %1 after the selected node").arg(info->name));
+            b->setAutoRaise(true);
+            b->setFocusPolicy(Qt::NoFocus);
+            connect(b, &QToolButton::clicked, this, [this, type] {
+                m_session->addNode(type);
+                m_editor->setFocus();
+            });
+            bar->addWidget(b);
+        }
+        bar->addSeparator();
+    } else {
     // Resolve's strip: 50 px tall (with its bottom line), the icons centred in 40 px cells.
     bar->setFixedHeight(kToolStripHeight);
     bar->setIconSize(QSize(24, 24));
@@ -342,6 +382,7 @@ QWidget* CompositingPage::buildToolBar()
         }
     }
     bar->addWidget(spacer());
+    }
     // Render Savers and Save Transition Preset live in the Nodes title bar's "..." menu.
     m_renderSavers = new QAction(tr("Render Savers"), this);
     m_renderSavers->setObjectName(QStringLiteral("CompRenderSavers"));
@@ -356,6 +397,17 @@ QWidget* CompositingPage::buildToolBar()
     connect(m_savePreset, &QAction::triggered, this, [this] { saveTransitionPreset(); });
     connect(m_session, &CompSession::clipChanged, this,
         [this] { m_savePreset->setEnabled(m_session->transition() != 0); });
+    if (!r21) {
+        // Before the Resolve look they were text buttons at the end of the strip.
+        for (QAction* act : {m_renderSavers, m_savePreset}) {
+            auto* b = new QToolButton(bar);
+            b->setObjectName(act->objectName());
+            b->setDefaultAction(act);
+            b->setAutoRaise(true);
+            b->setFocusPolicy(Qt::NoFocus);
+            bar->addWidget(b);
+        }
+    }
     return bar;
 }
 
@@ -680,7 +732,7 @@ bool CompositingPage::isPanelVisible(PanelId id) const
 
 void CompositingPage::saveLayout(QSettings& settings) const
 {
-    settings.setValue(QStringLiteral("layoutVersion"), kLayoutVersion);
+    settings.setValue(QStringLiteral("layoutVersion"), layoutVersion());
     settings.setValue(QStringLiteral("columns"), m_columns->saveState());
     settings.setValue(QStringLiteral("centre"), m_centre->saveState());
     settings.setValue(QStringLiteral("nodeRow"), m_nodeRow->saveState());
@@ -694,7 +746,7 @@ void CompositingPage::saveLayout(QSettings& settings) const
 
 void CompositingPage::restoreLayout(const QSettings& settings)
 {
-    if (settings.value(QStringLiteral("layoutVersion"), 0).toInt() == kLayoutVersion) {
+    if (settings.value(QStringLiteral("layoutVersion"), 0).toInt() == layoutVersion()) {
         m_columns->restoreState(settings.value(QStringLiteral("columns")).toByteArray());
         m_centre->restoreState(settings.value(QStringLiteral("centre")).toByteArray());
         m_nodeRow->restoreState(settings.value(QStringLiteral("nodeRow")).toByteArray());

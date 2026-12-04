@@ -4,6 +4,7 @@
 
 #include "core/MixerOps.h"
 #include "ui/audio/MixerController.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/UiFonts.h"
 
 #include <QHBoxLayout>
@@ -30,7 +31,8 @@ AutomationBar::AutomationBar(MixerController* controller, QWidget* parent)
     auto* title = new QLabel(tr("Automation"));
     title->setToolTip(tr("What the audio tracks do with their automation curves (volume, pan, "
                          "mute, sends and effect parameters)"));
-    uifonts::bindLabel(title, uifonts::Role::Small);
+    if (style::resolveLook())
+        uifonts::bindLabel(title, uifonts::Role::Small);
     layout->addWidget(title);
 
     struct Entry
@@ -65,7 +67,8 @@ AutomationBar::AutomationBar(MixerController* controller, QWidget* parent)
         b->setCheckable(true);
         b->setAutoRaise(true);
         b->setFocusPolicy(Qt::NoFocus);
-        b->setFont(uifonts::font(uifonts::Role::Small));
+        if (style::resolveLook())
+            b->setFont(uifonts::font(uifonts::Role::Small));
         layout->addWidget(b);
         m_buttons.append(b);
         connect(b, &QToolButton::clicked, this, [this, mode = e.mode] { choose(mode); });

@@ -180,7 +180,7 @@ void TimelineTabs::sync()
     }
     m_syncing = false;
     // R21 shows no tab strip while there is only one timeline (its name is in the viewer's header).
-    setVisible(!style::kinoklipActive() || m_bar->count() > 1 || m_combo->count() > 1);
+    setVisible(!style::resolveLook() || m_bar->count() > 1 || m_combo->count() > 1);
 }
 
 void TimelineTabs::showTabMenu(int index, const QPoint& globalPos)

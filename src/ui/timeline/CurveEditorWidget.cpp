@@ -35,7 +35,7 @@ CurveEditorWidget::CurveEditorWidget(
     , m_clipId(clipId)
 {
     setClips({clipId});
-    setLabelWidth(kHeaderWidth);
+    setLabelWidth(defaultHeaderWidth());
     struct Tool
     {
         const char* icon;
@@ -178,8 +178,8 @@ void CurveEditorWidget::paintLabelColumn(QPainter& p)
         p.setFont(f);
         p.setPen(shown ? text : dim);
         const QString label = all[i].groupName + QStringLiteral(" / ") + all[i].label;
-        p.drawText(QRect(22, y, kHeaderWidth - 28, kListRowHeight), Qt::AlignVCenter,
-            p.fontMetrics().elidedText(label, Qt::ElideRight, kHeaderWidth - 28));
+        p.drawText(QRect(22, y, defaultHeaderWidth() - 28, kListRowHeight), Qt::AlignVCenter,
+            p.fontMetrics().elidedText(label, Qt::ElideRight, defaultHeaderWidth() - 28));
     }
     p.setFont(small);
 }

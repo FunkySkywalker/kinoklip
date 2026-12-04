@@ -23676,6 +23676,10 @@ Import files with %1 or drop them here.</source>
 <context>
     <name>kk::MenuLayouts</name>
     <message>
+        <source>Resolve Look</source>
+        <translation>Вид Resolve</translation>
+    </message>
+    <message>
         <source>Outside</source>
         <translation>Снаружи</translation>
     </message>

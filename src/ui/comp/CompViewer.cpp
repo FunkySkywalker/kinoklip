@@ -13,6 +13,7 @@
 #include "ui/common/AppContext.h"
 #include "ui/common/DragMime.h"
 #include "ui/common/Icons.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/UiFonts.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
@@ -186,31 +187,43 @@ CompViewer::CompViewer(int index, AppContext& ctx, CompSession* session, QWidget
     setAcceptDrops(true);
     // Resolve's viewer header: one slim row, zoom and the buffer / channel menus on the left,
     // the node's name in the middle, the "..." menu on the right (every other switch).
-    setTitleHeightOverride(kHeaderHeight);
-    if (auto* name = titleBar()->findChild<QLabel*>(QStringLiteral("PanelTitle"))) // the node's name in bold
-        name->setFont(uifonts::font(uifonts::Role::Emphasis, name->font()));
+    const bool r21 = style::resolveLook();
+    if (r21) {
+        setTitleHeightOverride(kHeaderHeight);
+        if (auto* name = titleBar()->findChild<QLabel*>(QStringLiteral("PanelTitle"))) // the node's name in bold
+            name->setFont(uifonts::font(uifonts::Role::Emphasis, name->font()));
+    }
 
     m_zoom = new QComboBox;
     m_zoom->setObjectName(QStringLiteral("CompViewerZoom"));
-    m_zoom->setMinimumWidth(52);
-    m_zoom->setFrame(false); // plain text with a chevron, like Resolve's header
+    if (r21) {
+        m_zoom->setMinimumWidth(52);
+        m_zoom->setFrame(false); // plain text with a chevron, like Resolve's header
+    } else {
+        m_zoom->setMinimumWidth(metrics::kTitleComboMinWidth);
+    }
     for (const auto& [label, zoom] : kZooms)
         m_zoom->addItem(tr(label), zoom);
     m_zoom->setFocusPolicy(Qt::NoFocus);
     addTitleBarLeadingWidget(m_zoom);
-    addTitleBarLeadingWidget(headerSeparator());
+    if (r21)
+        addTitleBarLeadingWidget(headerSeparator());
     connect(m_zoom, &QComboBox::currentIndexChanged, this,
         [this] { setZoom(m_zoom->currentData().toDouble()); });
     m_frameLabel = new QLabel;
     m_frameLabel->setObjectName(QStringLiteral("CompViewerFrame"));
-    m_frameLabel->hide();
+    if (r21)
+        m_frameLabel->hide();
+    else
+        addTitleBarWidget(m_frameLabel);
 
     auto* body = new QWidget;
     auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     buildToolBar();
-    m_bar->hide(); // its actions live in the header menus (buildHeaderMenus)
+    if (r21)
+        m_bar->hide(); // its actions live in the header menus (buildHeaderMenus)
     layout->addWidget(m_bar);
     m_surface = ViewerSurface::create(body);
     // The picture with the optional rulers along its top and left edges (outside the picture).
@@ -223,10 +236,12 @@ CompViewer::CompViewer(int index, AppContext& ctx, CompSession* session, QWidget
     grid->setColumnStretch(1, 1);
     layout->addWidget(area, 1);
     setContentWidget(body);
-    buildHeaderMenus();
-    m_info->setParent(area);
-    area->installEventFilter(this);
-    m_info->show();
+    if (r21) {
+        buildHeaderMenus();
+        m_info->setParent(area);
+        area->installEventFilter(this);
+        m_info->show();
+    }
     const TimelineData& data = ctx.project->timeline()->data();
     m_surface->setAspect(QSize(data.width, data.height));
     m_guides = new GuideOverlay(ctx, m_surface, true);
@@ -387,7 +402,10 @@ void CompViewer::updateHeader()
     const QString side = m_index == 0 ? tr("Left") : tr("Right");
     const CompNode* n = m_session ? m_session->composition().node(node()) : nullptr;
     m_headerText = n ? tr("%1 — %2").arg(side, n->name) : tr("%1 — No Node").arg(side);
-    setTitle(n ? n->name : QString()); // the header shows the node's name alone, like Resolve
+    if (style::resolveLook())
+        setTitle(n ? n->name : QString()); // the header shows the node's name alone, like Resolve
+    else
+        setTitle(m_headerText);
     if (m_session && m_session->clipId()) {
         m_frameLabel->setText(tr("Frame %1").arg(m_session->compFrame()));
     } else {

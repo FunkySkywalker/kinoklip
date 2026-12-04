@@ -11,6 +11,7 @@
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/UiFonts.h"
 
 #include <QFrame>
@@ -91,22 +92,26 @@ MixerPanel::MixerPanel(
     m_row = new QWidget;
     m_rowLayout = new QHBoxLayout(m_row);
     m_rowLayout->setContentsMargins(0, 0, 0, 0);
-    m_rowLayout->setSpacing(0);
+    m_rowLayout->setSpacing(style::resolveLook() ? 0 : 1);
     m_rowLayout->addStretch(1);
     m_scroll->setWidget(m_row);
-    // Resolve 21: the row names in their own column at the left, the strips scroll beside it.
-    auto* body = new QWidget;
-    auto* bodyLayout = new QHBoxLayout(body);
-    bodyLayout->setContentsMargins(0, 0, 0, 0);
-    bodyLayout->setSpacing(0);
-    m_labels = new StripLabelColumn;
-    m_labels->setObjectName(QStringLiteral("MixerLabels"));
-    bodyLayout->addWidget(m_labels);
-    bodyLayout->addWidget(m_scroll, 1);
-    connect(m_scroll->verticalScrollBar(), &QScrollBar::valueChanged, m_labels,
-        qOverload<>(&QWidget::update));
-    setContentWidget(body);
-    setTitleHeightOverride(24);
+    if (style::resolveLook()) {
+        // Resolve 21: the row names in their own column at the left, the strips scroll beside it.
+        auto* body = new QWidget;
+        auto* bodyLayout = new QHBoxLayout(body);
+        bodyLayout->setContentsMargins(0, 0, 0, 0);
+        bodyLayout->setSpacing(0);
+        m_labels = new StripLabelColumn;
+        m_labels->setObjectName(QStringLiteral("MixerLabels"));
+        bodyLayout->addWidget(m_labels);
+        bodyLayout->addWidget(m_scroll, 1);
+        connect(m_scroll->verticalScrollBar(), &QScrollBar::valueChanged, m_labels,
+            qOverload<>(&QWidget::update));
+        setContentWidget(body);
+        setTitleHeightOverride(24);
+    } else {
+        setContentWidget(m_scroll);
+    }
 
     connect(m_controller, &MixerController::mixChanged, this, &MixerPanel::sync);
     connect(
@@ -151,16 +156,26 @@ void MixerPanel::sync()
                 w->deleteLater(); // separators
             delete item;
         }
+        bool busesStarted = false;
         for (const MixTarget& t : targets) {
+            if (!style::resolveLook() && t.isBus() && !busesStarted) {
+                busesStarted = true;
+                auto* line = new QFrame;
+                line->setFrameShape(QFrame::VLine);
+                line->setFrameShadow(QFrame::Sunken);
+                m_rowLayout->addWidget(line);
+            }
             auto* strip = new MixerStrip(m_controller, m_meters, t);
             strip->setSelected(m_selected && *m_selected == t);
             connect(strip, &MixerStrip::selectRequested, this, &MixerPanel::selectTarget);
             connect(strip, &MixerStrip::effectOpenRequested, this, &MixerPanel::effectOpenRequested);
-            connect(strip, &MixerStrip::rowsChanged, m_labels, qOverload<>(&QWidget::update));
+            if (m_labels)
+                connect(strip, &MixerStrip::rowsChanged, m_labels, qOverload<>(&QWidget::update));
             m_rowLayout->addWidget(strip);
             m_strips.append(strip);
         }
-        static_cast<StripLabelColumn*>(m_labels)->setStrip(m_strips.isEmpty() ? nullptr : m_strips.first());
+        if (m_labels)
+            static_cast<StripLabelColumn*>(m_labels)->setStrip(m_strips.isEmpty() ? nullptr : m_strips.first());
         m_rowLayout->addStretch(1);
         m_targets = targets;
         if (m_selected && !targets.contains(*m_selected))

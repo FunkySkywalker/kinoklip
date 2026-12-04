@@ -77,7 +77,7 @@ void PanelFrame::applyTitleHeight()
         return;
     }
     // The Kinoklip style follows Resolve 21's slimmer title bars; every other style keeps its own.
-    m_titleBar->setFixedHeight(style::kinoklipActive() ? style::kPanelTitleHeight : kTitleBarHeight);
+    m_titleBar->setFixedHeight(style::kinoklipActive() ? style::panelTitleHeight() : kTitleBarHeight);
 }
 
 void PanelFrame::changeEvent(QEvent* event)
@@ -243,7 +243,7 @@ void PanelFrame::addToolRowWidget(QWidget* widget, bool right)
     if (!m_toolRow) {
         m_toolRow = new ChromeBar(ChromeBar::Fill::PanelTitle, ChromeBar::BottomLine, this);
         m_toolRow->setObjectName(QStringLiteral("PanelToolRow"));
-        m_toolRow->setFixedHeight(style::kinoklipActive() ? style::kToolbarRowHeight : kTitleBarHeight);
+        m_toolRow->setFixedHeight(style::resolveLook() ? style::kToolbarRowHeight : kTitleBarHeight);
         m_toolRowLayout = new QHBoxLayout(m_toolRow);
         m_toolRowLayout->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceS, 0);
         m_toolRowLayout->setSpacing(metrics::kSpaceS);

@@ -33,9 +33,10 @@ QString kinoklipPath(const QString& name, bool active = false)
     return QStringLiteral(":/icons/kinoklip/%1%2.svg").arg(name, active ? QStringLiteral("-active") : QString());
 }
 
+/// The Kinoklip set is part of the Resolve look: off, the theme icons and our older SVGs stay.
 bool kinoklipOn()
 {
-    return style::kinoklipActive();
+    return style::resolveLook() && style::kinoklipActive();
 }
 
 /// Our icon name -> freedesktop / Breeze icon name. Names not listed here (blade, trim,
@@ -124,7 +125,11 @@ public:
     QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override
     {
         // The set is chosen at paint time, so a theme switch needs no new icon objects.
-        const bool kk = kinoklipOn() && QFile::exists(kinoklipPath(m_name));
+        const bool inSet = QFile::exists(kinoklipPath(m_name));
+        // A name that only the Kinoklip set draws (no theme icon, no older SVG) is drawn from
+        // it in every look: there is nothing else to show.
+        const bool onlyInSet = inSet && m_fallback.isNull() && !QFile::exists(iconPath(m_name));
+        const bool kk = inSet && (kinoklipOn() || onlyInSet);
         if (!kk && !m_fallback.isNull())
             return m_fallback.pixmap(size, mode, state);
         const bool coloured = kk && state == QIcon::On && QFile::exists(kinoklipPath(m_name, true));
@@ -295,9 +300,10 @@ QIcon icon(const QString& name)
     // on a theme switch, KIconEngine recolours per paint), so they can be cached by callers.
     const QString themeName = themeIconName(name);
     const bool themed = !themeName.isEmpty() && QIcon::hasThemeIcon(themeName);
-    // A name the Kinoklip set draws is resolved at paint time: that set under the Kinoklip
-    // style, the theme icon or our older SVG under every other style.
-    if (hasKinoklipIcon(name))
+    // With the Resolve look a name the Kinoklip set draws is resolved at paint time: that set
+    // under the Kinoklip style, the theme icon or our older SVG under any other style. Without
+    // it the Kinoklip set is not used at all.
+    if (style::resolveLook() && hasKinoklipIcon(name))
         return makeIcon(name, QColor(), themed ? QIcon::fromTheme(themeName) : QIcon());
     if (themed)
         return QIcon::fromTheme(themeName);

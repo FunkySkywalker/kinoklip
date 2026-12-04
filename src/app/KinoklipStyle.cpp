@@ -266,7 +266,7 @@ QSize KinoklipStyle::sizeFromContents(
             tb && instantMenu(tb) && tb->toolButtonStyle != Qt::ToolButtonIconOnly)
             s.setWidth(s.width() + tk::kMenuArrowWidth);
         // Interface bar buttons (R21): 14 px of room each side of the icon and label.
-        if (flag(widget, "kkBarButton"))
+        if (tk::resolveLook() && flag(widget, "kkBarButton"))
             s.setWidth(s.width() + 2 * tk::kBarButtonPad);
         break;
     case CT_MenuItem: {
@@ -287,7 +287,9 @@ QSize KinoklipStyle::sizeFromContents(
         break;
     }
     case CT_MenuBarItem: // tight: the text plus a small padding on each side
-        s = QSize(size.width() + 2 * tk::kMenuBarPadding, tk::kMenuBarHeight); // R21: 19 px + 1 px line
+        s = QSize(size.width() + 2 * tk::kMenuBarPadding,
+            tk::resolveLook() ? tk::kMenuBarHeight // R21: 19 px + 1 px line
+                              : std::max(size.height() + 2 * tk::kPaddingV, tk::kMenuItemHeight));
         break;
     default: break;
     }
@@ -492,6 +494,8 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
         return;
     }
     case PE_PanelMenuBar: {
+        if (!tk::resolveLook())
+            break;
         // R21: the menu bar is as dark as the interface bar, with a near-black line below.
         p->fillRect(o->rect, c.dark ? c.bar : c.window);
         p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
@@ -747,11 +751,15 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         return;
     }
     case CE_MenuBarEmptyArea: {
-        p->fillRect(o->rect, c.dark ? c.bar : c.window);
-        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
+        const bool r21 = tk::resolveLook();
+        p->fillRect(o->rect, r21 && c.dark ? c.bar : c.window);
+        if (r21)
+            p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         return;
     }
     case CE_ToolBar: {
+        if (!tk::resolveLook())
+            break;
         // R21 tool bars: the panel title colour with a near-black line above and below.
         p->fillRect(o->rect, c.dark ? c.header : c.window);
         p->fillRect(QRect(o->rect.left(), o->rect.top(), o->rect.width(), 1), c.barLine);
@@ -763,18 +771,24 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         if (!item)
             break;
         p->save();
-        p->fillRect(o->rect, c.dark ? c.bar : c.window);
-        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
+        const bool r21 = tk::resolveLook();
+        const int line = r21 ? 1 : 0; // R21: the bar's near-black line below
+        if (r21) {
+            p->fillRect(o->rect, c.dark ? c.bar : c.window);
+            p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
+        }
         if (on(o, State_Selected) || on(o, State_Sunken)) {
             p->setPen(Qt::NoPen);
             p->setBrush(c.toolPressed);
-            p->drawRect(o->rect.adjusted(0, 0, 0, -1));
+            p->drawRect(o->rect.adjusted(0, 0, 0, -line));
         }
         // R21: menu titles are dim grey (#8c8c8c), white while open.
-        p->setPen(!enabled ? c.textDisabled
-                           : (on(o, State_Selected) || on(o, State_Sunken)) ? c.text : tk::mix(c.window, c.text, 0.65));
+        const bool open = on(o, State_Selected) || on(o, State_Sunken);
+        p->setPen(!enabled ? c.textDisabled : (r21 && !open) ? tk::mix(c.window, c.text, 0.65) : c.text);
         p->setFont(item->font);
-        p->drawText(o->rect.adjusted(0, 0, 0, -1), Qt::AlignCenter | Qt::TextHideMnemonic | Qt::TextSingleLine, item->text);
+        p->drawText(o->rect.adjusted(0, 0, 0, -line),
+            Qt::AlignCenter | (r21 ? Qt::TextHideMnemonic : Qt::TextShowMnemonic) | Qt::TextSingleLine,
+            item->text);
         p->restore();
         return;
     }
@@ -1034,14 +1048,17 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         const bool glyphOnly = glyphButton(widget) && tb->toolButtonStyle == Qt::ToolButtonIconOnly && c.dark;
         const QColor col = glyphOnly ? glyphColor(c, enabled, hover, on(o, State_Sunken), on(o, State_On), selectedToolButton(widget))
                          : current ? bright
-                                   : tk::mix(c.window, c.text, !enabled ? 0.4 : page ? 0.6 : 0.65);
+                                   : tk::mix(c.window, c.text,
+                                         !enabled ? 0.4
+                                             : tk::resolveLook() ? (page ? 0.6 : 0.65)
+                                                                 : (page ? 0.42 : 0.9));
         pal.setColor(QPalette::ButtonText, col);
         pal.setColor(QPalette::WindowText, col);
         copy.palette = pal;
         copy.state |= State_AutoRaise; // Fusion then asks for the (empty) tool plate, not a button face
         if (glyphOnly)
             copy.iconSize = copy.iconSize.boundedTo(QSize(tk::kIconMax, tk::kIconMax));
-        if (!tb->icon.isNull() && page && on(o, State_On) && enabled)
+        if (!tb->icon.isNull() && page && on(o, State_On) && enabled && tk::resolveLook())
             // The current page keeps its multicoloured icon: the Kinoklip set's <name>-active.svg
             // (QIcon::On state) is drawn untinted by the icon engine.
             copy.icon = tb->icon;
@@ -1050,7 +1067,7 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         if (page && on(o, State_On))
             p->fillRect(o->rect, c.pageActive);
         QProxyStyle::drawComplexControl(control, &copy, p, widget);
-        if (page && on(o, State_On)) { // R21: a 2 px red line under the current page
+        if (page && on(o, State_On) && tk::resolveLook()) { // R21: a 2 px red line under the current page
             const int h = tk::kPageUnderline;
             p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), c.mark);
         }

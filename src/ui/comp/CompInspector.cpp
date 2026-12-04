@@ -15,6 +15,7 @@
 #include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/VimRowOps.h"
 #include "ui/comp/CompAdapter.h"
 #include "ui/comp/CompSession.h"
@@ -86,16 +87,20 @@ CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* par
     m_reset->setIcon(inspectorGlyph(InspectorGlyph::Reset));
     m_reset->setToolTip(tr("Reset all parameters of the node"));
     m_reset->setAutoRaise(true);
+    const bool r21 = style::resolveLook();
+    header->addWidget(m_enable);
+    header->addWidget(m_name, 1);
+    if (r21) {
     m_lock = new QToolButton;
     m_lock->setObjectName(QStringLiteral("CompNodeLock"));
     m_lock->setIcon(icon(QStringLiteral("unlock")));
     m_lock->setToolTip(tr("Lock the node: a locked node cannot be changed"));
     m_lock->setAutoRaise(true);
     m_lock->setFocusPolicy(Qt::NoFocus);
-    header->addWidget(m_enable);
-    header->addWidget(m_name, 1);
     header->addWidget(m_lock);
+    }
     header->addWidget(m_reset);
+    if (r21) {
     // Resolve's two tabs over the node row: Tools (the node's own controls) and Modifiers (what
     // animates them). A click on Modifiers shows the first modifier section.
     m_tabs = new QTabBar;
@@ -115,6 +120,7 @@ CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* par
             m_scroll->verticalScrollBar()->setValue(0);
     });
     layout->addWidget(m_tabs);
+    }
     layout->addWidget(m_header);
 
     m_scroll = new QScrollArea;
@@ -132,10 +138,11 @@ CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* par
         if (m_session && m_node)
             m_session->setNodeEnabled(m_node, on);
     });
-    connect(m_lock, &QToolButton::clicked, this, [this] {
-        if (m_session && m_node)
-            m_session->toggleLock();
-    });
+    if (m_lock)
+        connect(m_lock, &QToolButton::clicked, this, [this] {
+            if (m_session && m_node)
+                m_session->toggleLock();
+        });
     connect(m_reset, &QToolButton::clicked, this, [this] {
         if (!m_session || !m_node)
             return;
@@ -454,9 +461,11 @@ void CompInspector::rebuild()
         }
     }
     m_header->setVisible(n != nullptr);
-    m_tabs->setTabEnabled(1, !m_modifierBoxes.isEmpty());
-    if (m_modifierBoxes.isEmpty() && m_tabs->currentIndex() == 1)
-        m_tabs->setCurrentIndex(0);
+    if (m_tabs) {
+        m_tabs->setTabEnabled(1, !m_modifierBoxes.isEmpty());
+        if (m_modifierBoxes.isEmpty() && m_tabs->currentIndex() == 1)
+            m_tabs->setCurrentIndex(0);
+    }
     m_scroll->setVisible(n != nullptr);
     m_empty->setVisible(n == nullptr);
     if (n) {
@@ -465,7 +474,8 @@ void CompInspector::rebuild()
         m_enable->setChecked(n->enabled);
         m_enable->setEnabled(n->id != m_session->composition().mediaOutId);
         m_reset->setEnabled(!n->locked);
-        m_lock->setIcon(icon(n->locked ? QStringLiteral("lock") : QStringLiteral("unlock")));
+        if (m_lock)
+            m_lock->setIcon(icon(n->locked ? QStringLiteral("lock") : QStringLiteral("unlock")));
         if (m_group) {
             const bool editable = !n->locked && n->instanceOf == 0; // an instance's settings are the original's
             m_group->setEnabled(editable);

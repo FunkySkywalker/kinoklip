@@ -68,7 +68,7 @@ TimelineWidget::DropPlan TimelineWidget::planDrop(
     // counts as the nearer of the two. Ruler and headers never take drops.
     const auto& rows = m_layout.rows();
     const bool inTrackArea
-        = pos.x() >= m_layout.headerWidth() && pos.y() >= kRulerHeight && hit.area == TimelineHit::Area::None;
+        = pos.x() >= m_layout.headerWidth() && pos.y() >= rulerHeight() && hit.area == TimelineHit::Area::None;
     enum class Zone {
         Rows,
         Above,
@@ -104,7 +104,7 @@ TimelineWidget::DropPlan TimelineWidget::planDrop(
             hit.area = TimelineHit::Area::Track;
             hit.track = TrackRef {TrackType::Video, nv};
             plan.newVideoTrack = true;
-            const int h = std::min(top.height(), top.top() - kRulerHeight);
+            const int h = std::min(top.height(), top.top() - rulerHeight());
             plan.newTrackBand = QRect(0, top.top() - h, top.width(), h);
             plan.newTrackBandType = TrackType::Video;
         } else if (zone == Zone::Below) {

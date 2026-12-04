@@ -28,6 +28,7 @@ class RenderQueuePanel;
 class TimelineController;
 class TimelineWidget;
 class DeliverClipStrip;
+class RenderRangeBar;
 class RenderSettingsPanel;
 class ViewerPanel;
 
@@ -89,6 +90,9 @@ private:
     /// Resolve's column proportions for the row's current width (first show without a stored
     /// layout, Reset UI Layout).
     void applyDefaultWidths();
+    void buildClassicLayout(AppContext& ctx);
+    void buildResolveLayout(AppContext& ctx, TimelineController* controller);
+    void updateRange(); ///< the classic range bar (null in the Resolve look: no-op)
     void schedulePreview();
     void renderPreview();
     void pollPreview();
@@ -128,6 +132,8 @@ private:
     QSplitter* m_topRow = nullptr;
     QSplitter* m_main = nullptr;
     QSplitter* m_outer = nullptr;
+    RenderRangeBar* m_rangeBar = nullptr;
+    bool m_r21 = false; ///< the Resolve look
 
     std::unique_ptr<Compositor> m_previewCompositor;
     std::future<RenderedFramePtr> m_previewFuture;

@@ -417,7 +417,7 @@ QIcon colorGlyph(ColorGlyph glyph)
             p.scale(size.width() / kGlyphSize, size.height() / kGlyphSize);
             p.setPen(QPen(color, 1.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             p.setBrush(Qt::NoBrush);
-            if (style::kinoklipActive())
+            if (style::resolveLook() && style::kinoklipActive()) // Resolve look only
                 drawGlyphKinoklip(p, glyph, color);
             else
                 drawGlyph(p, glyph, color);
