@@ -46,4 +46,13 @@ private:
     QTimer* m_messageTimer = nullptr;
 };
 
+/// The 38 px row above the detail timeline (Resolve 21): fit, split and marker icon buttons over
+/// the track header column. Registry actions only; nothing of its own.
+class CutTimelineBar : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit CutTimelineBar(AppContext& ctx, QWidget* parent = nullptr);
+};
+
 } // namespace kk

@@ -75,8 +75,10 @@ CutViewer::CutViewer(AppContext& ctx, QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_stack);
 
-    for (ViewerPanel* viewer : {m_clip, m_tape, m_timeline})
+    for (ViewerPanel* viewer : {m_clip, m_tape, m_timeline}) {
+        viewer->setCutPageLook(true);
         addModeButtons(viewer);
+    }
     for (const auto& [mode, id] : kModeActions) {
         if (QAction* a = registryAction(ctx, id)) {
             const Mode m = mode;

@@ -64,8 +64,18 @@ PanelFrame::PanelFrame(const QString& title, QWidget* parent)
     layout->addWidget(m_titleBar);
 }
 
+void PanelFrame::setTitleHeightOverride(int height)
+{
+    m_titleHeightOverride = height;
+    applyTitleHeight();
+}
+
 void PanelFrame::applyTitleHeight()
 {
+    if (m_titleHeightOverride > 0) {
+        m_titleBar->setFixedHeight(m_titleHeightOverride);
+        return;
+    }
     // The Kinoklip style follows Resolve 21's slimmer title bars; every other style keeps its own.
     m_titleBar->setFixedHeight(style::kinoklipActive() ? style::kPanelTitleHeight : kTitleBarHeight);
 }
@@ -81,6 +91,7 @@ bool PanelFrame::focusSearchField()
 {
     if (!m_searchField || !m_searchField->isEnabled())
         return false;
+    m_searchField->show(); // a collapsed field (the Cut page's search button) expands
     m_searchField->setFocus(Qt::ShortcutFocusReason);
     m_searchField->selectAll();
     return true;

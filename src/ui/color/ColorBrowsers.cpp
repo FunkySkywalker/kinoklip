@@ -14,6 +14,8 @@
 #include "ui/color/ColorSession.h"
 #include "ui/common/InputLutMenu.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
+#include "ui/common/UiFonts.h"
 #include "ui/dialogs/ClipAttributesDialog.h"
 #include "ui/common/TimecodeFormat.h"
 
@@ -32,6 +34,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPolygonF>
 #include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -63,9 +66,10 @@ public:
 
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex&) const override
     {
-        const int line = option.fontMetrics.height();
-        return {ColorFrameSource::kThumbSize.width() + 8,
-            ColorFrameSource::kThumbSize.height() + 2 * line + 6};
+        // Resolve (1920 wide): a 136 px pitch, a 25 px header row, the 128 x 72 picture, 34 px
+        // for the name under it (135 px with the strip's margins).
+        Q_UNUSED(option);
+        return {ColorFrameSource::kThumbSize.width() + 8, 131};
     }
 
     void paint(
@@ -82,17 +86,22 @@ public:
             selected ? withAlpha(pal.color(QPalette::Highlight), 70)
                      : pal.color(QPalette::Base).darker(108));
         // Header: number and timecode on the left, track on the right.
-        const QRect head(r.left() + 2, r.top(), r.width() - 4, line);
+        const QRect head(r.left() + 1, r.top() + 2, r.width() - 2, 18);
         p->setPen(pal.color(QPalette::Text));
         const QString number = index.data(kNumberRole).toString();
-        p->drawText(head, Qt::AlignLeft | Qt::AlignVCenter, number);
-        const int numberWidth = option.fontMetrics.horizontalAdvance(number + QStringLiteral("  "));
-        p->setPen(pal.color(QPalette::PlaceholderText));
-        p->drawText(head.adjusted(numberWidth, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
+        // The clip number in a small outlined box, then the timecode, the track at the right.
+        const QRect numberBox(head.left(), head.top(), 22, head.height());
+        p->setPen(QPen(style::mix(pal.color(QPalette::Window), pal.color(QPalette::WindowText), 0.35), 1));
+        p->drawRect(QRectF(numberBox).adjusted(0.5, 0.5, -0.5, -0.5));
+        p->setPen(pal.color(QPalette::Text));
+        p->drawText(numberBox, Qt::AlignCenter, number);
+        p->setPen(pal.color(QPalette::Text));
+        p->drawText(head.adjusted(numberBox.width() + 6, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
             index.data(kStartRole).toString());
+        p->setPen(pal.color(QPalette::PlaceholderText));
         p->drawText(head, Qt::AlignRight | Qt::AlignVCenter, index.data(kTrackRole).toString());
         const QRect thumb(r.left() + (r.width() - ColorFrameSource::kThumbSize.width()) / 2,
-            r.top() + line + 1, ColorFrameSource::kThumbSize.width(),
+            r.top() + 23, ColorFrameSource::kThumbSize.width(),
             ColorFrameSource::kThumbSize.height());
         p->fillRect(thumb, QColor(14, 14, 16));
         const QImage img = index.data(Qt::DecorationRole).value<QImage>();
@@ -102,7 +111,7 @@ public:
         }
         // The clip's name under the picture (Resolve shows the clip's format there), small.
         p->setPen(pal.color(QPalette::PlaceholderText));
-        const QRect label(r.left() + 2, thumb.bottom() + 1, r.width() - 4, line);
+        const QRect label(r.left() + 2, thumb.bottom() + 5, r.width() - 4, line);
         p->drawText(label, Qt::AlignLeft | Qt::AlignVCenter,
             option.fontMetrics.elidedText(
                 index.data(kNameRole).toString(), Qt::ElideRight, label.width()));
@@ -884,9 +893,7 @@ ColorClipStrip::ColorClipStrip(
     setItemDelegate(new ClipDelegate(this));
     setToolTip(tr("Click a clip to grade it; Ctrl / Shift click selects several; "
                   "middle-click copies a clip's grade to the selected clips"));
-    const int line = fontMetrics().height();
-    setFixedHeight(ColorFrameSource::kThumbSize.height() + 2 * line + 6 + 2 * frameWidth()
-        + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 6);
+    setFixedHeight(135); // Resolve at 1920 x 1080
     connect(project->timeline(), &Timeline::changed, this, &ColorClipStrip::rebuild);
     connect(project, &Project::projectReset, this, &ColorClipStrip::rebuild);
     if (m_session) {
@@ -1096,6 +1103,10 @@ ColorMiniTimeline::ColorMiniTimeline(ColorSession* session, Project* project, QW
         connect(m_session, &ColorSession::clipChanged, this, qOverload<>(&QWidget::update));
 }
 
+namespace {
+constexpr double kGutter = 33.0; ///< the track-name column of the mini timeline (px)
+}
+
 int64_t ColorMiniTimeline::length() const
 {
     return std::max<int64_t>(1, m_project->timeline()->data().duration());
@@ -1103,12 +1114,12 @@ int64_t ColorMiniTimeline::length() const
 
 double ColorMiniTimeline::xOf(int64_t frame) const
 {
-    return 4.0 + double(frame) / double(length()) * std::max(1, width() - 8);
+    return kGutter + double(frame) / double(length()) * std::max(1.0, width() - kGutter - 4.0);
 }
 
 int64_t ColorMiniTimeline::frameAt(double x) const
 {
-    const double t = (x - 4.0) / std::max(1, width() - 8);
+    const double t = (x - kGutter) / std::max(1.0, width() - kGutter - 4.0);
     return std::clamp<int64_t>(int64_t(std::floor(t * double(length()))), 0, length() - 1);
 }
 
@@ -1116,29 +1127,43 @@ void ColorMiniTimeline::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     const SchemeColors& sc = schemeColors();
-    p.fillRect(rect(), palette().color(QPalette::Base).darker(110));
+    const QPalette& pal = palette();
+    const QColor window = pal.color(QPalette::Window);
+    p.fillRect(rect(), style::mix(window, Qt::black, 0.30)); // Resolve: #1c1c20 on a #282830 page
     const TimelineData& data = m_project->timeline()->data();
     const int tracks = std::max<int>(1, int(data.videoTracks.size()));
-    // A thin ruler of timecodes on top (like Resolve's), the lanes below it.
-    const int ruler = height() >= 36 ? 13 : 0;
+    const bool big = height() >= 60;
+    // Resolve: a 29 px ruler of dim timecodes, then 13 px lanes with 8 px clips, the track
+    // names in a 33 px gutter at the left.
+    const int ruler = big ? 29 : (height() >= 36 ? 13 : 0);
+    p.fillRect(QRect(0, ruler, int(kGutter), height() - ruler), style::mix(window, Qt::black, 0.15));
     if (ruler) {
-        p.setPen(palette().color(QPalette::PlaceholderText));
-        const int marks = std::max(2, width() / 150);
+        p.setFont(uifonts::font(uifonts::Role::Ruler, font()));
+        const QColor dim = style::mix(window, pal.color(QPalette::WindowText), 0.32);
+        const int marks = std::max(2, int((width() - kGutter) / 200));
         for (int i = 0; i < marks; ++i) {
             const int64_t f = length() * i / marks;
             const double mx = xOf(f);
-            p.drawLine(QPointF(mx, ruler - 3), QPointF(mx, ruler));
-            p.drawText(QPointF(mx + 3, ruler - 3), timecode::formatRecord(f, data));
+            p.setPen(style::mix(window, pal.color(QPalette::WindowText), 0.2));
+            p.drawLine(QPointF(mx, i ? 0 : ruler - 4), QPointF(mx, i ? ruler - 6 : ruler));
+            p.setPen(dim);
+            p.drawText(QPointF(mx + 5, big ? 15 : ruler - 3), timecode::formatRecord(f, data));
         }
     }
-    const double laneH = std::max(4.0, (height() - ruler - 6.0) / tracks);
+    const double laneH = big ? 13.0 : std::max(4.0, (height() - ruler - 6.0) / tracks);
+    const double clipH = big ? 8.0 : laneH - 2;
     const quint64 current = m_session ? m_session->clipId() : 0;
     for (int t = 0; t < int(data.videoTracks.size()); ++t) {
         // Highest track on top, like the Edit page.
         const double y = ruler + 3 + (tracks - 1 - t) * laneH;
+        if (big) {
+            p.setPen(style::mix(window, pal.color(QPalette::WindowText), 0.85));
+            p.drawText(QRectF(0, y, kGutter - 6, laneH), Qt::AlignRight | Qt::AlignVCenter,
+                QStringLiteral("V%1").arg(t + 1));
+        }
         for (const ClipData& c : data.videoTracks[size_t(t)].clips) {
-            const QRectF r(
-                xOf(c.start), y + 1, std::max(1.0, xOf(c.end()) - xOf(c.start) - 1), laneH - 2);
+            const QRectF r(xOf(c.start), y + (laneH - clipH) / 2,
+                std::max(1.0, xOf(c.end()) - xOf(c.start) - 1), clipH);
             QColor fill = c.kind == ClipKind::Media ? sc.videoClip : sc.solidClip;
             if (!data.videoTracks[size_t(t)].enabled)
                 fill = fill.darker(160);
@@ -1155,6 +1180,13 @@ void ColorMiniTimeline::paintEvent(QPaintEvent*)
     const double x = xOf(m_project->timeline()->playhead());
     p.setPen(QPen(sc.playhead, 1.5));
     p.drawLine(QPointF(x, 0), QPointF(x, height()));
+    if (big) {
+        // The playhead's head: a small pentagon at the top.
+        p.setPen(Qt::NoPen);
+        p.setBrush(sc.playhead);
+        p.drawPolygon(QPolygonF({QPointF(x - 6, 1), QPointF(x + 6, 1), QPointF(x + 6, 9),
+            QPointF(x, 16), QPointF(x - 6, 9)}));
+    }
 }
 
 void ColorMiniTimeline::mousePressEvent(QMouseEvent* event)

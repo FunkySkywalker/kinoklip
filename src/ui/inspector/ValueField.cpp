@@ -110,13 +110,15 @@ QSize ValueField::sizeHint() const
     // The widest of both ends of the range (a negative minimum can be the longer text).
     const int text = std::max(
         fm.horizontalAdvance(textForValue(m_min)), fm.horizontalAdvance(textForValue(m_max)));
+    if (m_compact) // the Color page's wells: a 2 px margin, no minimum width
+        return {text + 4, std::max(kFieldHeight, fm.height() + 4)};
     const int width = text + 2 * kHorizontalPadding;
     return {std::max(width, kFieldMinWidth), std::max(kFieldHeight, fm.height() + 4)};
 }
 
 QSize ValueField::minimumSizeHint() const
 {
-    return {kFieldMinWidth, sizeHint().height()};
+    return {m_compact ? 20 : kFieldMinWidth, sizeHint().height()};
 }
 
 void ValueField::paintEvent(QPaintEvent*)
@@ -132,6 +134,17 @@ void ValueField::paintEvent(QPaintEvent*)
         background
             = background.lightness() < 128 ? background.lighter(125) : background.darker(104);
     QColor border = hasFocus() ? pal.color(QPalette::Highlight) : pal.color(QPalette::Mid);
+    if (m_compact) {
+        // Resolve's value wells: darker than the panel with a near-black edge.
+        const QColor window = pal.color(QPalette::Window);
+        background = window.lightness() < 128 ? QColor::fromRgbF(window.redF() * 0.78, window.greenF() * 0.78, window.blueF() * 0.78)
+                                              : window.darker(110);
+        if (underMouse() || m_scrubbing)
+            background = background.lighter(125);
+        if (!hasFocus())
+            border = window.lightness() < 128 ? QColor::fromRgbF(window.redF() * 0.2, window.greenF() * 0.2, window.blueF() * 0.2)
+                                              : window.darker(150);
+    }
     if (!isEnabled())
         background = pal.color(QPalette::Window);
     p.setPen(border);
@@ -142,10 +155,12 @@ void ValueField::paintEvent(QPaintEvent*)
         return;
     // Accent-coloured value text marks it as interactive, like most inspector fields. The
     // link colour is the accent tuned by the colour scheme for text on Base (light and dark).
-    p.setPen(
-        isEnabled() ? pal.color(QPalette::Link) : pal.color(QPalette::Disabled, QPalette::Text));
-    p.drawText(rect().adjusted(kHorizontalPadding, 0, -kHorizontalPadding, 0),
-        Qt::AlignVCenter | Qt::AlignRight, m_mixed && !m_scrubbing ? tr("Mixed") : m_text);
+    p.setPen(isEnabled() ? pal.color(m_compact ? QPalette::Text : QPalette::Link)
+                         : pal.color(QPalette::Disabled, QPalette::Text));
+    const int pad = m_compact ? 2 : kHorizontalPadding;
+    p.drawText(rect().adjusted(pad, 0, -pad, 0),
+        Qt::AlignVCenter | (m_compact ? Qt::AlignHCenter : Qt::AlignRight),
+        m_mixed && !m_scrubbing ? tr("Mixed") : m_text);
     if (!m_modifierNote.isEmpty()) {
         QFont small = font();
         small.setItalic(true);
@@ -154,6 +169,12 @@ void ValueField::paintEvent(QPaintEvent*)
         p.drawText(rect().adjusted(kHorizontalPadding, 0, -kHorizontalPadding, 0),
             Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("fx"));
     }
+}
+
+void ValueField::setCompact(bool compact)
+{
+    m_compact = compact;
+    update();
 }
 
 void ValueField::setModifierNote(const QString& note)

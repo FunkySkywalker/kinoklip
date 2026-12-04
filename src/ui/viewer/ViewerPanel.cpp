@@ -820,8 +820,16 @@ std::optional<SourceRange> ViewerPanel::sourceSelection() const
 void ViewerPanel::setChromeVisible(bool visible)
 {
     setTitleBarVisible(visible);
-    m_scrub->setVisible(visible);
+    m_scrub->setVisible(visible && !m_cutLook);
     m_transport->setVisible(visible);
+}
+
+void ViewerPanel::setCutPageLook(bool on)
+{
+    m_cutLook = on;
+    m_scrub->setVisible(!on);
+    m_transport->setFixedHeight(on ? 44 : kTransportBarHeight);
+    setTitleHeightOverride(on ? 30 : 0);
 }
 
 void ViewerPanel::activate()
