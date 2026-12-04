@@ -110,13 +110,15 @@ QSize ValueField::sizeHint() const
     // The widest of both ends of the range (a negative minimum can be the longer text).
     const int text = std::max(
         fm.horizontalAdvance(textForValue(m_min)), fm.horizontalAdvance(textForValue(m_max)));
+    if (m_compact) // the Color page's wells: a 2 px margin, no minimum width
+        return {text + 4, std::max(kFieldHeight, fm.height() + 4)};
     const int width = text + 2 * kHorizontalPadding;
     return {std::max(width, kFieldMinWidth), std::max(kFieldHeight, fm.height() + 4)};
 }
 
 QSize ValueField::minimumSizeHint() const
 {
-    return {kFieldMinWidth, sizeHint().height()};
+    return {m_compact ? 20 : kFieldMinWidth, sizeHint().height()};
 }
 
 void ValueField::paintEvent(QPaintEvent*)
