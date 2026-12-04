@@ -67,7 +67,15 @@ public:
         m_cancel = toolButton(QStringLiteral("stop"), tr("Cancel this render"));
         m_reveal = toolButton(QStringLiteral("folder"), tr("Show the output folder"));
         m_remove = toolButton(QStringLiteral("remove"), tr("Remove from the queue"));
-        m_remove->setIcon(QIcon::fromTheme(QStringLiteral("window-close"), icon(QStringLiteral("remove"))));
+        // A plain cross, drawn in the text colour.
+        m_remove->setIcon(paletteIcon(QStringLiteral("deliver-job-remove"),
+            [](QPainter& p, const QSizeF& size, const QColor& color) {
+                p.setRenderHint(QPainter::Antialiasing);
+                p.setPen(QPen(color, 1.75, Qt::SolidLine, Qt::RoundCap));
+                const double m = size.width() * 0.3;
+                p.drawLine(QPointF(m, m), QPointF(size.width() - m, size.height() - m));
+                p.drawLine(QPointF(size.width() - m, m), QPointF(m, size.height() - m));
+            }));
         top->addWidget(m_edit);
         top->addWidget(m_cancel);
         top->addWidget(m_reveal);
@@ -151,7 +159,7 @@ public:
         }
         m_progress->setValue(value);
         m_progress->setVisible(job->status != RenderQueue::Status::Queued);
-        m_cancel->setVisible(!finished);
+        m_cancel->setVisible(job->status == RenderQueue::Status::Rendering);
         m_reveal->setVisible(job->status == RenderQueue::Status::Done);
         m_remove->setEnabled(job->status != RenderQueue::Status::Rendering);
         m_edit->setEnabled(job->status != RenderQueue::Status::Rendering);

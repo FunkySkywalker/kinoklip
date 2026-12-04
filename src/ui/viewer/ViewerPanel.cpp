@@ -835,6 +835,9 @@ void ViewerPanel::setCutPageLook(bool on)
 void ViewerPanel::setDeliverPageLook(bool on)
 {
     setTitleHeightOverride(on ? 24 : 0);
+    // The zoom and preview quality read as plain text with a chevron, not as boxes.
+    m_zoomBox->setFrame(!on);
+    m_qualityBox->setFrame(!on);
     m_scrub->setFixedHeight(on ? 26 : 20);
     m_transport->setFixedHeight(on ? 33 : kTransportBarHeight);
     if (m_marksLabel)

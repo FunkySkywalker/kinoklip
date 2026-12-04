@@ -136,6 +136,8 @@ constexpr int kPanelTitleHeight = 24;
 constexpr int kPresetBandHeight = 68; ///< 67 px and the line under it
 constexpr int kHeaderLabelWidth = 79; ///< labels above the tabs (Preset, Filename, Location)
 constexpr int kHeaderGap = 11;
+constexpr int kRenderLabelWidth = 124; ///< "Render" ends 134 px from the left edge
+constexpr int kHeaderFieldWidth = 253; ///< file name and location fields
 constexpr int kFooterHeight = 51;
 
 /// Shows @p text in @p edit from its start (a long folder path is not shown from its end).
@@ -449,10 +451,12 @@ QWidget* RenderSettingsPanel::buildHeader()
 
     m_fileName = new QLineEdit;
     m_fileName->setObjectName(QStringLiteral("RenderFileName"));
+    m_fileName->setMaximumWidth(kHeaderFieldWidth);
     addField(fileForm, tr("Filename"), m_fileName, kHeaderLabelWidth, false);
     m_location = new QLineEdit;
     m_location->setObjectName(QStringLiteral("RenderLocation"));
     sizeField(m_location, false);
+    m_location->setMaximumWidth(kHeaderFieldWidth);
     auto* browse = new deliver::PillButton(tr("Browse"));
     browse->setFixedSize(70, 22);
     browse->setToolTip(tr("Choose the render location"));
@@ -483,20 +487,20 @@ QWidget* RenderSettingsPanel::buildHeader()
     auto* radios = row({m_singleClip, m_individualClips});
     radios->layout()->setSpacing(14);
     radios->setFixedHeight(20);
-    addField(form, tr("Render"), radios, kHeaderLabelWidth + 2, false);
+    addField(form, tr("Render"), radios, kRenderLabelWidth, false);
     m_clipNaming = new QComboBox;
     m_clipNaming->setObjectName(QStringLiteral("RenderClipNaming"));
     m_clipNaming->addItem(tr("Clip name"), int(ClipNaming::ClipName));
     m_clipNaming->addItem(tr("Source name"), int(ClipNaming::SourceName));
     m_clipNaming->addItem(tr("Number + clip name"), int(ClipNaming::NumberedClipName));
     m_clipNaming->setToolTip(tr("Where the file names of the clips come from"));
-    addField(form, tr("Filename uses"), m_clipNaming, kHeaderLabelWidth + 2);
+    addField(form, tr("Filename uses"), m_clipNaming, kRenderLabelWidth);
     m_clipHandles = new QSpinBox;
     m_clipHandles->setObjectName(QStringLiteral("RenderClipHandles"));
     m_clipHandles->setRange(0, 1000);
     m_clipHandles->setSuffix(tr(" frames"));
     m_clipHandles->setToolTip(tr("Extra frames rendered before and after every clip"));
-    addField(form, tr("Handles"), m_clipHandles, kHeaderLabelWidth + 2);
+    addField(form, tr("Handles"), m_clipHandles, kRenderLabelWidth);
     m_headerForm = form;
     connect(m_individualClips, &QRadioButton::toggled, this, [this] { refresh(); });
     connect(m_clipNaming, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
