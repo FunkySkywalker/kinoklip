@@ -38,6 +38,8 @@ public:
     void setStep(double step);
     /// Number of decimals shown and accepted (0 for integer parameters).
     void setDecimals(int decimals);
+    /// Compact look (Color page wells): value centred with a 2 px margin, in the text colour.
+    void setCompact(bool compact);
     /// Unit suffix drawn after the number (e.g. "px", "%", "dB").
     void setSuffix(const QString& suffix);
 
@@ -111,6 +113,7 @@ private:
     double m_max = 1.0;
     double m_step = 0.01;
     int m_decimals = 2;
+    bool m_compact = false;
     QString m_suffix;
     double m_value = 0.0;
     QString m_text; ///< cached display text of m_value (formatted once per change)

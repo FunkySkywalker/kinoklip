@@ -42,6 +42,7 @@
 #include <QApplication>
 #include <QButtonGroup>
 #include <QFrame>
+#include <QPainter>
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QHideEvent>
@@ -102,6 +103,29 @@ QToolButton* iconButton(ColorGlyph glyph, const QString& name, const QString& ob
     b->setToolTip(name);
     return b;
 }
+
+/// A palette's header line: 24 px, darker than the panel, a hairline above and below
+/// (Resolve: #212126 between two #090909 lines).
+class PanelHeaderBar : public QWidget
+{
+public:
+    explicit PanelHeaderBar(QWidget* parent)
+        : QWidget(parent)
+    {
+        setFixedHeight(24);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        const QColor window = palette().color(QPalette::Window);
+        p.fillRect(rect(), style::mix(window, Qt::black, 0.175));
+        p.setPen(style::mix(window, Qt::black, 0.78));
+        p.drawLine(0, 0, width(), 0);
+        p.drawLine(0, height() - 1, width(), height() - 1);
+    }
+};
 
 /// A 1 x 30 px divider between two icon cells of the palette bar (Resolve: a lighter grey line).
 QFrame* paletteDivider(QWidget* parent)
@@ -261,7 +285,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     rightBarLayout->insertStretch(0, 1); // Resolve right-aligns this group
     m_columnBar[2] = rightBar;
     // The Keyframes page has its own header line (name and Reset) above it.
-    auto* rightHeader = new QWidget(right);
+    auto* rightHeader = new PanelHeaderBar(right);
     rightHeader->setObjectName(QStringLiteral("ColorPaletteHeader"));
     auto* rhl = new QHBoxLayout(rightHeader);
     rhl->setContentsMargins(10, 0, 4, 0);
@@ -664,7 +688,7 @@ void ColorPage::buildPalettes()
         m_columnBar[col] = bar; // joins the page's full-width bar (see the constructor)
         // The header line under the icons: the shown palette's name at the left, its reset at
         // the right (like Resolve's panel headers).
-        auto* header = new QWidget(box);
+        auto* header = new PanelHeaderBar(box);
         header->setObjectName(QStringLiteral("ColorPaletteHeader"));
         auto* hl = new QHBoxLayout(header);
         hl->setContentsMargins(10, 0, 4, 0);
@@ -810,10 +834,10 @@ void ColorPage::showPalette(Palette palette)
         if (b && !b->isChecked())
             b->setChecked(true);
     }
-    if (m_curves && m_curves->modeBar())
-        m_curves->modeBar()->setVisible(palette == Palette::Curves);
-    if (m_primaries && m_primaries->wheelsButton()) {
-        const bool primaries = palette == Palette::Primaries;
+    if (m_curves && m_curves->modeBar() && m_columnStack[1])
+        m_curves->modeBar()->setVisible(paletteOfColumn(1) == Palette::Curves);
+    if (m_primaries && m_primaries->wheelsButton() && m_columnStack[0]) {
+        const bool primaries = paletteOfColumn(0) == Palette::Primaries;
         m_primaries->wheelsButton()->setVisible(primaries);
         m_primaries->barsButton()->setVisible(primaries);
     }
@@ -1361,7 +1385,7 @@ void ColorPage::applyDefaultSizes()
     m_bottom->setSizes({w * 37 / 100, w * 36 / 100, w - w * 37 / 100 - w * 36 / 100});
     const int h = std::max(500, height());
     const int middle = m_middle->sizeHint().height();
-    const int bottom = std::clamp(h * 355 / 1000, 250, 430);
+    const int bottom = std::clamp(h * 351 / 1000, 250, 430);
     m_rows->setSizes({h - middle - bottom, middle, bottom});
 }
 

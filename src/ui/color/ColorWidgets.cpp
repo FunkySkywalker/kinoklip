@@ -11,6 +11,7 @@
 
 #include <QButtonGroup>
 #include <QConicalGradient>
+#include <QFrame>
 #include <QGridLayout>
 #include <QLinearGradient>
 #include <QHBoxLayout>
@@ -129,7 +130,9 @@ protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter p(this);
-        const QColor line = style::mix(palette().color(QPalette::Window), Qt::black, 0.78);
+        const QColor window = palette().color(QPalette::Window);
+        p.fillRect(rect(), style::mix(window, Qt::white, 0.033)); // a shade lighter than the wheels
+        const QColor line = style::mix(window, Qt::black, 0.78);
         p.setPen(line);
         if (m_top)
             p.drawLine(0, 0, width(), 0);
@@ -151,6 +154,7 @@ public:
         , m_stops(std::move(stops))
     {
         field->setParent(this);
+        field->setCompact(true);
         field->setFixedSize(width, 20);
         field->move(0, 0);
         setFixedSize(width, 25);
@@ -741,7 +745,8 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     };
     // A label + value pair (Resolve: grey label, a 46 x 20 well, a 3 px gradient bar under it);
     // pairs are spread over the row with stretches between them.
-    auto makeField = [this, &prefix](const Spec& s, const QString& label, const QString& shortLabel,
+    QHBoxLayout* bottomRow = nullptr;
+    auto makeField = [this, &prefix, &bottomRow](const Spec& s, const QString& label, const QString& shortLabel,
                          QHBoxLayout* row) {
         if (row->count() > 0)
             row->addStretch(1);
@@ -750,7 +755,7 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
         QPalette np = name->palette();
         np.setColor(QPalette::WindowText, style::mix(np.color(QPalette::Window), np.color(QPalette::WindowText), 0.55));
         name->setPalette(np);
-        m_labels.append({name, label, shortLabel});
+        m_labels.append({name, label, shortLabel, row == bottomRow});
         auto* f = new ValueField(this);
         f->setObjectName(prefix + *s.key);
         f->setRange(s.min, s.max);
@@ -920,6 +925,7 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     auto* bottom = new QHBoxLayout(bottomBar);
     bottom->setContentsMargins(12, 0, 24, 0);
     bottom->setSpacing(0);
+    bottomRow = bottom;
     if (!log) {
         makeField({&gk::ColorBoost, -100, 100, 0.5, 2, darkRainbow}, tr("Color Boost"), tr("Boost"), bottom);
         makeField({&gk::Shadows, -100, 100, 0.5, 2, blackWhite}, tr("Shadows"), tr("Shad"), bottom);
@@ -979,10 +985,18 @@ void PrimariesPanel::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
     placeFields();
-    // Full names while the row has room for them, the short ones below ~700 px.
-    const bool full = width() >= 700;
+    // Full names while the bottom row has room for them, the short ones when it has not.
+    int need = 12 + 24;
+    int fields = 0;
+    for (const auto& l : std::as_const(m_labels)) {
+        if (l.bottom) {
+            need += l.label->fontMetrics().horizontalAdvance(l.full) + 5 + 46 + 6;
+            ++fields;
+        }
+    }
+    const bool full = width() >= need;
     for (const auto& l : std::as_const(m_labels))
-        l.label->setText(full ? l.full : l.shortText);
+        l.label->setText(!l.bottom || full ? l.full : l.shortText);
 }
 
 void PrimariesPanel::showEvent(QShowEvent* event)
@@ -1577,6 +1591,13 @@ ColorCurvesPanel::ColorCurvesPanel(ColorSession* session, QWidget* parent)
     plotLayout->setContentsMargins(14, 14, 14, 14);
     plotLayout->addWidget(m_editor, 1);
     layout->addWidget(plotBox, 1);
+    auto* divider = m_divider = new QFrame(this); // the hairline between the plot and the side panel
+    divider->setFixedWidth(1);
+    divider->setAutoFillBackground(true);
+    QPalette dp = divider->palette();
+    dp.setColor(QPalette::Window, style::mix(dp.color(QPalette::Window), Qt::black, 0.78));
+    divider->setPalette(dp);
+    layout->addWidget(divider);
 
     // The side panel (241 px, a hairline at its left): Edit with the Y R G B channel buttons,
     // then Soft Clip.
@@ -1642,6 +1663,7 @@ ColorCurvesPanel::ColorCurvesPanel(ColorSession* session, QWidget* parent)
         f->setStep(0.005);
         f->setDecimals(3);
         f->setToolTip(gk::label(key));
+        f->setCompact(true);
         f->setFixedSize(46, 20);
         soft->addWidget(f, row, col + 1);
         connect(f, &ValueField::scrubStarted, this, [this, key] {
@@ -1765,6 +1787,7 @@ void ColorCurvesPanel::resetCurve()
 void ColorCurvesPanel::updateButtons()
 {
     m_side->setVisible(isChannelCurve(m_editor->curve()));
+    m_divider->setVisible(isChannelCurve(m_editor->curve()));
     emit modeChanged();
 }
 

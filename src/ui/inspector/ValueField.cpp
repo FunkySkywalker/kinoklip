@@ -142,10 +142,12 @@ void ValueField::paintEvent(QPaintEvent*)
         return;
     // Accent-coloured value text marks it as interactive, like most inspector fields. The
     // link colour is the accent tuned by the colour scheme for text on Base (light and dark).
-    p.setPen(
-        isEnabled() ? pal.color(QPalette::Link) : pal.color(QPalette::Disabled, QPalette::Text));
-    p.drawText(rect().adjusted(kHorizontalPadding, 0, -kHorizontalPadding, 0),
-        Qt::AlignVCenter | Qt::AlignRight, m_mixed && !m_scrubbing ? tr("Mixed") : m_text);
+    p.setPen(isEnabled() ? pal.color(m_compact ? QPalette::Text : QPalette::Link)
+                         : pal.color(QPalette::Disabled, QPalette::Text));
+    const int pad = m_compact ? 2 : kHorizontalPadding;
+    p.drawText(rect().adjusted(pad, 0, -pad, 0),
+        Qt::AlignVCenter | (m_compact ? Qt::AlignHCenter : Qt::AlignRight),
+        m_mixed && !m_scrubbing ? tr("Mixed") : m_text);
     if (!m_modifierNote.isEmpty()) {
         QFont small = font();
         small.setItalic(true);
@@ -154,6 +156,12 @@ void ValueField::paintEvent(QPaintEvent*)
         p.drawText(rect().adjusted(kHorizontalPadding, 0, -kHorizontalPadding, 0),
             Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("fx"));
     }
+}
+
+void ValueField::setCompact(bool compact)
+{
+    m_compact = compact;
+    update();
 }
 
 void ValueField::setModifierNote(const QString& note)

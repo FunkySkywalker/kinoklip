@@ -199,6 +199,7 @@ private:
     {
         QLabel* label;
         QString full, shortText;
+        bool bottom = false; ///< in the bottom row (short names when it is too narrow)
     };
     QVector<NamedLabel> m_labels;
     std::array<QWidget*, gradekeys::kWheelCount> m_fieldRows {};
@@ -329,6 +330,7 @@ private:
     QWidget* m_channelRow = nullptr;
     QWidget* m_modeBar = nullptr;
     QWidget* m_side = nullptr;
+    QWidget* m_divider = nullptr;
     QToolButton* m_link = nullptr;
     QToolButton* m_pick = nullptr;
     QWidget* m_softRow = nullptr;
