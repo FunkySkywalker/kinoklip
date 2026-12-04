@@ -3687,6 +3687,9 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 | 209.2 | Default proportions at 1920x1080: top bar 30 px, viewers and media pool about 474 px high, timeline ruler 26 px, video track rows 84 px, audio track rows 58 px (clip counts show from 56 px), media pool thumbnails 80 px wide. | Done |
 | 209.3 | A linked clip shows a small link glyph (drawn by us) before its name in the name band; the band shows no duration text. | Done |
 | 209.4 | Open: a separate source patch beside the destination patch (needs a source-track mapping feature), Smart Bins pinned to the bottom of the bins sidebar. | Open |
+| 209.5 | Color page bottom area (R21 screenshots, 1920x1080): the icon bar is 36 px high, every palette icon sits in its own 60 px cell (59 px button + 1 px divider, 30 px high) and the groups are packed left (Log, Primaries, HDR, RGB Mixer, AgX), left from 30 px (Curves group) and right-aligned (Scopes group); panel header lines are 24 px with the palette name in the panel-title font; the Wheels / Bars and Curves-mode buttons sit in that header line. | Done (round 1) |
+| 209.6 | Primaries panel: a 36 px row with the Auto circle and Temp, Tint, Contrast, Pivot, Mid/Detail (46 x 20 wells, a 3 px gradient bar under each), a wheel row (title row 36 px, 95 px disc with a 6 px hue ring at 78 % of the radius and the master arc on the dark outer ring, a ridged 148 x 14 master strip, channel wells 34 x 20 (Offset: three 46 x 20) 13 px under the disc), and a 36 px row with Color Boost, Shadows, Highlights, Saturation, Hue, Lum Mix (short labels below 700 px). | Done (round 1) |
+| 209.7 | Curves panel: the plot sits 14 px inside the panel and fills it (custom curves up to 1.9:1), the side panel is 241 px wide with the Edit row (Link, Y R G B as 22 px filled squares) and the Soft Clip wells (Low, High, L.S., H.S., 46 x 20); it shows for the custom curves only. | Done (round 1) |
 
 ## 210. Kinoklip icon set
 

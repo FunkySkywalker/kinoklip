@@ -262,6 +262,10 @@ private slots:
         QSettings().clear();
         Fixture f(5);
         f.showPage();
+        // The clips strip is 135 px and the mini timeline 77 px high (as in Resolve), so the
+        // viewer area is shorter: give the window the room for the second grid row.
+        f.window->resize(QSize(1600, 1200));
+        QCoreApplication::processEvents();
         ColorLightbox* box = f.page()->lightbox();
         ColorLightboxGrid* grid = box->grid();
         QVERIFY(!f.page()->isLightbox());

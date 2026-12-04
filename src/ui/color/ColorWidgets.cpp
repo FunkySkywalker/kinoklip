@@ -5,17 +5,22 @@
 #include "core/GradeMath.h"
 #include "ui/color/ColorSession.h"
 #include "ui/common/StyleTokens.h"
+#include "ui/common/UiFonts.h"
 #include "ui/common/VimRowOps.h"
 #include "ui/inspector/ValueField.h"
 
 #include <QButtonGroup>
 #include <QConicalGradient>
+#include <QFrame>
 #include <QGridLayout>
+#include <QLinearGradient>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QResizeEvent>
+#include <QShowEvent>
 #include <QRadialGradient>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -108,6 +113,83 @@ QColor channelColour(int channel)
     }
 }
 
+
+/// A value well (20 px high) with Resolve's 3 px gradient bar under it.
+class UnderlinedField : public QWidget
+{
+public:
+    UnderlinedField(ValueField* field, QList<std::pair<double, QColor>> stops, int width,
+        QWidget* parent)
+        : QWidget(parent)
+        , m_stops(std::move(stops))
+    {
+        field->setParent(this);
+        field->setCompact(true);
+        field->setFixedSize(width, 20);
+        field->move(0, 0);
+        setFixedSize(width, 25);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const double bw = width() <= 36 ? width() * 0.9 : width() * 0.68;
+        const QRectF r((width() - bw) / 2, 22, bw, 3);
+        QLinearGradient g(r.left(), 0, r.right(), 0);
+        for (const auto& [t, c] : m_stops)
+            g.setColorAt(t, c);
+        p.setPen(Qt::NoPen);
+        p.setBrush(g);
+        p.drawRoundedRect(r, 1.5, 1.5);
+    }
+
+private:
+    QList<std::pair<double, QColor>> m_stops;
+};
+
+/// A Y / R / G / B curve-channel button: a filled square in the channel's colour (dimmed when
+/// the channel is not part of the edit), the letter in bold.
+class ChannelButton : public QToolButton
+{
+public:
+    ChannelButton(const QString& text, QColor colour, bool luma, const QToolButton* link,
+        QWidget* parent)
+        : QToolButton(parent)
+        , m_luma(luma)
+        , m_colour(std::move(colour))
+        , m_link(link)
+    {
+        setText(text);
+        setCheckable(true);
+        setAutoRaise(true);
+        setFixedSize(22, 22);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const bool luma = m_luma;
+        const bool lit = isChecked() || (m_link && m_link->isChecked() && !luma);
+        const QColor base = palette().color(QPalette::Window);
+        const QColor fill = lit ? m_colour : style::mix(base, m_colour, 0.35);
+        p.setPen(Qt::NoPen);
+        p.setBrush(fill);
+        p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+        p.setFont(uifonts::font(uifonts::Role::Emphasis, font()));
+        p.setPen(luma ? QColor(40, 40, 44) : QColor(255, 255, 255));
+        p.drawText(rect(), Qt::AlignCenter, text());
+    }
+
+private:
+    bool m_luma;
+    QColor m_colour;
+    const QToolButton* m_link;
+};
+
 QToolButton* modeButton(const QString& text, QWidget* parent)
 {
     auto* b = new QToolButton(parent);
@@ -120,6 +202,28 @@ QToolButton* modeButton(const QString& text, QWidget* parent)
 }
 
 } // namespace
+
+// ---- HairlineBar ----
+
+HairlineBar::HairlineBar(bool top, bool bottom, QWidget* parent)
+    : QWidget(parent)
+    , m_top(top)
+    , m_bottom(bottom)
+{
+    setObjectName(QStringLiteral("ColorAdjustRow"));
+}
+
+void HairlineBar::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    const QColor window = palette().color(QPalette::Window);
+    p.fillRect(rect(), style::mix(window, Qt::white, 0.033)); // a shade lighter than the panel
+    p.setPen(style::mix(window, Qt::black, 0.78));
+    if (m_top)
+        p.drawLine(0, 0, width(), 0);
+    if (m_bottom)
+        p.drawLine(0, height() - 1, width(), height() - 1);
+}
 
 // ---- ColorWheel ----
 
@@ -174,12 +278,47 @@ void ColorWheel::setValues(const std::array<double, 3>& rgbDelta, double masterD
     update();
 }
 
+namespace {
+// Resolve's Primaries wheel column (measured at 1920 wide): title row 36, disc 95, 50 px gap with
+// the channel fields 13 px under the disc, a 14 px strip, 14 px below it.
+constexpr double kPanelTitle = 36.0;
+constexpr double kPanelDisc = 95.0;
+constexpr double kPanelGap = 50.0;
+constexpr double kPanelStrip = 14.0;
+constexpr double kPanelBelow = 14.0;
+constexpr double kPanelFieldsGap = 13.0;
+constexpr double kPanelStripWidth = 148.0;
+} // namespace
+
+void ColorWheel::setPanelLayout(bool on)
+{
+    m_panel = on;
+    updateGeometry();
+    update();
+}
+
 QRectF ColorWheel::discRect() const
 {
+    if (m_panel) {
+        const double side = std::max(10.0,
+            std::min({kPanelDisc, double(width()) - 6,
+                height() - kPanelTitle - kPanelGap - kPanelStrip - kPanelBelow}));
+        return QRectF((width() - side) / 2, kPanelTitle, side, side);
+    }
     const double top = kTitleHeight;
     const double side
         = std::max(10.0, std::min(double(width()) - 6, height() - top - kStripHeight - 8));
     return QRectF((width() - side) / 2, top, side, side);
+}
+
+double ColorWheel::fieldsTop() const
+{
+    return discRect().bottom() + kPanelFieldsGap;
+}
+
+double ColorWheel::stripWidth() const
+{
+    return m_panel ? std::min(kPanelStripWidth, double(width()) - 8) : double(width()) - 8;
 }
 
 double ColorWheel::puckThrowPx() const
@@ -195,6 +334,8 @@ double ColorWheel::masterThrowPx() const
 QRectF ColorWheel::resetRect() const
 {
     const QRectF d = discRect();
+    if (m_panel)
+        return QRectF(d.center().x() + 66 - 12, 8, 24, 24);
     return QRectF(
         std::min(d.right(), double(width())) - kTitleHeight, 0, kTitleHeight, kTitleHeight);
 }
@@ -202,6 +343,8 @@ QRectF ColorWheel::resetRect() const
 QRectF ColorWheel::stripRect() const
 {
     const QRectF d = discRect();
+    if (m_panel)
+        return QRectF((width() - stripWidth()) / 2, d.bottom() + kPanelGap, stripWidth(), kPanelStrip);
     const double w = std::min(double(width()) - 8, d.width() + 8);
     return QRectF((width() - w) / 2, d.bottom() + 5, w, kStripHeight);
 }
@@ -211,18 +354,26 @@ void ColorWheel::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const QPalette& pal = palette();
+    const bool kk = style::kinoklipActive();
+    const style::Colors kc = style::colors(pal);
+    const bool panel = m_panel && kk;
     p.setPen(pal.color(QPalette::WindowText));
-    p.drawText(QRectF(0, 0, width(), kTitleHeight - 2), Qt::AlignHCenter | Qt::AlignVCenter,
-        wheelName(m_wheel));
+    if (panel) {
+        p.drawText(QRectF(0, 8, width(), 24), Qt::AlignHCenter | Qt::AlignVCenter,
+            wheelName(m_wheel));
+    } else {
+        p.drawText(QRectF(0, 0, width(), kTitleHeight - 2), Qt::AlignHCenter | Qt::AlignVCenter,
+            wheelName(m_wheel));
+    }
     {
         // The wheel's reset button (top right, as in Resolve); bright when there is something
         // to reset.
         const bool changed
             = m_master != 0.0 || m_rgb[0] != 0.0 || m_rgb[1] != 0.0 || m_rgb[2] != 0.0;
         QColor c = pal.color(QPalette::WindowText);
-        c.setAlphaF(changed ? 1.0f : 0.35f);
+        c.setAlphaF(changed ? 1.0f : 0.55f);
         p.setPen(c);
-        p.drawText(resetRect(), Qt::AlignCenter, QStringLiteral("\u21BA"));
+        p.drawText(resetRect(), Qt::AlignCenter, QStringLiteral("↺"));
         p.setPen(pal.color(QPalette::WindowText));
     }
     const QRectF d = discRect();
@@ -237,9 +388,38 @@ void ColorWheel::paintEvent(QPaintEvent*)
                 float(std::clamp(0.5 + c[1] * k, 0.0, 1.0)),
                 float(std::clamp(0.5 + c[2] * k, 0.0, 1.0))));
     }
-    const bool kk = style::kinoklipActive();
-    const style::Colors kc = style::colors(pal);
-    if (kk) {
+    QRectF inner = d; // the disc inside the hue ring (the crosshair spans it)
+    if (panel) {
+        // Resolve's wheel (measured): a near-black outer ring that carries the master arc, a
+        // 6 px hue ring at 78 % of the radius and a dark tinted disc inside it (95 px wheel).
+        const double R = d.width() / 2;
+        const double s = d.width() / kPanelDisc;
+        p.setPen(Qt::NoPen);
+        p.setBrush(kc.wheelRingOuter);
+        p.drawEllipse(d);
+        const QRectF hue = QRectF(d.center().x() - R * 0.78, d.center().y() - R * 0.78, R * 1.56, R * 1.56);
+        p.setBrush(ring);
+        p.drawEllipse(hue);
+        inner = hue.adjusted(6 * s, 6 * s, -6 * s, -6 * s);
+        p.setBrush(QColor(31, 31, 35));
+        p.drawEllipse(inner);
+        // A faint tint of the ring's colours over the disc.
+        QConicalGradient tint(d.center(), 0);
+        for (int i = 0; i <= 24; ++i) {
+            QColor c = ring.stops().at(i).second;
+            c.setAlpha(46);
+            tint.setColorAt(i / 24.0, c);
+        }
+        p.setBrush(tint);
+        p.drawEllipse(inner);
+        // Master arc along the outer ring: from the top clockwise to the bottom at neutral.
+        const double sweep = std::clamp(180.0 + m_master / masterRange() * 60.0, 20.0, 340.0);
+        QPen arc(QColor(140, 140, 142), 2.6 * s, Qt::SolidLine, Qt::RoundCap);
+        p.setPen(arc);
+        p.setBrush(Qt::NoBrush);
+        const QRectF ar = d.adjusted(4.5 * s, 4.5 * s, -4.5 * s, -4.5 * s);
+        p.drawArc(ar, 88 * 16, int(-sweep * 16));
+    } else if (kk) {
         // Resolve's wheel: a dark outer ring, a thin hue ring and a dark disc inside it.
         p.setPen(Qt::NoPen);
         p.setBrush(kc.wheelRingOuter);
@@ -263,29 +443,63 @@ void ColorWheel::paintEvent(QPaintEvent*)
         p.setBrush(fade);
         p.drawEllipse(d.adjusted(2, 2, -2, -2));
     }
-    p.setPen(QPen(kk ? kc.wheelLine : QColor(255, 255, 255, 40), kk ? style::kWheelLine : 1));
-    const double inset = d.width() * 0.12;
-    p.drawLine(
-        QPointF(d.left() + inset, d.center().y()), QPointF(d.right() - inset, d.center().y()));
-    p.drawLine(
-        QPointF(d.center().x(), d.top() + inset), QPointF(d.center().x(), d.bottom() - inset));
-    p.setBrush(Qt::NoBrush);
-    p.drawEllipse(d.center(), d.width() * 0.25, d.width() * 0.25);
+    p.setPen(QPen(kk ? (panel ? QColor(150, 150, 152, 150) : kc.wheelLine) : QColor(255, 255, 255, 40),
+        kk ? style::kWheelLine : 1));
+    if (panel) {
+        p.drawLine(QPointF(inner.left(), inner.center().y()), QPointF(inner.right(), inner.center().y()));
+        p.drawLine(QPointF(inner.center().x(), inner.top()), QPointF(inner.center().x(), inner.bottom()));
+    } else {
+        const double inset = d.width() * 0.12;
+        p.drawLine(
+            QPointF(d.left() + inset, d.center().y()), QPointF(d.right() - inset, d.center().y()));
+        p.drawLine(
+            QPointF(d.center().x(), d.top() + inset), QPointF(d.center().x(), d.bottom() - inset));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(d.center(), d.width() * 0.25, d.width() * 0.25);
+    }
     // Puck, with a line from the centre when moved.
     QPointF puck = puckFor(m_rgb);
     const double len = std::hypot(puck.x(), puck.y());
     if (len > 1.0)
         puck /= len;
-    const QPointF at = d.center() + QPointF(puck.x(), -puck.y()) * (d.width() / 2 - 6);
+    const double throwPx = panel ? inner.width() / 2 : d.width() / 2 - 6;
+    const QPointF at = d.center() + QPointF(puck.x(), -puck.y()) * throwPx;
     if (len > 1e-6) {
         p.setPen(QPen(QColor(255, 255, 255, 110), 1));
         p.drawLine(d.center(), at);
     }
-    p.setPen(QPen(Qt::white, 1.5));
-    p.drawEllipse(at, kk ? double(style::kWheelPuck) : 4.0, kk ? double(style::kWheelPuck) : 4.0);
+    if (panel) {
+        p.setPen(QPen(QColor(120, 120, 122), 1));
+        p.setBrush(QColor(227, 227, 227));
+        p.drawEllipse(at, 4.0, 4.0);
+    } else {
+        p.setPen(QPen(Qt::white, 1.5));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(at, kk ? double(style::kWheelPuck) : 4.0, kk ? double(style::kWheelPuck) : 4.0);
+    }
     // Master strip: a groove with the neutral mark and a thumb.
     const QRectF s = stripRect();
-    if (kk) {
+    if (panel) {
+        // Resolve's thumb wheel: a near-black pill with grey ridges that fade towards the ends
+        // and slide with the value.
+        QPainterPath pill;
+        pill.addRoundedRect(s, s.height() / 2, s.height() / 2);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(12, 12, 13));
+        p.drawPath(pill);
+        p.save();
+        p.setClipPath(pill);
+        const double t = std::clamp(m_master / masterRange() * 0.5, -0.5, 0.5);
+        const double phase = std::fmod(t * s.width() * 2 + 5000.0, 5.0);
+        for (double x = s.left() - 5 + phase; x < s.right() + 5; x += 5.0) {
+            const double f = 1.0 - std::abs(x + 1 - s.center().x()) / (s.width() / 2);
+            if (f <= 0)
+                continue;
+            p.setBrush(QColor(110, 110, 114, int(200 * f * f)));
+            p.drawRect(QRectF(x, s.top() + 2.5, 2, s.height() - 5));
+        }
+        p.restore();
+    } else if (kk) {
         p.setPen(Qt::NoPen);
         p.setBrush(kc.groove);
         p.drawRoundedRect(QRectF(s.left(), s.center().y() - style::kWheelStrip / 2.0, s.width(), style::kWheelStrip),
@@ -295,13 +509,15 @@ void ColorWheel::paintEvent(QPaintEvent*)
         p.setBrush(pal.color(QPalette::Base).darker(120));
         p.drawRoundedRect(s, 3, 3);
     }
-    p.setPen(QPen(QColor(255, 255, 255, 50), 1));
-    p.drawLine(QPointF(s.center().x(), s.top() + 2), QPointF(s.center().x(), s.bottom() - 2));
-    const double t = std::clamp(m_master / masterRange() * 0.5 + 0.5, 0.0, 1.0);
-    const double x = s.left() + 3 + t * (s.width() - 6);
-    p.setPen(Qt::NoPen);
-    p.setBrush(m_master == 0.0 ? pal.color(QPalette::Mid) : pal.color(QPalette::Highlight));
-    p.drawRoundedRect(QRectF(x - 3, s.top() + 1, 6, s.height() - 2), 2, 2);
+    if (!panel) {
+        p.setPen(QPen(QColor(255, 255, 255, 50), 1));
+        p.drawLine(QPointF(s.center().x(), s.top() + 2), QPointF(s.center().x(), s.bottom() - 2));
+        const double t = std::clamp(m_master / masterRange() * 0.5 + 0.5, 0.0, 1.0);
+        const double x = s.left() + 3 + t * (s.width() - 6);
+        p.setPen(Qt::NoPen);
+        p.setBrush(m_master == 0.0 ? pal.color(QPalette::Mid) : pal.color(QPalette::Highlight));
+        p.drawRoundedRect(QRectF(x - 3, s.top() + 1, 6, s.height() - 2), 2, 2);
+    }
 }
 
 void ColorWheel::mousePressEvent(QMouseEvent* event)
@@ -405,14 +621,15 @@ void PrimaryBars::setValues(const std::array<double, 4>& deltas)
 
 QRectF PrimaryBars::barRect(int channel) const
 {
-    // Order on screen: Y, R, G, B.
+    // Order on screen: Y, R, G, B. Resolve's bars: 17 px wide on a 29 px pitch, as tall as the
+    // wheel's disc, in the same column.
     const int slot = channel == 3 ? 0 : channel + 1;
-    const double top = kTitleHeight + 2;
-    const double h = std::max(10.0, height() - top - 4);
-    const double total = std::min(double(width()) - 8, 4 * 26.0);
-    const double w = total / 4;
+    const double top = kPanelTitle + 2;
+    const double h = std::max(10.0, std::min(kPanelDisc - 4, height() - top - kPanelGap - kPanelStrip - kPanelBelow));
+    const double pitch = std::min(29.0, (double(width()) - 8) / 4);
+    const double total = pitch * 4;
     const double left = (width() - total) / 2;
-    return QRectF(left + slot * w + 4, top, w - 8, h);
+    return QRectF(left + slot * pitch + (pitch - 17) / 2, top, 17, h);
 }
 
 int PrimaryBars::channelAt(QPointF pos) const
@@ -430,7 +647,7 @@ void PrimaryBars::paintEvent(QPaintEvent*)
     p.setRenderHint(QPainter::Antialiasing);
     const QPalette& pal = palette();
     p.setPen(pal.color(QPalette::WindowText));
-    p.drawText(QRectF(0, 0, width(), kTitleHeight - 2), Qt::AlignHCenter | Qt::AlignVCenter,
+    p.drawText(QRectF(0, 8, width(), 24), Qt::AlignHCenter | Qt::AlignVCenter,
         wheelName(m_wheel));
     for (int c = 0; c < 4; ++c) {
         const QRectF r = barRect(c);
@@ -508,57 +725,81 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     const QString prefix = log ? QStringLiteral("LogPalette_") : QStringLiteral("Primaries_");
     setObjectName(log ? QStringLiteral("LogPanel") : QStringLiteral("PrimariesPanel"));
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 2, 6, 4);
-    layout->setSpacing(2);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
 
     struct Spec
     {
         const QString* key;
         double min, max, step;
         int decimals;
+        QList<std::pair<double, QColor>> stops; ///< the bar under the field
     };
-    // A label + value pair; pairs are spread over the row with stretches between them.
-    auto makeField = [this, &prefix](const Spec& s, const QString& label, QHBoxLayout* row) {
+    // A label + value pair (Resolve: grey label, a 46 x 20 well, a 3 px gradient bar under it);
+    // pairs are spread over the row with stretches between them.
+    QHBoxLayout* bottomRow = nullptr;
+    auto makeField = [this, &prefix, &bottomRow](const Spec& s, const QString& label, const QString& shortLabel,
+                         QHBoxLayout* row) {
         if (row->count() > 0)
             row->addStretch(1);
         auto* name = new QLabel(label, this);
         name->setObjectName(QStringLiteral("PrimariesLabel"));
+        QPalette np = name->palette();
+        np.setColor(QPalette::WindowText, style::mix(np.color(QPalette::Window), np.color(QPalette::WindowText), 0.55));
+        name->setPalette(np);
+        m_labels.append({name, label, shortLabel, row == bottomRow});
         auto* f = new ValueField(this);
         f->setObjectName(prefix + *s.key);
         f->setRange(s.min, s.max);
         f->setStep(s.step);
         f->setDecimals(s.decimals);
         f->setToolTip(gk::label(*s.key));
-        f->setFixedWidth(std::max(52, f->sizeHint().width()));
-        row->addWidget(name);
-        row->addSpacing(4);
-        row->addWidget(f);
+        auto* cell = new UnderlinedField(f, s.stops, 46, this);
+        row->addWidget(name, 0, Qt::AlignVCenter);
+        row->addSpacing(5);
+        row->addWidget(cell, 0, Qt::AlignVCenter);
         bindField(f, *s.key);
         return f;
     };
+    using Stops = QList<std::pair<double, QColor>>;
+    const Stops white {{0, QColor(255, 255, 255)}, {1, QColor(255, 255, 255)}};
+    const Stops blueOrange {{0, QColor(42, 102, 190)}, {0.5, QColor(150, 150, 150)}, {1, QColor(235, 150, 40)}};
+    const Stops greenMagenta {{0, QColor(60, 190, 70)}, {0.5, QColor(150, 150, 150)}, {1, QColor(220, 50, 200)}};
+    const Stops blackWhite {{0, QColor(10, 10, 10)}, {1, QColor(245, 245, 245)}};
+    const Stops dots {{0, QColor(110, 110, 114)}, {1, QColor(110, 110, 114)}};
+    const Stops rainbow {{0, QColor(220, 50, 50)}, {0.2, QColor(230, 200, 50)}, {0.4, QColor(60, 200, 70)}, {0.6, QColor(50, 200, 220)}, {0.8, QColor(60, 80, 230)}, {1, QColor(210, 50, 200)}};
+    const Stops darkRainbow {{0, QColor(40, 40, 40)}, {0.3, QColor(80, 60, 160)}, {0.6, QColor(60, 180, 90)}, {1, QColor(220, 90, 50)}};
 
-    // ---- Top adjustment row + mode buttons ----
-    auto* top = new QHBoxLayout;
-    top->setSpacing(0);
-    makeField({&gk::Temperature, -1, 1, 0.005, 3}, tr("Temp"), top);
-    makeField({&gk::Tint, -1, 1, 0.005, 3}, tr("Tint"), top);
-    makeField({&gk::Contrast, 0, 4, 0.005, 3}, tr("Contrast"), top);
-    makeField({&gk::Pivot, 0, 1, 0.002, 3}, tr("Pivot"), top);
-    makeField({&gk::MidtoneDetail, -100, 100, 0.5, 2}, tr("MD"), top);
-    auto* topRow = new QHBoxLayout;
-    topRow->setSpacing(4);
+    // ---- Top adjustment row (36 px, a hairline below) ----
+    auto* topBar = new HairlineBar(false, true, this);
+    auto* topRow = new QHBoxLayout(topBar);
+    topRow->setContentsMargins(11, 0, 24, 0);
+    topRow->setSpacing(0);
     if (!log) {
-        m_autoButton = new QToolButton(this);
+        m_autoButton = new QToolButton(topBar);
         m_autoButton->setObjectName(QStringLiteral("PrimariesAutoButton"));
-        m_autoButton->setText(tr("Auto"));
+        m_autoButton->setText(QStringLiteral("A"));
+        m_autoButton->setFixedSize(24, 24);
         m_autoButton->setAutoRaise(true);
         m_autoButton->setToolTip(tr("Auto Color: balance the node's lift, gamma and gain from "
                                     "the picture (black and white points, colour cast)"));
+        m_autoButton->setProperty("kkRoundOutline", true);
         connect(m_autoButton, &QToolButton::clicked, this, &PrimariesPanel::autoColorRequested);
         topRow->addWidget(m_autoButton);
+        topRow->addSpacing(34);
     }
+    auto* top = new QHBoxLayout;
+    top->setSpacing(0);
+    makeField({&gk::Temperature, -1, 1, 0.005, 1, blueOrange}, tr("Temp"), tr("Temp"), top);
+    makeField({&gk::Tint, -1, 1, 0.005, 2, greenMagenta}, tr("Tint"), tr("Tint"), top);
+    makeField({&gk::Contrast, 0, 4, 0.005, 3, blackWhite}, tr("Contrast"), tr("Contrast"), top);
+    makeField({&gk::Pivot, 0, 1, 0.002, 3, dots}, tr("Pivot"), tr("Pivot"), top);
+    makeField({&gk::MidtoneDetail, -100, 100, 0.5, 2, dots}, tr("Mid/Detail"), tr("MD"), top);
+    if (!log)
+        makeField({&gk::Mix, 0, 1, 0.005, 2, dots}, tr("Mix"), tr("Mix"), top);
     topRow->addLayout(top, 1);
-    topRow->addSpacing(24);
+    topBar->setFixedHeight(36);
+    layout->addWidget(topBar);
     m_wheelsButton = modeButton(tr("Wheels"), this);
     m_wheelsButton->setObjectName(QStringLiteral("PrimariesWheelsButton"));
     m_barsButton = modeButton(tr("Bars"), this);
@@ -567,11 +808,12 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     modes->addButton(m_wheelsButton, 0);
     modes->addButton(m_barsButton, 1);
     m_wheelsButton->setChecked(true);
-    topRow->addWidget(m_wheelsButton);
-    topRow->addWidget(m_barsButton);
-    layout->addLayout(topRow);
+    // The buttons sit in the palette's header line (the page moves them there); until then they
+    // float at the panel's top right.
+    m_wheelsButton->hide();
+    m_barsButton->hide();
 
-    // ---- Wheels / bars with their channel fields ----
+    // ---- Wheels / bars (the channel fields float over the gap under the discs) ----
     m_modes = new QStackedWidget(this);
     auto* wheelsPage = new QWidget;
     auto* barsPage = new QWidget;
@@ -579,15 +821,15 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     auto* barsRow = new QHBoxLayout(barsPage);
     for (auto* row : {wheelsRow, barsRow}) {
         row->setContentsMargins(0, 0, 0, 0);
-        row->setSpacing(6);
+        row->setSpacing(0);
     }
     for (const Wheel w : wheelSet) {
         const QString label = wheelName(w);
         auto* wheel = new ColorWheel(w, wheelsPage);
+        wheel->setPanelLayout(true);
         m_wheels[size_t(w)] = wheel;
         auto* bars = new PrimaryBars(w, barsPage);
         m_bars[size_t(w)] = bars;
-        wheel->setMaximumSize(172, 184); // compact: four across, not filling the panel
         wheelsRow->addWidget(wheel, 1);
         barsRow->addWidget(bars, 1);
         for (QObject* src : {static_cast<QObject*>(wheel), static_cast<QObject*>(bars)}) {
@@ -640,12 +882,15 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     layout->addWidget(m_modes, 1);
     connect(modes, &QButtonGroup::idClicked, this, [this](int id) { setBarsMode(id == 1); });
 
-    // Y R G B fields under each wheel (shared by both views).
-    auto* fieldsRow = new QHBoxLayout;
-    fieldsRow->setSpacing(6);
+    // Y R G B fields under each wheel (shared by both views): 34 px wells with a coloured bar.
+    m_fieldRows.fill(nullptr);
     for (const Wheel w : wheelSet) {
-        auto* grid = new QHBoxLayout;
-        grid->setSpacing(1);
+        auto* box = new QWidget(this);
+        box->setAttribute(Qt::WA_TranslucentBackground);
+        auto* grid = new QHBoxLayout(box);
+        grid->setContentsMargins(0, 0, 0, 0);
+        grid->setSpacing(w == wheelSet[3] ? 5 : 4);
+        const bool threeFields = w == wheelSet[3]; // the Offset wheel shows R, G, B
         for (const int c : {3, 0, 1, 2}) {
             auto* f = new ValueField(this);
             const QString& key = gk::wheelKey(w, c);
@@ -655,35 +900,45 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
             f->setStep(0.001);
             f->setDecimals(2);
             f->setToolTip(gk::label(key));
-            QPalette pal = f->palette();
-            pal.setColor(QPalette::Link, channelColour(c)); // ValueField draws its value in Link
-            f->setPalette(pal);
-            f->setMinimumWidth(10);
-            grid->addWidget(f, 1);
+            const QColor bar = c == 0 ? QColor(240, 30, 20) : c == 1 ? QColor(20, 200, 40)
+                : c == 2                                                ? QColor(40, 90, 250)
+                                                                        : QColor(255, 255, 255);
+            const int fw = threeFields ? 46 : 34;
+            auto* cell = new UnderlinedField(f, {{0, bar}, {1, bar}}, fw, box);
+            grid->addWidget(cell);
+            if (threeFields && c == 3)
+                cell->hide();
             bindField(f, key);
         }
-        fieldsRow->addLayout(grid, 1);
+        box->setFixedSize(int(kPanelStripWidth), 25);
+        m_fieldRows[size_t(w)] = box;
     }
-    layout->addLayout(fieldsRow);
 
-    // ---- Bottom adjustment row ----
-    auto* bottom = new QHBoxLayout;
+    // ---- Bottom adjustment row (36 px, a hairline above) ----
+    auto* bottomBar = new HairlineBar(true, false, this);
+    auto* bottom = new QHBoxLayout(bottomBar);
+    bottom->setContentsMargins(12, 0, 24, 0);
     bottom->setSpacing(0);
+    bottomRow = bottom;
     if (!log) {
-        makeField({&gk::ColorBoost, -100, 100, 0.5, 2}, tr("Boost"), bottom);
-        makeField({&gk::Shadows, -100, 100, 0.5, 2}, tr("Shad"), bottom);
-        makeField({&gk::Highlights, -100, 100, 0.5, 2}, tr("Hi"), bottom);
+        makeField({&gk::ColorBoost, -100, 100, 0.5, 2, darkRainbow}, tr("Color Boost"), tr("Boost"), bottom);
+        makeField({&gk::Shadows, -100, 100, 0.5, 2, blackWhite}, tr("Shadows"), tr("Shad"), bottom);
+        makeField({&gk::Highlights, -100, 100, 0.5, 2, blackWhite}, tr("Highlights"), tr("Hi"), bottom);
     }
-    makeField({&gk::Saturation, 0, 4, 0.005, 2}, tr("Sat"), bottom);
-    makeField({&gk::Hue, -180, 180, 0.5, 1}, tr("Hue"), bottom);
-    makeField({&gk::LumMix, 0, 1, 0.005, 2}, tr("Lum Mix"), bottom);
+    makeField({&gk::Saturation, 0, 4, 0.005, 2, rainbow}, tr("Saturation"), tr("Sat"), bottom);
+    makeField({&gk::Hue, -180, 180, 0.5, 2, rainbow}, tr("Hue"), tr("Hue"), bottom);
+    makeField({&gk::LumMix, 0, 1, 0.005, 2, blackWhite}, tr("Lum Mix"), tr("Lum Mix"), bottom);
     if (log) {
-        makeField({&gk::LogLowRange, 0, 1, 0.005, 2}, tr("Low Range"), bottom);
-        makeField({&gk::LogHighRange, 0, 1, 0.005, 2}, tr("High Range"), bottom);
-    } else {
-        makeField({&gk::Mix, 0, 1, 0.005, 2}, tr("Mix"), bottom);
+        makeField({&gk::LogLowRange, 0, 1, 0.005, 2, dots}, tr("Low Range"), tr("Low Range"), bottom);
+        makeField({&gk::LogHighRange, 0, 1, 0.005, 2, dots}, tr("High Range"), tr("High Range"), bottom);
     }
-    layout->addLayout(bottom);
+    bottomBar->setFixedHeight(36);
+    layout->addWidget(bottomBar);
+    for (QWidget* box : m_fieldRows) {
+        if (box)
+            box->raise();
+    }
+    placeFields();
 
     if (m_session) {
         connect(m_session, &ColorSession::gradeChanged, this, &PrimariesPanel::refresh);
@@ -691,6 +946,62 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
         connect(m_session, &ColorSession::clipChanged, this, &PrimariesPanel::refresh);
     }
     refresh();
+}
+
+void PrimariesPanel::placeFields()
+{
+    if (!m_modes)
+        return;
+    // The columns of the wheels / bars page (equal widths), and the gap under the disc.
+    const QWidget* sample = m_wheels[size_t(m_kind == Kind::Log ? Wheel::LogShadow : Wheel::Lift)];
+    const QRect stack = m_modes->geometry();
+    const int n = 4;
+    const double colW = double(stack.width()) / n;
+    // The disc is laid out as the wheel does it, whatever page is shown.
+    ColorWheel probe(Wheel::Lift);
+    probe.setPanelLayout(true);
+    probe.resize(int(colW), stack.height());
+    const double y = stack.top() + probe.fieldsTop();
+    Q_UNUSED(sample);
+    int i = 0;
+    for (QWidget* box : m_fieldRows) {
+        if (!box)
+            continue;
+        box->move(int(stack.left() + i * colW + (colW - box->width()) / 2), int(y));
+        box->raise();
+        ++i;
+    }
+}
+
+void PrimariesPanel::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    placeFields();
+    // Full names while the bottom row has room for them, the short ones when it has not.
+    int need = 12 + 24;
+    int fields = 0;
+    for (const auto& l : std::as_const(m_labels)) {
+        if (l.bottom) {
+            need += l.label->fontMetrics().horizontalAdvance(l.full) + 5 + 46 + 6;
+            ++fields;
+        }
+    }
+    const bool full = width() >= need;
+    for (const auto& l : std::as_const(m_labels))
+        l.label->setText(!l.bottom || full ? l.full : l.shortText);
+}
+
+void PrimariesPanel::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    placeFields();
+}
+
+bool PrimariesPanel::event(QEvent* event)
+{
+    if (event->type() == QEvent::LayoutRequest)
+        QMetaObject::invokeMethod(this, [this] { placeFields(); }, Qt::QueuedConnection);
+    return QWidget::event(event);
 }
 
 void PrimariesPanel::bindField(ValueField* f, const QString& key)
@@ -1014,8 +1325,8 @@ QRectF GradeCurveEditor::plotRect() const
     // users know); the hue band below the HSL plots.
     const double band = isChannelCurve(m_curve) ? 0.0 : 10.0;
     QRectF r(6, 6, std::max(10.0, width() - 12.0), std::max(10.0, height() - 12.0 - band));
-    if (isChannelCurve(m_curve) && r.width() > r.height() * 1.25)
-        r.setWidth(r.height() * 1.25);
+    if (isChannelCurve(m_curve) && r.width() > r.height() * 1.9)
+        r.setWidth(r.height() * 1.9);
     return r;
 }
 
@@ -1235,10 +1546,14 @@ ColorCurvesPanel::ColorCurvesPanel(ColorSession* session, QWidget* parent)
 {
     markVimForm(this);
     setObjectName(QStringLiteral("ColorCurvesPanel"));
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 2, 6, 4);
-    layout->setSpacing(2);
-    auto* bar = new QHBoxLayout;
+    auto* layout = new QHBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    // The curve modes and Pick form a bar that the page puts into the palette's header line.
+    m_modeBar = new QWidget(this);
+    m_modeBar->setObjectName(QStringLiteral("CurveModeBar"));
+    auto* bar = new QHBoxLayout(m_modeBar);
+    bar->setContentsMargins(0, 0, 0, 0);
     bar->setSpacing(1);
     m_modes = new QButtonGroup(this);
     const std::pair<GradeCurve, QString> modes[]
@@ -1247,76 +1562,102 @@ ColorCurvesPanel::ColorCurvesPanel(ColorSession* session, QWidget* parent)
             {GradeCurve::LumSat, tr("Lum vs Sat")}, {GradeCurve::SatSat, tr("Sat vs Sat")},
             {GradeCurve::SatLum, tr("Sat vs Lum")}};
     for (const auto& [curve, text] : modes) {
-        QToolButton* b = modeButton(text, this);
+        QToolButton* b = modeButton(text, m_modeBar);
         b->setObjectName(QStringLiteral("CurveMode_") + QString::number(int(curve)));
         m_modes->addButton(b, int(curve));
         bar->addWidget(b);
     }
     m_modes->button(int(GradeCurve::Luma))->setChecked(true);
-    bar->addStretch(1);
-    m_pick = modeButton(tr("Pick"), this);
+    bar->addSpacing(8);
+    m_pick = modeButton(tr("Pick"), m_modeBar);
     m_pick->setObjectName(QStringLiteral("CurvePick"));
     m_pick->setToolTip(tr("Click the viewer to add the picked colour's (or luma's) points to the "
                           "shown curve"));
     connect(m_pick, &QToolButton::toggled, this, &ColorCurvesPanel::pickModeChanged);
     bar->addWidget(m_pick);
-    layout->addLayout(bar);
 
-    auto* body = new QHBoxLayout;
-    body->setSpacing(4);
+    // The plot, 20 px from the panel's edges (Resolve: 436 x 240 at 1920 wide).
     m_editor = new GradeCurveEditor(session, this);
-    m_channelRow = new QWidget(this);
-    auto* channels = new QVBoxLayout(m_channelRow);
+    auto* plotBox = new QWidget(this);
+    auto* plotLayout = new QVBoxLayout(plotBox);
+    plotLayout->setContentsMargins(14, 14, 14, 14);
+    plotLayout->addWidget(m_editor, 1);
+    layout->addWidget(plotBox, 1);
+    auto* divider = m_divider = new QFrame(this); // the hairline between the plot and the side panel
+    divider->setFixedWidth(1);
+    divider->setAutoFillBackground(true);
+    QPalette dp = divider->palette();
+    dp.setColor(QPalette::Window, style::mix(dp.color(QPalette::Window), Qt::black, 0.78));
+    divider->setPalette(dp);
+    layout->addWidget(divider);
+
+    // The side panel (241 px, a hairline at its left): Edit with the Y R G B channel buttons,
+    // then Soft Clip.
+    m_side = new QWidget(this);
+    m_side->setObjectName(QStringLiteral("CurveSidePanel"));
+    m_side->setFixedWidth(241);
+    auto* side = new QVBoxLayout(m_side);
+    side->setContentsMargins(9, 10, 18, 10);
+    side->setSpacing(0);
+    m_channelRow = new QWidget(m_side);
+    auto* channels = new QHBoxLayout(m_channelRow);
     channels->setContentsMargins(0, 0, 0, 0);
-    channels->setSpacing(1);
+    channels->setSpacing(5);
+    auto* editLabel = new QLabel(tr("Edit"), m_channelRow);
+    channels->addWidget(editLabel);
+    channels->addStretch(1);
+    m_link = modeButton(tr("Link"), m_channelRow);
+    m_link->setObjectName(QStringLiteral("CurveLink"));
+    m_link->setToolTip(tr("Linked: editing R, G or B edits all three"));
+    m_link->setChecked(true);
+    channels->addWidget(m_link);
     m_channels = new QButtonGroup(this);
     const std::pair<GradeCurve, QString> chans[] = {{GradeCurve::Luma, tr("Y")},
         {GradeCurve::Red, tr("R")}, {GradeCurve::Green, tr("G")}, {GradeCurve::Blue, tr("B")}};
     int c = 3;
     for (const auto& [curve, text] : chans) {
-        QToolButton* b = modeButton(text, m_channelRow);
+        auto* b = new ChannelButton(text, curve == GradeCurve::Luma ? QColor(222, 222, 222) : channelColour(c),
+            curve == GradeCurve::Luma, m_link, m_channelRow);
         b->setObjectName(QStringLiteral("CurveChannel_") + text);
-        QPalette pal = b->palette();
-        pal.setColor(QPalette::ButtonText, channelColour(c));
-        b->setPalette(pal);
         c = (c + 1) % 4;
         m_channels->addButton(b, int(curve));
         channels->addWidget(b);
     }
     m_channels->button(int(GradeCurve::Luma))->setChecked(true);
-    m_link = modeButton(tr("Link"), m_channelRow);
-    m_link->setObjectName(QStringLiteral("CurveLink"));
-    m_link->setToolTip(tr("Linked: editing R, G or B edits all three"));
-    m_link->setChecked(true);
-    channels->addSpacing(6);
-    channels->addWidget(m_link);
-    channels->addStretch(1);
-    body->addWidget(m_channelRow);
-    body->addWidget(m_editor, 1);
-    layout->addLayout(body, 1);
+    side->addWidget(m_channelRow);
+    side->addStretch(1);
 
     // Soft Clip (Custom curves): Low / Low Soft / High / High Soft.
-    m_softRow = new QWidget(this);
-    auto* soft = new QHBoxLayout(m_softRow);
+    m_softRow = new QWidget(m_side);
+    auto* soft = new QGridLayout(m_softRow);
     soft->setContentsMargins(0, 0, 0, 0);
-    soft->setSpacing(4);
+    soft->setHorizontalSpacing(6);
+    soft->setVerticalSpacing(5);
     auto* softTitle = new QLabel(tr("Soft Clip"), m_softRow);
-    soft->addWidget(softTitle);
+    soft->addWidget(softTitle, 0, 0, 1, 4);
     const std::pair<const QString*, QString> softKeys[]
-        = {{&gk::SoftClipLow, tr("Low")}, {&gk::SoftClipLowSoft, tr("L.Soft")},
-            {&gk::SoftClipHigh, tr("High")}, {&gk::SoftClipHighSoft, tr("H.Soft")}};
+        = {{&gk::SoftClipLow, tr("Low")}, {&gk::SoftClipHigh, tr("High")},
+            {&gk::SoftClipLowSoft, tr("L.S.")}, {&gk::SoftClipHighSoft, tr("H.S.")}};
+    int cell = 0;
     for (const auto& [keyPtr, text] : softKeys) {
         const QString key = *keyPtr;
-        soft->addStretch(1);
-        soft->addWidget(new QLabel(text, m_softRow));
+        const int row = 1 + cell / 2;
+        const int col = (cell % 2) * 2;
+        ++cell;
+        auto* name = new QLabel(text, m_softRow);
+        QPalette np = name->palette();
+        np.setColor(QPalette::WindowText, style::mix(np.color(QPalette::Window), np.color(QPalette::WindowText), 0.55));
+        name->setPalette(np);
+        soft->addWidget(name, row, col, Qt::AlignRight | Qt::AlignVCenter);
         auto* f = new ValueField(m_softRow);
         f->setObjectName(QStringLiteral("SoftClip_") + key);
         f->setRange(0.0, 1.0);
         f->setStep(0.005);
         f->setDecimals(3);
         f->setToolTip(gk::label(key));
-        f->setFixedWidth(std::max(52, f->sizeHint().width()));
-        soft->addWidget(f);
+        f->setCompact(true);
+        f->setFixedSize(46, 20);
+        soft->addWidget(f, row, col + 1);
         connect(f, &ValueField::scrubStarted, this, [this, key] {
             if (m_session)
                 m_session->beginGesture(gk::label(key));
@@ -1335,7 +1676,9 @@ ColorCurvesPanel::ColorCurvesPanel(ColorSession* session, QWidget* parent)
         });
         m_softFields.append({key, f});
     }
-    layout->addWidget(m_softRow);
+    side->addWidget(m_softRow);
+    side->addSpacing(30);
+    layout->addWidget(m_side);
 
     connect(m_modes, &QButtonGroup::idClicked, this, [this](int id) {
         GradeCurve c = GradeCurve(id);
@@ -1435,8 +1778,8 @@ void ColorCurvesPanel::resetCurve()
 
 void ColorCurvesPanel::updateButtons()
 {
-    m_channelRow->setVisible(isChannelCurve(m_editor->curve()));
-    m_softRow->setVisible(isChannelCurve(m_editor->curve()));
+    m_side->setVisible(isChannelCurve(m_editor->curve()));
+    m_divider->setVisible(isChannelCurve(m_editor->curve()));
     emit modeChanged();
 }
 
