@@ -607,8 +607,11 @@ void ViewerPanel::onPositionChanged(int64_t frame)
         if (shown)
             start = shown->data().startTimecode;
     }
-    if (m_timecodeEntry.isEmpty()) // a typed timecode stays until it is entered or cancelled
+    if (m_timecodeEntry.isEmpty()) { // a typed timecode stays until it is entered or cancelled
         m_timecode->setText(timecode::format(start + frame, m_fps));
+        if (m_bigTimecode)
+            m_bigTimecode->setText(m_timecode->text());
+    }
     m_scrub->setPosition(frame);
     updateOfflineNotice();
 }
@@ -830,6 +833,48 @@ void ViewerPanel::setCutPageLook(bool on)
     m_scrub->setVisible(!on);
     m_transport->setFixedHeight(on ? 44 : kTransportBarHeight);
     setTitleHeightOverride(on ? 30 : 0);
+}
+
+void ViewerPanel::setDeliverPageLook(bool on)
+{
+    setTitleHeightOverride(on ? 24 : 0);
+    if (on && m_zoomBox->parentWidget() != titleBar()) {
+        // One header row: zoom at the left, the name in the middle, quality and timecode at the
+        // right (the second tool row of the other pages is not used here).
+        QWidget* toolRow = m_zoomBox->parentWidget();
+        addTitleBarLeadingWidget(m_zoomBox);
+        addTitleBarWidget(m_proxyLabel);
+        addTitleBarWidget(m_qualityBox);
+        if (toolRow && toolRow != titleBar())
+            toolRow->hide();
+    }
+    // The zoom and preview quality read as plain text with a chevron, not as boxes.
+    m_zoomBox->setFrame(!on);
+    m_qualityBox->setFrame(!on);
+    m_scrub->setFixedHeight(on ? 26 : 20);
+    m_transport->setFixedHeight(on ? 33 : kTransportBarHeight);
+    if (m_marksLabel)
+        m_marksLabel->setVisible(!on);
+    if (on && !m_bigTimecode) {
+        m_bigTimecode = new QLabel(m_timecode->text());
+        m_bigTimecode->setObjectName(QStringLiteral("ViewerBigTimecode"));
+        m_bigTimecode->setToolTip(tr("Current timecode"));
+        m_bigTimecode->setMinimumWidth(110);
+        m_bigTimecode->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceL, 0);
+        uifonts::bindLabel(m_bigTimecode, uifonts::Role::Title);
+        QPalette pal = m_bigTimecode->palette();
+        pal.setColor(QPalette::WindowText, schemeColors().text.lighter(135));
+        m_bigTimecode->setPalette(pal);
+        static_cast<QHBoxLayout*>(m_transport->layout())->insertWidget(0, m_bigTimecode);
+    }
+    if (m_bigTimecode)
+        m_bigTimecode->setVisible(on);
+}
+
+void ViewerPanel::setHeaderRow(QWidget* row)
+{
+    if (auto* box = qobject_cast<QVBoxLayout*>(m_body->layout()))
+        box->insertWidget(0, row);
 }
 
 void ViewerPanel::activate()

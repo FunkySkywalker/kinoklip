@@ -17,6 +17,7 @@ class QDoubleSpinBox;
 class QFormLayout;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QRadioButton;
 class QSpinBox;
@@ -27,6 +28,12 @@ namespace kk {
 struct AppContext;
 class ExportPresets;
 class RenderPresetRow;
+
+namespace deliver {
+class PresetButton;
+class SectionHeading;
+class SegmentedTabs;
+} // namespace deliver
 
 /// Render settings form. The widgets are a view of one ExportSettings value: every change
 /// rebuilds the value, normalises it (codec allowed by the container, quality in range) and
@@ -58,6 +65,11 @@ public:
     [[nodiscard]] bool isEditingJob() const { return m_editingJob; }
     /// Shows @p settings in the widgets.
     void setSettings(const ExportSettings& settings);
+    /// The "Render: Entire Timeline / In/Out Range" box; the page shows it in the timeline bar
+    /// (it is hidden until then).
+    [[nodiscard]] QComboBox* rangeCombo() const { return m_range; }
+    /// Text of the "Estimated File Size" value (bit rate times duration; an estimate).
+    [[nodiscard]] QString estimatedSizeText() const;
     /// Applies a preset by id (no-op for unknown ids).
     void applyPreset(const QString& id);
     /// Id of the preset last applied (empty after a manual change).
@@ -99,6 +111,8 @@ private:
     QWidget* buildAudioTab();
     QWidget* buildFileTab();
     void rebuildPresetRow();
+    void setPresetName(const QString& name);
+    void updateSizeEstimate();
     void refresh(); ///< settings() → normalise → setSettings()
     void updateVisibility();
     void updateResultPath();
@@ -193,6 +207,13 @@ private:
     QComboBox* m_range = nullptr;
     QPushButton* m_addButton = nullptr;
     QPushButton* m_cancelEdit = nullptr;
+    QLabel* m_sizeEstimate = nullptr; ///< "Estimated File Size" value
+    QList<QWidget*> m_videoLines; ///< separator lines of the Video tab
+    deliver::PresetButton* m_presetButton = nullptr;
+    QMenu* m_presetMenu = nullptr;
+    deliver::SegmentedTabs* m_tabStrip = nullptr;
+    deliver::SectionHeading* m_advancedHeading = nullptr; ///< Video tab: proxy / optimized media
+    deliver::SectionHeading* m_subtitleHeading = nullptr; ///< File tab: subtitle rows
     bool m_editingJob = false;
 };
 
