@@ -1218,7 +1218,12 @@ void MediaPoolPanel::fitZoomSlider()
     const int searchNeed
         = m_search->fontMetrics().horizontalAdvance(m_search->placeholderText()) + kSearchChrome;
     // Items plus the slider, each separated by the spacing.
-    const int room = m_toolbar->width() - others - items * spacing - searchNeed - spacing;
+    // In the tool row (Kinoklip look) the bar is laid out one event after the panel, so the
+    // panel's own width is the reliable one.
+    const bool inToolRow = m_toolbar->parentWidget()
+        && m_toolbar->parentWidget()->objectName() == QLatin1String("PanelToolRow");
+    const int avail = inToolRow ? width() : m_toolbar->width();
+    const int room = avail - others - items * spacing - searchNeed - spacing;
     const bool fits = room >= kZoomSliderMinWidth;
     if (fits)
         m_zoomSlider->setFixedWidth(std::min(kZoomSliderWidth, room));
