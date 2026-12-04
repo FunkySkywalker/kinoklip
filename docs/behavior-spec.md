@@ -3726,3 +3726,14 @@ All sizes are device pixels at 100 % scaling; "line" is the 1 px near-black line
 | 212.2 | Cut page media pool: the Media page look without the bin list (not remembered, the Edit page's choice stays), clips on poster tiles of about 105 px. | Done |
 | 212.3 | Overview timeline: 112 px high, a 233 px left column with the track names (V3 .. V1), a 20 px ruler with timecodes, video lanes 22 px apart with rounded clips; the playhead at the first frame sits 14 px right of the column; audio rows are not drawn. | Done |
 | 212.4 | Open: the detail timeline's 233 px header column with V/A pairs per row, its 38 px tool row and 17 px ruler, the overview's left tool icons, the viewer header's timeline name and view menus. | Open |
+
+## 215. Audio page arrangement and proportions measured against Resolve 21
+
+| # | Requirement | Status |
+|---|---|---|
+| 215.1 | Audio page arrangement (1920 x 1080): a 200 px top row (meters, analyzer, and the viewer as a bare 355 px picture at the right edge, no header or transport), a 36 px transport row across the page, then the timeline column and the 272 px mixer. The mixer panel starts 51 px under the transport row (an empty strip of the title bar's fill above it); panel title bars on the page are 24 px. | Done |
+| 215.2 | Transport row: the big timecode (Timecode font role) centred over the track header column, the timeline's name, rewind / fast forward / play / stop / record / loop as icon buttons in the middle (the registry's transport commands), the Automation modes at the right. The ruler's own corner timecode is off on this page. | Done |
+| 215.3 | Tool row above the audio timeline, 64 px: the in and out timecodes in two boxes as wide as the track headers, then zoom to fit, the select, trim and blade tools, snapping, linked selection and add marker as 22 px icon buttons (the icons sit in the upper 50 px, so the track rows start where Resolve's do). | Done |
+| 215.4 | Audio track rows are 60 px (the 58 px default times 60 / 58), video rows collapsed to the 26 px minimum. | Done |
+| 215.5 | Mixer strip (67 px wide, hairline-separated rows, a 3 px bar of the track colour on top): header with the name 23, Input 26, Track FX (Voice Isolation, Phase Invert) 26, Output / bus 26, Effects 26 and more with slots, Dynamics 67 and EQ 39 as small pictures of the transfer line and the response line (lit when on), Bus Sends 26, Pan 72, name plate 23 (accent colour while selected), R S M 27, automation mode 27, then the value and the fader with its meter. The row names stand right-aligned in a 70 px column at the left, level with the rows of the first strip. | Done |
+| 215.6 | Open: the 2D pan pad, the FX / Dynamics / EQ order row, the Effects In row, the horizontal scroll bar under the strips, the meters area with 16 channel columns and Control Room, the timeline's 230 px header column and 39 px ruler (shared timeline metrics), volume slider and Dim in the transport row. | Open |

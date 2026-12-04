@@ -58,6 +58,7 @@ private:
     MixerController* m_controller;
     MeterModel* m_meters;
     QScrollArea* m_scroll = nullptr;
+    QWidget* m_labels = nullptr; ///< the row names column
     QWidget* m_row = nullptr;
     QHBoxLayout* m_rowLayout = nullptr;
     QVector<MixerStrip*> m_strips;

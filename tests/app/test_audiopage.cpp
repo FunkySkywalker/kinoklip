@@ -229,7 +229,8 @@ private slots:
         const int audioRow = L.rowOf(TrackRef {TrackType::Audio, 0});
         const int videoRow = L.rowOf(TrackRef {TrackType::Video, 0});
         QVERIFY(audioRow >= 0 && videoRow >= 0);
-        QVERIFY(L.rowRect(audioRow).height() >= 2 * timelinemetrics::kDefaultAudioHeight);
+        // Resolve 21's audio rows on the Audio page are 60 px (the 58 px default, scaled).
+        QVERIFY(L.rowRect(audioRow).height() >= 60);
         QCOMPARE(L.rowRect(videoRow).height(), timelinemetrics::kMinTrackHeight);
         // Audio page headers: record arm and a meter; the Edit page has the arm button only
         // (voice-over, spec 75).

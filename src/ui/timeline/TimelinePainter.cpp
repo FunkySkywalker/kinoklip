@@ -1676,8 +1676,9 @@ void TimelinePainter::paintRuler(QPainter& p, const TimelinePaintInput& in)
     const QFont tcFont = uifonts::font(uifonts::Role::Timecode, m_font);
     p.setFont(tcFont);
     p.setPen(m_timecode);
-    p.drawText(QRect(0, 0, kHeaderWidth - 1, kRulerHeight - 1), Qt::AlignCenter,
-        timecode::formatRecord(in.playhead, d));
+    if (in.cornerTimecode)
+        p.drawText(QRect(0, 0, kHeaderWidth - 1, kRulerHeight - 1), Qt::AlignCenter,
+            timecode::formatRecord(in.playhead, d));
 
     p.setClipRect(QRect(kHeaderWidth, 0, width - kHeaderWidth, kRulerHeight));
     // In/out shading.
