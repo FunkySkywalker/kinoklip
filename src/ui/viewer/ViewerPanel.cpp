@@ -838,6 +838,16 @@ void ViewerPanel::setCutPageLook(bool on)
 void ViewerPanel::setDeliverPageLook(bool on)
 {
     setTitleHeightOverride(on ? 24 : 0);
+    if (on && m_zoomBox->parentWidget() != titleBar()) {
+        // One header row: zoom at the left, the name in the middle, quality and timecode at the
+        // right (the second tool row of the other pages is not used here).
+        QWidget* toolRow = m_zoomBox->parentWidget();
+        addTitleBarLeadingWidget(m_zoomBox);
+        addTitleBarWidget(m_proxyLabel);
+        addTitleBarWidget(m_qualityBox);
+        if (toolRow && toolRow != titleBar())
+            toolRow->hide();
+    }
     // The zoom and preview quality read as plain text with a chevron, not as boxes.
     m_zoomBox->setFrame(!on);
     m_qualityBox->setFrame(!on);
