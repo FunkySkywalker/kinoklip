@@ -8,11 +8,14 @@
 #include "core/Grade.h"
 
 #include <QPointer>
+#include <QString>
+#include <QVector>
 #include <QWidget>
 
 #include <array>
 
 class QButtonGroup;
+class QLabel;
 class QStackedWidget;
 class QToolButton;
 
@@ -54,6 +57,13 @@ public:
     /// +range(): the drag sensitivity, at least a fixed distance on small wheels.
     [[nodiscard]] double puckThrowPx() const;
     [[nodiscard]] double masterThrowPx() const;
+    /// Resolve's Primaries layout: a 36 px title row, a disc of at most 95 px, a gap for the
+    /// channel fields (the panel places them there, see fieldsTop()) and a ridged master strip.
+    void setPanelLayout(bool on);
+    /// Top of the channel fields (widget pixels) in the panel layout.
+    [[nodiscard]] double fieldsTop() const;
+    /// Width of the master strip and of the field row above it in the panel layout.
+    [[nodiscard]] double stripWidth() const;
 
     [[nodiscard]] QSize sizeHint() const override { return {120, 140}; }
     [[nodiscard]] QSize minimumSizeHint() const override { return {70, 90}; }
@@ -91,6 +101,7 @@ private:
     QPointF m_pressPuck;
     std::array<double, 3> m_pressRgb {};
     double m_pressMaster = 0.0;
+    bool m_panel = false;
 };
 
 /// The bars view of one wheel: Y, R, G and B as vertical bars (Primaries > Bars). Drag a bar up
@@ -149,6 +160,9 @@ public:
     explicit PrimariesPanel(
         ColorSession* session, QWidget* parent = nullptr, Kind kind = Kind::Primaries);
     [[nodiscard]] Kind kind() const { return m_kind; }
+    /// The Wheels / Bars mode buttons (the page puts them in the palette's header line).
+    [[nodiscard]] QToolButton* wheelsButton() const { return m_wheelsButton; }
+    [[nodiscard]] QToolButton* barsButton() const { return m_barsButton; }
     /// The Auto Color button (Primaries kind only; nullptr for Log).
     [[nodiscard]] QToolButton* autoButton() const { return m_autoButton; }
 
@@ -169,11 +183,25 @@ Q_SIGNALS:
     /// The Auto Color button was pressed; the page analyses the node's input picture.
     void autoColorRequested();
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    bool event(QEvent* event) override;
+
 private:
     void refresh();
+    /// Puts the Y R G B field rows into the gap under the wheels (they float over the page).
+    void placeFields();
     /// Binds @p field to @p key: drags are one undo step, typed values one each.
     void bindField(ValueField* field, const QString& key);
     void resetWheel(gradekeys::Wheel w);
+    struct NamedLabel
+    {
+        QLabel* label;
+        QString full, shortText;
+    };
+    QVector<NamedLabel> m_labels;
+    std::array<QWidget*, gradekeys::kWheelCount> m_fieldRows {};
 
     QPointer<ColorSession> m_session;
     Kind m_kind = Kind::Primaries;
@@ -266,6 +294,8 @@ public:
     explicit ColorCurvesPanel(ColorSession* session, QWidget* parent = nullptr);
 
     [[nodiscard]] GradeCurveEditor* editor() const { return m_editor; }
+    /// The curve-mode tabs and Pick, a bar for the palette's header line (the page moves it).
+    [[nodiscard]] QWidget* modeBar() const { return m_modeBar; }
     /// Shows curve @p curve (selects the matching mode and channel button).
     void showCurve(GradeCurve curve);
     /// Resets the shown curve (Custom with link: R, G and B together) and, in Custom mode, the
@@ -297,6 +327,8 @@ private:
     QButtonGroup* m_modes = nullptr;
     QButtonGroup* m_channels = nullptr;
     QWidget* m_channelRow = nullptr;
+    QWidget* m_modeBar = nullptr;
+    QWidget* m_side = nullptr;
     QToolButton* m_link = nullptr;
     QToolButton* m_pick = nullptr;
     QWidget* m_softRow = nullptr;
