@@ -25,6 +25,7 @@
 #include "ui/common/PanelSplitter.h"
 #include "ui/common/SaveMediaCopy.h"
 #include "ui/common/SelectedRows.h"
+#include "ui/common/SmoothWheelScroller.h"
 #include "ui/mediapool/BinList.h"
 #include "ui/mediapool/MediaHoverPreview.h"
 #include "ui/mediapool/MediaPoolDelegate.h"
@@ -76,9 +77,10 @@ constexpr char kThumbnailWidthKey[] = "mediaPool/thumbnailWidth"; ///< poster wi
 constexpr int kDefaultThumbnailStep = 1;
 static_assert(
     MediaPoolPanel::kThumbnailWidths[kDefaultThumbnailStep] == MediaPoolModel::kPosterSize.width());
-/// A wheel notch scrolls the grid / strips by one row at the system's default of 3 lines per
-/// notch (QApplication::wheelScrollLines(); QListView's own step is three whole rows).
-constexpr int kWheelDefaultLines = 3;
+/// Rows scrolled per wheel notch at the default 3 lines (SmoothWheelScroller).
+constexpr double kGridRowsPerNotch = 0.4;
+constexpr double kStripRowsPerNotch = 0.5;
+constexpr double kListRowsPerNotch = 3.0;
 constexpr int kWheelNotch = 120; ///< QWheelEvent::angleDelta() of one notch
 constexpr int kMaxHistory = 100; ///< bins kept in the Back / Forward history
 constexpr int kZoomSliderWidth = 70;
@@ -249,7 +251,7 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     m_strip->setObjectName(QStringLiteral("MediaPoolStrip"));
     m_strip->setViewMode(QListView::ListMode);
     m_strip->setUniformItemSizes(true);
-    m_strip->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); // scrollByWheel()
+    m_strip->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); // SmoothWheelScroller
     m_strip->setResizeMode(QListView::Adjust);
     m_strip->setItemDelegate(new MediaPoolStripDelegate(
         [this](const QString& id) {
@@ -327,6 +329,17 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     for (QWidget* viewport :
         {m_grid->viewport(), m_list->viewport(), m_strip->viewport(), m_bins->viewport()})
         viewport->installEventFilter(this);
+    // Smooth wheel scrolling, the same in every view (spec 223.1).
+    m_list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_bins->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    new SmoothWheelScroller(
+        m_grid, [this] { return m_grid->gridSize().height(); }, kGridRowsPerNotch);
+    new SmoothWheelScroller(
+        m_strip, [] { return MediaPoolStripDelegate::rowHeight(); }, kStripRowsPerNotch);
+    new SmoothWheelScroller(
+        m_list, [this] { return std::max(1, m_list->sizeHintForRow(0)); }, kListRowsPerNotch);
+    new SmoothWheelScroller(
+        m_bins, [this] { return std::max(1, m_bins->sizeHintForRow(0)); }, kListRowsPerNotch);
     QHeaderView* header = m_list->header();
     header->setStretchLastSection(true);
     header->setSectionsMovable(true);
@@ -1081,31 +1094,6 @@ void MediaPoolPanel::zoomByWheel(const QWheelEvent* event)
     zoomThumbnails(steps);
 }
 
-bool MediaPoolPanel::scrollByWheel(QAbstractItemView* view, const QWheelEvent* event)
-{
-    // Ctrl / Shift (page steps) and Alt (horizontal) keep Qt's handling.
-    if (event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier))
-        return false;
-    const QPoint pixels = event->pixelDelta();
-    const QPoint angle = event->angleDelta();
-    if (pixels.y() == 0 && angle.y() == 0)
-        return false; // horizontal
-    const int row
-        = view == m_grid ? m_grid->gridSize().height() : MediaPoolStripDelegate::rowHeight();
-    // Touchpads report pixels: follow the fingers. Wheels: one row per notch, scaled by the
-    // system's lines-per-notch setting (a third of a row felt far slower than the touchpad).
-    const double lines = std::max(1, QApplication::wheelScrollLines());
-    double delta = pixels.y() != 0
-        ? double(pixels.y())
-        : angle.y() * double(row) * (lines / kWheelDefaultLines) / kWheelNotch;
-    delta += m_wheelRemainder;
-    const int scroll = int(delta);
-    m_wheelRemainder = delta - scroll;
-    QScrollBar* bar = view->verticalScrollBar();
-    bar->setValue(bar->value() - scroll);
-    return true;
-}
-
 void MediaPoolPanel::setSearchText(const QString& text)
 {
     if (!text.isEmpty())
@@ -1440,17 +1428,13 @@ bool MediaPoolPanel::eventFilter(QObject* watched, QEvent* event)
             return true;
         }
     }
-    if (event->type() == QEvent::Wheel
-        && (watched == m_grid->viewport() || watched == m_strip->viewport())) {
+    if (event->type() == QEvent::Wheel && watched == m_grid->viewport()) {
+        // Plain wheel scrolling is SmoothWheelScroller's (it passes Ctrl on).
         const auto* wheel = static_cast<QWheelEvent*>(event);
-        if (watched == m_grid->viewport() && (wheel->modifiers() & Qt::ControlModifier)) {
+        if (wheel->modifiers() & Qt::ControlModifier) {
             zoomByWheel(wheel);
             return true;
         }
-        if (scrollByWheel(
-                watched == m_grid->viewport() ? static_cast<QAbstractItemView*>(m_grid) : m_strip,
-                wheel))
-            return true;
     }
     if (watched == m_grid->viewport() && event->type() == QEvent::MouseButtonDblClick) {
         const auto* mouse = static_cast<QMouseEvent*>(event);

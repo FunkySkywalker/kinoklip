@@ -4,6 +4,7 @@
 
 #include "ui/common/AppContext.h"
 #include "ui/common/FolderImport.h"
+#include "ui/common/SmoothWheelScroller.h"
 #include "ui/common/Icons.h"
 #include "ui/common/MediaImport.h"
 #include "ui/common/PanelInfo.h"
@@ -16,6 +17,7 @@
 #include "core/Project.h"
 #include "ui/dialogs/CloneToolDialog.h"
 
+#include <algorithm>
 #include <QApplication>
 #include <QActionGroup>
 #include <QButtonGroup>
@@ -432,6 +434,11 @@ MediaBrowserPanel::MediaBrowserPanel(AppContext& ctx, QWidget* parent)
     m_thumbs->setContextMenuPolicy(Qt::CustomContextMenu);
     m_thumbs->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_thumbs->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    new SmoothWheelScroller(
+        m_thumbs, [this] { return std::max(1, m_thumbs->gridSize().height()); }, 0.4);
+    m_list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    new SmoothWheelScroller(
+        m_list, [this] { return std::max(1, m_list->sizeHintForRow(0)); }, 3.0);
     auto* tiles = new ClipTileDelegate(
         m_files, m_filesProxy,
         [this](const QString& path) {

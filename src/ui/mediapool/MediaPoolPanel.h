@@ -369,7 +369,6 @@ private:
     void zoomByWheel(const QWheelEvent* event);
     /// Plain wheel over @p view: pixel scrolling, a third of a row per notch (pixelDelta as is
     /// for touchpads). Returns false for wheel events left to Qt.
-    bool scrollByWheel(QAbstractItemView* view, const QWheelEvent* event);
     [[nodiscard]] QVector<SmartBin> shownSmartBins() const;
     [[nodiscard]] MediaPool* poolForKey(const QString& key) const;
     // ---- Context menus (MediaPoolMenus.cpp) ----
@@ -447,7 +446,6 @@ private:
     bool m_recordHistory = true; ///< false while the history itself or a rebuild changes the bin
     int m_thumbnailStep = 1; ///< index into kThumbnailWidths (80 px)
     int m_zoomWheel = 0; ///< Ctrl+wheel angle not yet turned into a size step
-    double m_wheelRemainder = 0; ///< scroll pixels below 1 px left from high-resolution wheels
 };
 
 } // namespace kk
