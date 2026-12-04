@@ -106,6 +106,9 @@ public:
     /// The Media page's look (Resolve 21): bin list 250 px wide, lists drawn on the panel
     /// colour with a darker current row, and the panel title showing the bin shown.
     void setMediaPageLook(bool on);
+    /// The Cut page's look (Resolve 21): the Media page look without the bin list, clips on
+    /// 105 x 59 px posters. The bin list choice is not remembered.
+    void setCutPageLook(bool on);
     /// Shows or hides the bin list (remembered in QSettings). Until the user chooses, the list
     /// is shown only when the panel is wide enough.
     void setBinsVisible(bool visible);
@@ -410,6 +413,8 @@ private:
     QItemSelectionModel* m_selection = nullptr;
     QSplitter* m_splitter = nullptr;
     bool m_pageLook = false; ///< setMediaPageLook()
+    bool m_cutLook = false; ///< setCutPageLook()
+    QToolButton* m_searchButton = nullptr; ///< the collapsed search of the Cut look
     QLabel* m_crumb = nullptr; ///< Media page: bin name above the clips
     QToolButton* m_importButton = nullptr; ///< title bar: import
     QToolButton* m_newBinButton = nullptr; ///< title bar: new bin

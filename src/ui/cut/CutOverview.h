@@ -5,10 +5,13 @@
 
 #include "ui/common/UiAnimation.h"
 
+#include <QList>
 #include <QTimer>
 #include <QWidget>
 
 #include <cstdint>
+
+class QToolButton;
 
 namespace kk {
 
@@ -51,8 +54,12 @@ public:
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
 
+    /// The tool buttons of the left column (tests).
+    [[nodiscard]] const QList<QToolButton*>& toolButtons() const { return m_tools; }
+
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
@@ -66,6 +73,7 @@ private:
     double m_detailLast = 0.0;
     bool m_scrubbing = false;
     bool m_audibleScrub = false; ///< the drag started in the ruler (scrub audio plays)
+    QList<QToolButton*> m_tools; ///< left column: snapping, linked selection, trim mode
     uianim::PlayheadGlide m_glide; ///< the drawn playhead line glides to clicked frames
     QTimer m_glideTimer;
     int64_t m_lastPlayhead = 0;

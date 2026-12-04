@@ -64,6 +64,9 @@ public:
     [[nodiscard]] QHBoxLayout* titleBarToolsLayout() const { return m_toolsLayout; }
     /// Shows or hides the title bar (e.g. for the viewer in full-screen mode).
     void setTitleBarVisible(bool visible);
+    /// Fixes the title bar height to @p height px in every style (0 = the style's own height);
+    /// for page-specific looks such as the Cut page's 30 px headers.
+    void setTitleHeightOverride(int height);
     /// The title bar widget, e.g. to install an event filter for header gestures
     /// (the Keyframes panel floats / docks on a header double-click or drag).
     [[nodiscard]] QWidget* titleBar() const { return m_titleBar; }
@@ -89,6 +92,7 @@ protected:
 private:
     void applyTitleHeight();
     QWidget* m_focusRing = nullptr;
+    int m_titleHeightOverride = 0;
     QWidget* m_titleBar = nullptr;
     QLabel* m_titleLabel = nullptr;
     QHBoxLayout* m_toolsLayout = nullptr;
