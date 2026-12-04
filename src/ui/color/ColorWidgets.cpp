@@ -795,6 +795,8 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     makeField({&gk::Contrast, 0, 4, 0.005, 3, blackWhite}, tr("Contrast"), tr("Contrast"), top);
     makeField({&gk::Pivot, 0, 1, 0.002, 3, dots}, tr("Pivot"), tr("Pivot"), top);
     makeField({&gk::MidtoneDetail, -100, 100, 0.5, 2, dots}, tr("Mid/Detail"), tr("MD"), top);
+    if (!log)
+        makeField({&gk::Mix, 0, 1, 0.005, 2, dots}, tr("Mix"), tr("Mix"), top);
     topRow->addLayout(top, 1);
     topBar->setFixedHeight(36);
     layout->addWidget(topBar);
@@ -929,8 +931,6 @@ PrimariesPanel::PrimariesPanel(ColorSession* session, QWidget* parent, Kind kind
     if (log) {
         makeField({&gk::LogLowRange, 0, 1, 0.005, 2, dots}, tr("Low Range"), tr("Low Range"), bottom);
         makeField({&gk::LogHighRange, 0, 1, 0.005, 2, dots}, tr("High Range"), tr("High Range"), bottom);
-    } else {
-        makeField({&gk::Mix, 0, 1, 0.005, 2, dots}, tr("Mix"), tr("Mix"), bottom);
     }
     bottomBar->setFixedHeight(36);
     layout->addWidget(bottomBar);
@@ -1677,7 +1677,7 @@ ColorCurvesPanel::ColorCurvesPanel(ColorSession* session, QWidget* parent)
         m_softFields.append({key, f});
     }
     side->addWidget(m_softRow);
-    side->addSpacing(14);
+    side->addSpacing(30);
     layout->addWidget(m_side);
 
     connect(m_modes, &QButtonGroup::idClicked, this, [this](int id) {

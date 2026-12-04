@@ -132,6 +132,17 @@ void ValueField::paintEvent(QPaintEvent*)
         background
             = background.lightness() < 128 ? background.lighter(125) : background.darker(104);
     QColor border = hasFocus() ? pal.color(QPalette::Highlight) : pal.color(QPalette::Mid);
+    if (m_compact) {
+        // Resolve's value wells: darker than the panel with a near-black edge.
+        const QColor window = pal.color(QPalette::Window);
+        background = window.lightness() < 128 ? QColor::fromRgbF(window.redF() * 0.78, window.greenF() * 0.78, window.blueF() * 0.78)
+                                              : window.darker(110);
+        if (underMouse() || m_scrubbing)
+            background = background.lighter(125);
+        if (!hasFocus())
+            border = window.lightness() < 128 ? QColor::fromRgbF(window.redF() * 0.2, window.greenF() * 0.2, window.blueF() * 0.2)
+                                              : window.darker(150);
+    }
     if (!isEnabled())
         background = pal.color(QPalette::Window);
     p.setPen(border);
