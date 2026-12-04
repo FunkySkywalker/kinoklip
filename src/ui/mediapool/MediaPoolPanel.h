@@ -17,6 +17,7 @@
 class QAbstractItemView;
 class QAction;
 class QItemSelectionModel;
+class QLabel;
 class QLineEdit;
 class QListView;
 class QMenu;
@@ -102,6 +103,9 @@ public:
     /// Selects (and scrolls to) media item @p id, switching to its bin and clearing the search
     /// and the colour filter. Returns false if the item does not exist.
     bool selectMedia(const QString& id);
+    /// The Media page's look (Resolve 21): bin list 250 px wide, lists drawn on the panel
+    /// colour with a darker current row, and the panel title showing the bin shown.
+    void setMediaPageLook(bool on);
     /// Shows or hides the bin list (remembered in QSettings). Until the user chooses, the list
     /// is shown only when the panel is wide enough.
     void setBinsVisible(bool visible);
@@ -327,6 +331,9 @@ public:
     /// timeline from its playhead (one undo step). Returns the number of clips placed.
     int syncAndPlaceOnTimeline(const QStringList& ids, multicam::SyncMethod sync);
 
+protected:
+    void changeEvent(QEvent* event) override;
+
 private:
     void buildToolbar(QWidget* host);
     void connectActions();
@@ -339,6 +346,7 @@ private:
     /// the search box readable.
     void fitZoomSlider();
     void rebuildBins();
+    void applyPageLook();
     void showBinKey(const QString& key);
     void applyBinView();
     void storeBinView();
@@ -401,6 +409,10 @@ private:
     MediaPoolFilterModel* m_proxy = nullptr;
     QItemSelectionModel* m_selection = nullptr;
     QSplitter* m_splitter = nullptr;
+    bool m_pageLook = false; ///< setMediaPageLook()
+    QLabel* m_crumb = nullptr; ///< Media page: bin name above the clips
+    QToolButton* m_importButton = nullptr; ///< title bar: import
+    QToolButton* m_newBinButton = nullptr; ///< title bar: new bin
     BinList* m_bins = nullptr;
     QStackedWidget* m_stack = nullptr;
     QListView* m_grid = nullptr;
