@@ -247,7 +247,8 @@ QRectF NodeEditor::groupFrame(const CompNode& group) const
         bounds |= tileRect(n);
     }
     if (bounds.isNull())
-        return QRectF(fromGrid(livePosition(group)), QSizeF(kTileWidth, 1.0) * (kUnitPx * m_zoom));
+        return QRectF(fromGrid(livePosition(group)),
+            QSizeF(kTileWidth * kUnitPx, kTileHeightPx) * m_zoom);
     const double s = kUnitPx * m_zoom;
     return bounds.adjusted(-0.5 * s, -1.4 * s, 0.5 * s, 0.5 * s);
 }
@@ -268,7 +269,7 @@ QRectF NodeEditor::tileRect(const CompNode& node) const
             return QRectF(frame.topLeft(), QSizeF(frame.width(), 0.9 * s));
         }
     }
-    return QRectF(fromGrid(livePosition(node)), QSizeF(kTileWidth * s, s));
+    return QRectF(fromGrid(livePosition(node)), QSizeF(kTileWidth * s, kTileHeightPx * m_zoom));
 }
 
 bool NodeEditor::isTopPort(const compadapter::NodeTypeInfo& info, const QString& port)

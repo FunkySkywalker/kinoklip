@@ -20,24 +20,30 @@ namespace kk {
 
 /// Fixed metrics of the timeline view (logical pixels).
 namespace timelinemetrics {
-inline constexpr int kRulerHeight = 26; ///< time ruler at the top of the view
-inline constexpr int kHeaderWidth = 196; ///< track header column on the left
-inline constexpr int kDefaultVideoHeight = 84; ///< TrackData::height == 0 for video
-inline constexpr int kDefaultAudioHeight = 58; ///< TrackData::height == 0 for audio
+inline constexpr int kRulerHeight = 40; ///< time ruler at the top of the view, its bottom line included (R21: 39 + 1)
+inline constexpr int kTrackTopPad = 10; ///< empty strip between the ruler and the first track (R21)
+inline constexpr int kHeaderWidth = 260; ///< track header column on the left
+inline constexpr int kDefaultVideoHeight = 85; ///< TrackData::height == 0 for video
+inline constexpr int kDefaultAudioHeight = 60; ///< TrackData::height == 0 for audio
 inline constexpr int kDefaultSubtitleHeight = 40; ///< TrackData::height == 0 for subtitles
 inline constexpr int kMinTrackHeight = 26;
 inline constexpr int kMaxTrackHeight = 240;
-inline constexpr int kSectionGap = 6; ///< divider between the video and the audio tracks
+inline constexpr int kSectionGap = 4; ///< divider between the video and the audio tracks
 inline constexpr int kEdgeGrabPx = 7; ///< width of the trim zones at clip edges
 /// Half-width of the roll zone centred on a cut between two touching clips (spec 8.2/8.5).
 inline constexpr int kRollZonePx = 2;
 /// Height of the clip name band at the bottom of a clip (trim tool: slide zone, spec 8.6).
-inline constexpr int kClipNameBandPx = 15;
+inline constexpr int kClipNameBandPx = 24;
 inline constexpr int kResizeGrabPx = 3; ///< header bottom edge that resizes a track
 /// Half-width of the playhead's head in the ruler (drawn and grabbed, spec 48.1).
 inline constexpr int kPlayheadHeadHalfWidthPx = 6;
-inline constexpr int kHeaderButton = 18; ///< square header buttons (lock, mute, ...)
+inline constexpr int kHeaderButton = 24; ///< square header buttons (lock, mute, ...); pitch 27 like R21
 inline constexpr int kHeaderButtonGap = 3;
+/// Destination patch ("V1"): R21 puts it at x 54 of the header, 32 x 20, and the name at x 17.
+inline constexpr int kHeaderPatchX = 54;
+inline constexpr int kHeaderPatchW = 32;
+inline constexpr int kHeaderPatchH = 20;
+inline constexpr int kHeaderNameX = 17;
 /// Audio page headers: width of the level meter at the right edge of audio track headers.
 inline constexpr int kHeaderMeterWidth = 12;
 /// Audio page headers at least this tall put their buttons on a second line (spec 37.3).

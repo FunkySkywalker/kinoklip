@@ -100,7 +100,7 @@ private slots:
         QVERIFY(v.keys() && v.keys()->isVisible());
         QCOMPARE(L.rowRect(row).height(), heightBefore + KeyframeTrackWidget::heightFor(v.clip()));
         // The clip keeps its own height above the lane.
-        QCOMPARE(int(L.clipRect(row, v.clip()).height()), heightBefore - 2);
+        QCOMPARE(int(L.clipRect(row, v.clip()).height()), heightBefore - 3);
         const auto rects = v.lanes()->clipButtonRects(row, v.clip());
         QTest::mouseClick(v.w.viewport(), Qt::LeftButton, {}, rects.second.center());
         QVERIFY(v.lanes()->isCurveEditorOpen(v.clipId));

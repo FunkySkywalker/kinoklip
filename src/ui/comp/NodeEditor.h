@@ -65,10 +65,13 @@ class NodeEditor : public QWidget
 {
     Q_OBJECT
 public:
-    /// Pixels per grid unit at zoom 1 (= tile height).
-    static constexpr double kUnitPx = 30.0;
+    /// Pixels per grid unit at zoom 1 (the tile width is kTileWidth units; Resolve 21's tile is
+    /// 129 px wide and 27 px tall at 1920x1080).
+    static constexpr double kUnitPx = 38.0;
     /// Tile width in grid units.
     static constexpr double kTileWidth = 3.4;
+    /// Tile height in pixels at zoom 1.
+    static constexpr double kTileHeightPx = 27.0;
     /// Zoom limits.
     static constexpr double kMinZoom = 0.1;
     static constexpr double kMaxZoom = 4.0;
@@ -246,6 +249,8 @@ private:
     void paintGrid(QPainter& p, const QRectF& gridRect) const;
     void paintLinks(QPainter& p, const QRectF& visible) const;
     void paintTile(QPainter& p, const CompNode& node, const compadapter::NodeTypeInfo* info) const;
+    void paintPortsKinoklip(QPainter& p, const CompNode& node,
+        const compadapter::NodeTypeInfo* info, const QRectF& r) const;
     void paintNote(QPainter& p, const CompNote& note) const;
     void paintGroupFrame(QPainter& p, const CompNode& group) const;
     void paintDragOverlay(QPainter& p) const;

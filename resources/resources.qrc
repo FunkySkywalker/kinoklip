@@ -71,6 +71,7 @@
         <file>icons/kinoklip/panel_metadata.svg</file>
         <file>icons/kinoklip/panel_mixer.svg</file>
         <file>icons/kinoklip/pause.svg</file>
+        <file>icons/kinoklip/play_reverse.svg</file>
         <file>icons/kinoklip/place_on_top.svg</file>
         <file>icons/kinoklip/play.svg</file>
         <file>icons/kinoklip/power_bin.svg</file>
@@ -100,6 +101,40 @@
         <file>icons/kinoklip/zoom_fit.svg</file>
         <file>icons/kinoklip/zoom_in.svg</file>
         <file>icons/kinoklip/zoom_out.svg</file>
+        <file>icons/kinoklip/node_background.svg</file>
+        <file>icons/kinoklip/node_blur.svg</file>
+        <file>icons/kinoklip/node_brightness_contrast.svg</file>
+        <file>icons/kinoklip/node_bspline_mask.svg</file>
+        <file>icons/kinoklip/node_camera_3d.svg</file>
+        <file>icons/kinoklip/node_chroma_keyer.svg</file>
+        <file>icons/kinoklip/node_color_corrector.svg</file>
+        <file>icons/kinoklip/node_color_curves.svg</file>
+        <file>icons/kinoklip/node_corner_positioner.svg</file>
+        <file>icons/kinoklip/node_crop.svg</file>
+        <file>icons/kinoklip/node_delta_keyer.svg</file>
+        <file>icons/kinoklip/node_dissolve.svg</file>
+        <file>icons/kinoklip/node_ellipse_mask.svg</file>
+        <file>icons/kinoklip/node_fast_noise.svg</file>
+        <file>icons/kinoklip/node_generic.svg</file>
+        <file>icons/kinoklip/node_image_plane_3d.svg</file>
+        <file>icons/kinoklip/node_luma_keyer.svg</file>
+        <file>icons/kinoklip/node_merge.svg</file>
+        <file>icons/kinoklip/node_merge_3d.svg</file>
+        <file>icons/kinoklip/node_p_emitter.svg</file>
+        <file>icons/kinoklip/node_p_merge.svg</file>
+        <file>icons/kinoklip/node_p_render.svg</file>
+        <file>icons/kinoklip/node_paint.svg</file>
+        <file>icons/kinoklip/node_polygon_mask.svg</file>
+        <file>icons/kinoklip/node_rectangle_mask.svg</file>
+        <file>icons/kinoklip/node_renderer_3d.svg</file>
+        <file>icons/kinoklip/node_shape_3d.svg</file>
+        <file>icons/kinoklip/node_spot_light.svg</file>
+        <file>icons/kinoklip/node_text.svg</file>
+        <file>icons/kinoklip/node_text_3d.svg</file>
+        <file>icons/kinoklip/node_transform.svg</file>
+        <file>icons/kinoklip/viewer_buffer_a.svg</file>
+        <file>icons/kinoklip/viewer_layout.svg</file>
+        <file>icons/kinoklip/viewer_more.svg</file>
         <file>icons/add.svg</file>
         <file>icons/dissolve.svg</file>
         <file>icons/source_clip.svg</file>
@@ -193,6 +228,7 @@
         <file>icons/window_float.svg</file>
         <file>icons/window_dock.svg</file>
         <file>icons/pause.svg</file>
+        <file>icons/play_reverse.svg</file>
         <file>icons/place_on_top.svg</file>
         <file>icons/play.svg</file>
         <file>icons/prev_edit.svg</file>
@@ -217,6 +253,40 @@
         <file>icons/zoom_fit.svg</file>
         <file>icons/zoom_in.svg</file>
         <file>icons/zoom_out.svg</file>
+        <file>icons/node_background.svg</file>
+        <file>icons/node_blur.svg</file>
+        <file>icons/node_brightness_contrast.svg</file>
+        <file>icons/node_bspline_mask.svg</file>
+        <file>icons/node_camera_3d.svg</file>
+        <file>icons/node_chroma_keyer.svg</file>
+        <file>icons/node_color_corrector.svg</file>
+        <file>icons/node_color_curves.svg</file>
+        <file>icons/node_corner_positioner.svg</file>
+        <file>icons/node_crop.svg</file>
+        <file>icons/node_delta_keyer.svg</file>
+        <file>icons/node_dissolve.svg</file>
+        <file>icons/node_ellipse_mask.svg</file>
+        <file>icons/node_fast_noise.svg</file>
+        <file>icons/node_generic.svg</file>
+        <file>icons/node_image_plane_3d.svg</file>
+        <file>icons/node_luma_keyer.svg</file>
+        <file>icons/node_merge.svg</file>
+        <file>icons/node_merge_3d.svg</file>
+        <file>icons/node_p_emitter.svg</file>
+        <file>icons/node_p_merge.svg</file>
+        <file>icons/node_p_render.svg</file>
+        <file>icons/node_paint.svg</file>
+        <file>icons/node_polygon_mask.svg</file>
+        <file>icons/node_rectangle_mask.svg</file>
+        <file>icons/node_renderer_3d.svg</file>
+        <file>icons/node_shape_3d.svg</file>
+        <file>icons/node_spot_light.svg</file>
+        <file>icons/node_text.svg</file>
+        <file>icons/node_text_3d.svg</file>
+        <file>icons/node_transform.svg</file>
+        <file>icons/viewer_buffer_a.svg</file>
+        <file>icons/viewer_layout.svg</file>
+        <file>icons/viewer_more.svg</file>
     </qresource>
     <!-- The Python module plugin scripts import (src/plugins/ScriptRunner.cpp writes it next to the
          script run). -->

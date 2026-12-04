@@ -2661,8 +2661,9 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(f.window.get()));
         f.action("view.page_compositing")->trigger();
         QCoreApplication::processEvents();
+        // The tool row moved into the viewer header (Buffer and Channels menus, the "..." menu).
         for (int i = 0; i < 2; ++i) {
-            QToolBar* bar = f.page()->viewer(i)->toolBar();
+            QWidget* bar = f.page()->viewer(i)->titleBar();
             QVERIFY(bar->isVisible());
             const QRect barRect(bar->mapTo(f.window.get(), QPoint(0, 0)), bar->size());
             QVERIFY(f.window->rect().contains(barRect));
@@ -2671,10 +2672,11 @@ private slots:
                 if (!b->isVisible())
                     continue;
                 const QRect r(b->mapTo(f.window.get(), QPoint(0, 0)), b->size());
-                QVERIFY2(barRect.contains(r), qPrintable(b->text())); // nothing cut off
+                QVERIFY2(barRect.contains(r), qPrintable(b->objectName())); // nothing cut off
                 rects << r;
             }
             QVERIFY(rects.size() >= 2);
+            QVERIFY(bar->findChild<QToolButton*>(QStringLiteral("CompViewerMore")));
             for (int a = 0; a < rects.size(); ++a)
                 for (int b = a + 1; b < rects.size(); ++b)
                     QVERIFY2(!rects[a].intersects(rects[b]), "viewer tool buttons overlap");

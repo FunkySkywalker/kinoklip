@@ -12,6 +12,7 @@
 #include "core/Timeline.h"
 #include "platform/FileDialogs.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/VimRowOps.h"
@@ -31,6 +32,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -71,9 +74,35 @@ CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* par
     m_reset->setIcon(inspectorGlyph(InspectorGlyph::Reset));
     m_reset->setToolTip(tr("Reset all parameters of the node"));
     m_reset->setAutoRaise(true);
+    m_lock = new QToolButton;
+    m_lock->setObjectName(QStringLiteral("CompNodeLock"));
+    m_lock->setIcon(icon(QStringLiteral("unlock")));
+    m_lock->setToolTip(tr("Lock the node: a locked node cannot be changed"));
+    m_lock->setAutoRaise(true);
+    m_lock->setFocusPolicy(Qt::NoFocus);
     header->addWidget(m_enable);
     header->addWidget(m_name, 1);
+    header->addWidget(m_lock);
     header->addWidget(m_reset);
+    // Resolve's two tabs over the node row: Tools (the node's own controls) and Modifiers (what
+    // animates them). A click on Modifiers shows the first modifier section.
+    m_tabs = new QTabBar;
+    m_tabs->setObjectName(QStringLiteral("CompInspectorTabs"));
+    m_tabs->setExpanding(true);
+    m_tabs->setDrawBase(false);
+    m_tabs->setFocusPolicy(Qt::NoFocus);
+    m_tabs->addTab(tr("Tools"));
+    m_tabs->addTab(tr("Modifiers"));
+    m_tabs->setTabEnabled(1, false);
+    connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
+        if (!m_scroll)
+            return;
+        if (index == 1 && !m_modifierBoxes.isEmpty())
+            m_scroll->ensureWidgetVisible(m_modifierBoxes.first());
+        else
+            m_scroll->verticalScrollBar()->setValue(0);
+    });
+    layout->addWidget(m_tabs);
     layout->addWidget(m_header);
 
     m_scroll = new QScrollArea;
@@ -90,6 +119,10 @@ CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* par
     connect(m_enable, &QCheckBox::clicked, this, [this](bool on) {
         if (m_session && m_node)
             m_session->setNodeEnabled(m_node, on);
+    });
+    connect(m_lock, &QToolButton::clicked, this, [this] {
+        if (m_session && m_node)
+            m_session->toggleLock();
     });
     connect(m_reset, &QToolButton::clicked, this, [this] {
         if (!m_session || !m_node)
@@ -377,6 +410,9 @@ void CompInspector::rebuild()
         }
     }
     m_header->setVisible(n != nullptr);
+    m_tabs->setTabEnabled(1, !m_modifierBoxes.isEmpty());
+    if (m_modifierBoxes.isEmpty() && m_tabs->currentIndex() == 1)
+        m_tabs->setCurrentIndex(0);
     m_scroll->setVisible(n != nullptr);
     m_empty->setVisible(n == nullptr);
     if (n) {
@@ -385,6 +421,7 @@ void CompInspector::rebuild()
         m_enable->setChecked(n->enabled);
         m_enable->setEnabled(n->id != m_session->composition().mediaOutId);
         m_reset->setEnabled(!n->locked);
+        m_lock->setIcon(icon(n->locked ? QStringLiteral("lock") : QStringLiteral("unlock")));
         if (m_group)
             m_group->setEnabled(!n->locked && n->instanceOf == 0); // an instance's settings are the original's
         if (m_settings)

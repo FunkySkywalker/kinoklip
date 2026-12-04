@@ -89,6 +89,10 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
 
     c.chromeSeparator = mixColors(c.window, c.text, 0.2);
     c.chromeSeparator.setAlpha(255);
+    // Near-black header below the window (the Kinoklip scheme): lines between bars are near
+    // black too (R21: #090909).
+    if (c.dark && c.header.lightness() < c.window.lightness())
+        c.chromeSeparator = mixColors(c.header, Qt::black, 0.6);
     // Near-black top and page bars (the Kinoklip scheme): panel title bars and toolbars sit a
     // little below the window, not on it (Resolve: #222127 under a #282830 panel).
     c.chromePanelTitle = c.dark && c.header.lightness() < c.window.lightness()
@@ -123,22 +127,24 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     if (kinoklipLook) {
         // Resolve-like clip palette (values sampled from public screenshots): the role colours
         // stay as they are for text, meters and links.
-        c.videoClip = QColor(0x30, 0x78, 0xa6);
-        c.audioClip = QColor(0x18, 0x91, 0x5f);
+        c.videoClip = QColor(0x43, 0x76, 0xa1);
+        c.audioClip = QColor(0x44, 0x8f, 0x64);
         c.nestedClip = QColor(0x2a, 0x8a, 0x8a);
         c.nestedAudioClip = QColor(0x1b, 0x7f, 0x78);
-        c.titleClip = QColor(0x7a, 0x5a, 0xa8);
+        c.titleClip = QColor(0xb9, 0xb0, 0x97);
         c.generatorClip = QColor(0xa1, 0x71, 0xa1);
         c.adjustmentClip = QColor(0x5a, 0x7a, 0x92);
         c.solidClip = QColor(0x6b, 0x6e, 0x75);
-        c.subtitleClip = QColor(0xbd, 0xaf, 0x94);
+        c.subtitleClip = QColor(0xb9, 0xb0, 0x97);
     }
 
     c.videoTrack = mixColors(kinoklipLook ? c.videoClip : c.link, c.view, kBadgeMix);
     c.audioTrack = mixColors(kinoklipLook ? c.audioClip : c.positive, c.view, kBadgeMix);
     c.subtitleTrack = mixColors(mixColors(c.neutral, c.textDim, 0.35), c.view, kBadgeMix);
 
-    c.selection = c.neutral;
+    if (kinoklipLook)
+        c.clipText = QColor(0xf3, 0xf6, 0xf9);
+    c.selection = kinoklipLook ? c.focus : c.neutral; // R21: a red outline
     c.transition = c.focus;
     c.playhead = c.negative;
     // Resolve shows the big timeline timecode in light grey; the Kinoklip scheme (near-black

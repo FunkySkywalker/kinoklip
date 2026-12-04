@@ -62,7 +62,7 @@ private slots:
         panel.resize(1200, 400);
         panel.show();
         QTabBar* bar = panel.tabs()->tabBar();
-        QVERIFY(bar->isVisible());
+        QVERIFY(!bar->isHidden()); // the strip itself hides while one timeline is open (R21)
         QCOMPARE(bar->count(), 1);
         QCOMPARE(bar->tabText(0), QStringLiteral("Timeline 1"));
 
@@ -110,7 +110,7 @@ private slots:
         QVERIFY(!panel.tabs()->tabsMode());
         QVERIFY(!panel.tabs()->tabBar()->isVisible());
         QComboBox* combo = panel.tabs()->comboBox();
-        QVERIFY(combo->isVisible());
+        QVERIFY(!combo->isHidden());
         const quint64 b = f.project.createTimeline(QStringLiteral("B"));
         QCOMPARE(combo->count(), 2);
         emit combo->activated(1);

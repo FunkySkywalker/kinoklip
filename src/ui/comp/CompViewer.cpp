@@ -12,6 +12,8 @@
 #include "core/NodeRegistry.h"
 #include "ui/common/AppContext.h"
 #include "ui/common/DragMime.h"
+#include "ui/common/Icons.h"
+#include "ui/common/UiFonts.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/comp/CompSession.h"
@@ -35,6 +37,8 @@
 #include <QJsonDocument>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMenu>
+#include <QToolButton>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QWheelEvent>
@@ -158,6 +162,7 @@ private:
 };
 
 namespace {
+constexpr int kHeaderHeight = 24; ///< the viewer header row (Resolve 21 at 1920x1080)
 /// Zoom choices of the header: label, surface zoom (0 = fit).
 const std::pair<const char*, double> kZooms[] = {
     {QT_TRANSLATE_NOOP("kk::CompViewer", "Fit"), 0.0},
@@ -179,25 +184,33 @@ CompViewer::CompViewer(int index, AppContext& ctx, CompSession* session, QWidget
         index == 0 ? QStringLiteral("CompViewerLeft") : QStringLiteral("CompViewerRight"));
     setTitleCentered(true);
     setAcceptDrops(true);
+    // Resolve's viewer header: one slim row, zoom and the buffer / channel menus on the left,
+    // the node's name in the middle, the "..." menu on the right (every other switch).
+    setTitleHeightOverride(kHeaderHeight);
+    if (auto* name = titleBar()->findChild<QLabel*>(QStringLiteral("PanelTitle"))) // the node's name in bold
+        name->setFont(uifonts::font(uifonts::Role::Emphasis, name->font()));
 
     m_zoom = new QComboBox;
     m_zoom->setObjectName(QStringLiteral("CompViewerZoom"));
-    m_zoom->setMinimumWidth(metrics::kTitleComboMinWidth);
+    m_zoom->setMinimumWidth(52);
+    m_zoom->setFrame(false); // plain text with a chevron, like Resolve's header
     for (const auto& [label, zoom] : kZooms)
         m_zoom->addItem(tr(label), zoom);
     m_zoom->setFocusPolicy(Qt::NoFocus);
     addTitleBarLeadingWidget(m_zoom);
+    addTitleBarLeadingWidget(headerSeparator());
     connect(m_zoom, &QComboBox::currentIndexChanged, this,
         [this] { setZoom(m_zoom->currentData().toDouble()); });
     m_frameLabel = new QLabel;
     m_frameLabel->setObjectName(QStringLiteral("CompViewerFrame"));
-    addTitleBarWidget(m_frameLabel);
+    m_frameLabel->hide();
 
     auto* body = new QWidget;
     auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     buildToolBar();
+    m_bar->hide(); // its actions live in the header menus (buildHeaderMenus)
     layout->addWidget(m_bar);
     m_surface = ViewerSurface::create(body);
     // The picture with the optional rulers along its top and left edges (outside the picture).
@@ -210,6 +223,10 @@ CompViewer::CompViewer(int index, AppContext& ctx, CompSession* session, QWidget
     grid->setColumnStretch(1, 1);
     layout->addWidget(area, 1);
     setContentWidget(body);
+    buildHeaderMenus();
+    m_info->setParent(area);
+    area->installEventFilter(this);
+    m_info->show();
     const TimelineData& data = ctx.project->timeline()->data();
     m_surface->setAspect(QSize(data.width, data.height));
     m_guides = new GuideOverlay(ctx, m_surface, true);
@@ -349,7 +366,7 @@ quint64 CompViewer::bufferNode(int buffer) const
 
 QString CompViewer::headerText() const
 {
-    return title();
+    return m_headerText;
 }
 
 void CompViewer::setZoom(double zoom)
@@ -369,11 +386,18 @@ void CompViewer::updateHeader()
 {
     const QString side = m_index == 0 ? tr("Left") : tr("Right");
     const CompNode* n = m_session ? m_session->composition().node(node()) : nullptr;
-    setTitle(n ? tr("%1 — %2").arg(side, n->name) : tr("%1 — No Node").arg(side));
+    m_headerText = n ? tr("%1 — %2").arg(side, n->name) : tr("%1 — No Node").arg(side);
+    setTitle(n ? n->name : QString()); // the header shows the node's name alone, like Resolve
     if (m_session && m_session->clipId()) {
         m_frameLabel->setText(tr("Frame %1").arg(m_session->compFrame()));
     } else {
         m_frameLabel->clear();
+    }
+    if (m_info) {
+        const TimelineData& d = m_ctx.project->timeline()->data();
+        m_info->setText(n ? tr("[Main]: %1x%2").arg(d.width).arg(d.height) : QString());
+        m_info->adjustSize();
+        placeInfoLabel();
     }
     m_controls->refresh();
 }
@@ -420,6 +444,8 @@ bool CompViewer::shows3D() const
 bool CompViewer::eventFilter(QObject* watched, QEvent* event)
 {
     namespace s3 = render::scene3d;
+    if (event->type() == QEvent::Resize && m_info && watched == m_info->parentWidget())
+        placeInfoLabel();
     switch (event->type()) {
     case QEvent::MouseButtonPress: {
         auto* me = static_cast<QMouseEvent*>(event);
@@ -924,6 +950,85 @@ void CompViewer::buildToolBar()
     add("zoom100", tr("100%"), tr("Zoom to 100% (Ctrl+1)"), false);
 }
 
+void CompViewer::placeInfoLabel()
+{
+    if (!m_info || !m_info->parentWidget())
+        return;
+    const QWidget* area = m_info->parentWidget();
+    m_info->move(area->width() - m_info->width() - 2, 2);
+    m_info->raise();
+}
+
+QWidget* CompViewer::headerSeparator()
+{
+    // A 1 px dark line between the groups of the header, as full height as the bar.
+    auto* line = new QWidget;
+    line->setObjectName(QStringLiteral("CompViewerSeparator"));
+    line->setFixedWidth(1);
+    line->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+    line->setAutoFillBackground(true);
+    QPalette pal = line->palette();
+    pal.setColor(QPalette::Window, schemeColors().line);
+    line->setPalette(pal);
+    return line;
+}
+
+void CompViewer::buildHeaderMenus()
+{
+    // Leading menus: which buffer the viewer shows, and which channel.
+    auto menuButton = [this](const char* iconName, const QString& tip, const QStringList& ids,
+                          const QString& objectName) {
+        auto* b = new QToolButton;
+        b->setObjectName(objectName);
+        b->setIcon(icon(QLatin1String(iconName)));
+        b->setToolTip(tip);
+        b->setPopupMode(QToolButton::InstantPopup);
+        b->setAutoRaise(true);
+        b->setFocusPolicy(Qt::NoFocus);
+        auto* menu = new QMenu(b);
+        for (const QString& id : ids) {
+            if (QAction* a = toolAction(id))
+                menu->addAction(a);
+        }
+        b->setMenu(menu);
+        addTitleBarLeadingWidget(b);
+        return b;
+    };
+    menuButton("viewer_buffer_a", tr("Buffer"), {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("split")},
+        QStringLiteral("CompViewerBufferMenu"));
+    menuButton("viewer_layout", tr("Channels"),
+        {QStringLiteral("color"), QStringLiteral("red"), QStringLiteral("green"),
+            QStringLiteral("blue"), QStringLiteral("alpha")},
+        QStringLiteral("CompViewerChannelMenu"));
+    addTitleBarLeadingWidget(headerSeparator());
+    // The "..." menu: every other switch of the old tool row.
+    auto* more = new QToolButton;
+    more->setObjectName(QStringLiteral("CompViewerMore"));
+    more->setIcon(icon(QStringLiteral("viewer_more")));
+    more->setToolTip(tr("More viewer options"));
+    more->setPopupMode(QToolButton::InstantPopup);
+    more->setAutoRaise(true);
+    more->setFocusPolicy(Qt::NoFocus);
+    auto* menu = new QMenu(more);
+    for (const QString& id : {QStringLiteral("checker"), QStringLiteral("onion"),
+             QStringLiteral("onionframes"), QStringLiteral("roi"), QStringLiteral("rulers"),
+             QStringLiteral("safe"), QStringLiteral("controls"), QStringLiteral("lock"),
+             QStringLiteral("clear"), QStringLiteral("zoom100")}) {
+        if (id == QLatin1String("checker") || id == QLatin1String("roi")
+            || id == QLatin1String("controls"))
+            menu->addSeparator();
+        if (QAction* a = toolAction(id))
+            menu->addAction(a);
+    }
+    more->setMenu(menu);
+    addTitleBarWidget(headerSeparator());
+    addTitleBarWidget(more);
+    m_info = new QLabel;
+    m_info->setObjectName(QStringLiteral("CompViewerInfo"));
+    m_info->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_info->setForegroundRole(QPalette::PlaceholderText);
+}
+
 void CompViewer::syncToolBar()
 {
     auto mark = [this](const char* id, bool on) {
@@ -1100,6 +1205,7 @@ void CompViewer::hideEvent(QHideEvent* event)
 void CompViewer::resizeEvent(QResizeEvent* event)
 {
     PanelFrame::resizeEvent(event);
+    placeInfoLabel();
     updateOutputClient();
     requestRender();
 }
