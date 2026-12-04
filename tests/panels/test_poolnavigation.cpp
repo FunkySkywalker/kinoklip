@@ -22,6 +22,7 @@
 #include <QTreeView>
 #include <QUndoStack>
 #include <QWheelEvent>
+#include "ui/common/SmoothWheelScroller.h"
 
 using namespace kk;
 using namespace kk::test;
@@ -287,10 +288,11 @@ private slots:
         QVERIFY(!slider->isVisible());
     }
 
-    // One wheel notch scrolls the grid by one row at the default 3 wheel lines (spec 33.49); a
-    // touchpad's pixel delta scrolls by exactly those pixels.
-    void wheelScrollsOneRowPerNotch()
+    // A wheel notch scrolls the grid by 0.4 row at the default 3 wheel lines (spec 223.1);
+    // notches add up; a touchpad's pixel delta scrolls by exactly those pixels; the ends clamp.
+    void wheelNotchesAreFractionsOfARow()
     {
+        SmoothWheelScroller::setAnimationDuration(0);
         PanelFixture f;
         for (int i = 0; i < 200; ++i)
             addItem(f.project, QStringLiteral("clip %1.mov").arg(i));
@@ -302,29 +304,63 @@ private slots:
         QListView* g = grid(panel);
         QScrollBar* bar = g->verticalScrollBar();
         QTRY_VERIFY(bar->maximum() > 2 * g->gridSize().height());
-        const int row = g->gridSize().height();
+        const int step = qRound(0.4 * g->gridSize().height());
 
         QApplication::setWheelScrollLines(3);
         wheel(g->viewport(), -120);
-        QCOMPARE(bar->value(), row);
+        QCOMPARE(bar->value(), step);
+        wheel(g->viewport(), -120);
+        wheel(g->viewport(), -120);
+        QCOMPARE(bar->value(), qRound(3 * 0.4 * g->gridSize().height()));
         wheel(g->viewport(), 120);
+        wheel(g->viewport(), 120);
+        wheel(g->viewport(), 120);
+        QCOMPARE(bar->value(), 0);
+        wheel(g->viewport(), 120); // clamped at the top
         QCOMPARE(bar->value(), 0);
 
         wheel(g->viewport(), -120, Qt::NoModifier, -10); // touchpad: pixels win
         QCOMPARE(bar->value(), 10);
+        wheel(g->viewport(), -120, Qt::NoModifier, 4);
+        QCOMPARE(bar->value(), 6);
 
-        // Smaller thumbnails scroll by a smaller step.
-        panel.setThumbnailWidth(64);
-        bar->setValue(0);
-        wheel(g->viewport(), -120);
-        QCOMPARE(bar->value(), g->gridSize().height());
-
-        // The system's lines per notch scale the step (6 lines: two rows).
+        // The system's lines per notch scale the step.
         QApplication::setWheelScrollLines(6);
         bar->setValue(0);
         wheel(g->viewport(), -120);
-        QCOMPARE(bar->value(), 2 * g->gridSize().height());
+        QCOMPARE(bar->value(), qRound(0.8 * g->gridSize().height()));
         QApplication::setWheelScrollLines(3);
+
+        bar->setValue(bar->maximum() - 2);
+        wheel(g->viewport(), -120); // clamped at the bottom
+        QCOMPARE(bar->value(), bar->maximum());
+    }
+
+    // With animation, notches during the glide extend the target from the target.
+    void fastNotchesExtendTheTarget()
+    {
+        SmoothWheelScroller::setAnimationDuration(400);
+        PanelFixture f;
+        for (int i = 0; i < 200; ++i)
+            addItem(f.project, QStringLiteral("clip %1.mov").arg(i));
+        MediaPoolPanel panel(f.ctx);
+        panel.setThumbnailProvider({});
+        panel.resize(700, 400);
+        panel.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&panel));
+        QListView* g = grid(panel);
+        QScrollBar* bar = g->verticalScrollBar();
+        QTRY_VERIFY(bar->maximum() > 2 * g->gridSize().height());
+        QApplication::setWheelScrollLines(3);
+        for (int i = 0; i < 5; ++i)
+            wheel(g->viewport(), -120);
+        QTRY_COMPARE_WITH_TIMEOUT(bar->value(), qRound(5 * 0.4 * g->gridSize().height()), 3000);
+        // Dragging the bar takes over from the animation.
+        wheel(g->viewport(), -120);
+        bar->setValue(0);
+        QTest::qWait(600);
+        QCOMPARE(bar->value(), 0);
+        SmoothWheelScroller::setAnimationDuration(0);
     }
 };
 
