@@ -71,7 +71,7 @@ constexpr int kRightColumnWidth = 480; ///< inspector / metadata column
 /// after a start in single viewer mode (updateViewers() before the first layout).
 constexpr int kLayoutVersion = 5; ///< 5: the Inspector starts closed (Resolve's default)
 constexpr int kRowsLayoutVersion = 3; ///< oldest version whose row heights are still used
-constexpr int kTopRowHeight = 489; ///< R21 at 1920x1080: viewers and media pool, 56 to 544
+constexpr int kTopRowHeight = 486; ///< R21 at 1920x1080: viewers and media pool, 56 to 544
 constexpr int kBottomRowHeight = 487; ///< timeline, 545 to 1031
 constexpr int kMixerWidth = 260;
 constexpr int kKeyframesMinDockHeight = 160; ///< below this a shown docked panel is resized
