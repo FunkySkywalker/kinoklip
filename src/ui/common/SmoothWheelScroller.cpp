@@ -124,8 +124,11 @@ void SmoothWheelScroller::moveTo(double exact)
     const int target = qRound(exact);
     const int ms = animationDuration();
     if (ms <= 0 || target == bar->value()) {
-        stop();
+        m_anim->stop();
+        m_setting = true;
         bar->setValue(target);
+        m_setting = false;
+        m_target = exact;
         return;
     }
     m_anim->stop();
