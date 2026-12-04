@@ -3695,3 +3695,14 @@ Resolve's node editor has more than serial, parallel and layer nodes: Add Node >
 | 210.1 | While the Kinoklip style is active, icons come from resources/icons/kinoklip/ (24 px grid, 1.75 stroke, round caps, outline with soft fills, tinted like the text) first; under every other style the older icons stay. The set is chosen at paint time, so a theme switch needs no restart. | Done |
 | 210.2 | The current page's button shows <name>-active.svg, a multicoloured variant drawn untinted (QIcon::On). | Done |
 | 210.3 | Covered: page bar, home, settings, interface bar toggles, timeline tools, viewer transport, track header buttons, media pool toolbar and the Color page glyphs. Other icons keep the older set. | Done |
+
+## 211. Media page arrangement and proportions measured against Resolve 21
+
+| # | Requirement | Status |
+|---|---|---|
+| 211.1 | At 1920x1080 the Media page has two columns: left 1500 px (Media Storage browser 750 px + viewer 750 px over the Media Pool), right 420 px (Embedded Audio over Metadata). The rows split at about the half of the page height. | Done |
+| 211.2 | Embedded Audio (right column, top): tabs Meters / Waveform in a 30 px strip with the title bar's fill and line, 16 channel strips (10 px wide, 21 px pitch, numbers above, dB scale 0 to -50 at the left) and a Monitor strip of two bars. Strips of the clip's own channels have lit numbers; levels stay empty while nothing plays. | Done |
+| 211.3 | Media Storage header: folder list toggle, back / forward, the current folder as the title, thumbnail size slider, sort menu (Name, Size, Date Modified, Descending), thumbnail / list view buttons, search (filters the file names) and a "..." menu with Add to Media Pool, Clone Tool and the places (Home, Videos, ...). | Done |
+| 211.4 | Media Storage body: folder list 250 px wide with 27 px rows, then the clip browser. Thumbnails 112 x 63 px on a 154 x 108 px pitch, name centred below, a 2 px accent frame around clips already in the media pool; audio files show a waveform tile. In both lists the current row is darker than the panel, not lighter. | Done |
+| 211.5 | Media Pool on the Media page: one 30 px header (bin list toggle, import and new bin over the bin list, the bin's name over the clips, search, colour filter, size and view buttons at the right), a 250 px bin list with a "Bins" sub-header (plus creates a bin) and 27 px rows, and the bin's name over the clips. | Done |
+| 211.6 | Open: Smart Bins pinned to the bottom of the bin list, Embedded Audio levels while the clip plays, the Waveform tab, clip browser list columns (Reel Name, Start TC, Start, End, Frames), 70 px pool thumbnails with the red usage bar, header toolbar icons of the pool's left part (link, add, comments, cloud). | Open |

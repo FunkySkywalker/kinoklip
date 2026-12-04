@@ -17,6 +17,8 @@
 #include "ui/common/DragAndDrop.h"
 #include "ui/common/DragMime.h"
 #include "ui/common/Icons.h"
+#include "ui/common/StyleTokens.h"
+#include "ui/common/UiFonts.h"
 #include "ui/common/MediaManagement.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
@@ -35,6 +37,8 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QStyledItemDelegate>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
@@ -171,12 +175,12 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
         auto* import = new QAction(icon(QStringLiteral("import")), tr("Import Media…"), this);
         import->setToolTip(tr("Import media into the current bin"));
         connect(import, &QAction::triggered, this, &MediaPoolPanel::importWithDialog);
-        addTitleBarAction(import);
+        m_importButton = addTitleBarAction(import);
     }
     auto* newBin = new QAction(icon(QStringLiteral("folder")), tr("New Bin"), this);
     connect(
         newBin, &QAction::triggered, this, [this] { createBin(tr("New Bin"), currentBinKey()); });
-    addTitleBarAction(newBin);
+    m_newBinButton = addTitleBarAction(newBin);
 
     // Options menu ("..." at the right of the title bar), as in Resolve: Live Media Preview,
     // on by default and remembered.
@@ -749,12 +753,128 @@ void MediaPoolPanel::setCurrentBinKey(const QString& key)
     showBinKey(shown);
 }
 
+namespace {
+/// Bin rows of the Media page: 27 px high as in Resolve 21.
+class BinRowDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QSize size = QStyledItemDelegate::sizeHint(option, index);
+        size.setHeight(27);
+        return size;
+    }
+};
+} // namespace
+
+void MediaPoolPanel::setMediaPageLook(bool on)
+{
+    const bool first = on && !m_pageLook;
+    m_pageLook = on;
+    if (first) {
+        // One header like Resolve 21's: the bin list toggle, import and new bin at the left
+        // (over the bin list, so the title starts where the clips do), the title, then the
+        // search, filter, size and view controls, instead of a second row under the title.
+        auto* group = new QWidget;
+        auto* groupLayout = new QHBoxLayout(group);
+        groupLayout->setContentsMargins(0, 0, 0, 0);
+        groupLayout->setSpacing(4);
+        for (QWidget* w : {static_cast<QWidget*>(m_binsButton), static_cast<QWidget*>(m_importButton),
+                 static_cast<QWidget*>(m_newBinButton)}) {
+            if (w)
+                groupLayout->addWidget(w);
+        }
+        groupLayout->addStretch(1);
+        group->setFixedWidth(255);
+        addTitleBarLeadingWidget(group);
+        m_toolbar->layout()->setContentsMargins(0, 0, 0, 0);
+        m_toolbar->setMaximumHeight(22);
+        titleBarToolsLayout()->insertWidget(1, m_toolbar, 1);
+
+        // Sub-headers, 30 px: "Bins" with a plus over the bin list, the bin's name over the clips.
+        // Swaps splitter child @p index for a wrapper that stacks @p host over the old child.
+        auto wrapChild = [this](int index, QWidget* host) {
+            auto* wrap = new QWidget;
+            auto* box = new QVBoxLayout(wrap);
+            box->setContentsMargins(0, 0, 0, 0);
+            box->setSpacing(0);
+            box->addWidget(host);
+            QWidget* body = m_splitter->replaceWidget(index, wrap);
+            box->addWidget(body, 1);
+            body->show();
+        };
+        auto* binsHeader = new QWidget;
+        binsHeader->setFixedHeight(30);
+        auto* binsLayout = new QHBoxLayout(binsHeader);
+        binsLayout->setContentsMargins(10, 0, 8, 0);
+        binsLayout->setSpacing(8);
+        auto* binsIcon = new QToolButton;
+        binsIcon->setIcon(icon(QStringLiteral("folder")));
+        binsIcon->setAutoRaise(true);
+        binsIcon->setEnabled(false);
+        binsLayout->addWidget(binsIcon);
+        auto* binsLabel = new QLabel(tr("Bins"));
+        uifonts::bindLabel(binsLabel, uifonts::Role::Body);
+        binsLayout->addWidget(binsLabel, 1);
+        auto* plus = new QToolButton;
+        plus->setIcon(icon(QStringLiteral("add")));
+        plus->setToolTip(tr("New Bin"));
+        plus->setAutoRaise(true);
+        connect(plus, &QToolButton::clicked, this, [this] { createBin(tr("New Bin"), currentBinKey()); });
+        binsLayout->addWidget(plus);
+        auto* crumb = new QWidget;
+        crumb->setFixedHeight(30);
+        auto* crumbLayout = new QHBoxLayout(crumb);
+        crumbLayout->setContentsMargins(8, 0, 8, 0);
+        m_crumb = new QLabel;
+        uifonts::bindLabel(m_crumb, uifonts::Role::Body);
+        crumbLayout->addWidget(m_crumb, 1);
+        wrapChild(0, binsHeader);
+        wrapChild(1, crumb);
+        m_bins->setItemDelegate(new BinRowDelegate(m_bins));
+    }
+    if (on && m_splitter) {
+        // 250 px of 1500 (the left column of the page at 1920 px); other widths scale.
+        m_splitter->setStretchFactor(0, 0);
+        m_splitter->setSizes({250, 1250});
+    }
+    applyPageLook();
+}
+
+void MediaPoolPanel::applyPageLook()
+{
+    if (!m_pageLook || !style::kinoklipActive())
+        return;
+    QPalette pal = QApplication::palette();
+    const QColor window = pal.color(QPalette::Window);
+    pal.setColor(QPalette::Base, window);
+    pal.setColor(QPalette::AlternateBase, window.lighter(104));
+    pal.setColor(QPalette::Highlight, window.darker(165));
+    pal.setColor(QPalette::HighlightedText, pal.color(QPalette::Text));
+    for (QWidget* view : {static_cast<QWidget*>(m_bins), static_cast<QWidget*>(m_grid),
+             static_cast<QWidget*>(m_list), static_cast<QWidget*>(m_strip)})
+        view->setPalette(pal);
+    const QTreeWidgetItem* item = m_bins->itemForKey(currentBinKey());
+    setTitle(item ? item->text(0) : tr("Master"));
+    if (m_crumb)
+        m_crumb->setText(title());
+}
+
+void MediaPoolPanel::changeEvent(QEvent* event)
+{
+    PanelFrame::changeEvent(event);
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::ApplicationPaletteChange)
+        applyPageLook();
+}
+
 void MediaPoolPanel::showBinKey(const QString& key)
 {
     if (key == m_proxy->bin())
         return;
     m_proxy->setBin(key);
     applyBinView();
+    applyPageLook();
     if (m_recordHistory)
         recordHistory(key);
 }
