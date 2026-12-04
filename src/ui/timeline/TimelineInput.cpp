@@ -151,7 +151,7 @@ void TimelineWidget::mousePressEvent(QMouseEvent* event)
     case TimelineHit::Area::None:
         // The empty space above and below the tracks: a click deselects, a drag draws the
         // rubber band like on an empty part of a track (spec 7.5).
-        if (pos.x() >= kHeaderWidth && pos.y() >= kRulerHeight
+        if (pos.x() >= m_layout.headerWidth() && pos.y() >= kRulerHeight
             && m_controller->tool() != TimelineTool::Blade) {
             if (!(m_drag.modifiers & (Qt::ShiftModifier | Qt::ControlModifier))) {
                 m_ctx.selection->clear();
@@ -339,7 +339,7 @@ void TimelineWidget::mouseMoveEvent(QMouseEvent* event)
     // Auto-scroll while dragging near the left/right edge.
     const bool scrolls = m_drag.mode != DragMode::Pan && m_drag.mode != DragMode::ResizeTrack;
     const bool nearEdge = pos.x() > viewport()->width() - kAutoScrollZonePx
-        || (pos.x() < kHeaderWidth + kAutoScrollZonePx && pos.x() > 0);
+        || (pos.x() < m_layout.headerWidth() + kAutoScrollZonePx && pos.x() > 0);
     if (scrolls && nearEdge) {
         if (!m_autoScroll.isActive())
             m_autoScroll.start();
@@ -811,9 +811,9 @@ void TimelineWidget::autoScrollTick()
                    * std::min(
                        1.0, (x - (viewport()->width() - kAutoScrollZonePx)) / kAutoScrollZonePx))
             + 1;
-    else if (x < kHeaderWidth + kAutoScrollZonePx)
+    else if (x < m_layout.headerWidth() + kAutoScrollZonePx)
         step = -(int(kAutoScrollMaxPx
-                     * std::min(1.0, (kHeaderWidth + kAutoScrollZonePx - x) / kAutoScrollZonePx))
+                     * std::min(1.0, (m_layout.headerWidth() + kAutoScrollZonePx - x) / kAutoScrollZonePx))
             + 1);
     if (step == 0) {
         m_autoScroll.stop();
@@ -857,8 +857,8 @@ void TimelineWidget::scrubTo(QPointF pos)
     int64_t frame = m_drag.scrubGrabbed
         ? std::max<int64_t>(0,
               m_layout.nearestFrameAtX(
-                  std::max<double>(pos.x() - m_drag.scrubGrabPx, kHeaderWidth)))
-        : m_layout.frameAtX(std::max<double>(pos.x(), kHeaderWidth));
+                  std::max<double>(pos.x() - m_drag.scrubGrabPx, m_layout.headerWidth())))
+        : m_layout.frameAtX(std::max<double>(pos.x(), m_layout.headerWidth()));
     m_overlay.snapFrame.reset();
     if (const auto s = snapFrame(frame)) {
         frame = *s;
@@ -1140,7 +1140,7 @@ void TimelineWidget::updateRubberBand(QPointF pos)
 {
     const QRect band = QRectF(m_drag.pressPos, pos).normalized().toRect();
     m_overlay.rubberBand = band.intersected(QRect(
-        kHeaderWidth, kRulerHeight, viewport()->width() - kHeaderWidth, viewport()->height()));
+        m_layout.headerWidth(), kRulerHeight, viewport()->width() - m_layout.headerWidth(), viewport()->height()));
     const TimelineData& data = m_ctx.project->timeline()->data();
     const double f0 = m_layout.xToFrame(band.left());
     const double f1 = m_layout.xToFrame(band.right());

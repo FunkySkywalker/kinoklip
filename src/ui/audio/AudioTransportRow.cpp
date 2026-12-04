@@ -26,15 +26,16 @@ namespace {
 
 constexpr int kIconSize = 22;
 constexpr int kButtonSize = 30;
-constexpr int kToolRowHeight = 64; ///< the timeline's track rows then start where Resolve's do
+constexpr int kToolRowHeight = 51; ///< R21: 294..344 incl. the bottom line; the ruler then starts at y = 345 like the mixer title
 
 /// A widget with a flat fill and one-pixel hairlines (top and bottom) in the chrome colours.
 class FlatRow : public QWidget
 {
 public:
-    FlatRow(bool bottomLine, QWidget* parent = nullptr)
+    FlatRow(bool bottomLine, QWidget* parent = nullptr, bool topLine = true)
         : QWidget(parent)
         , m_bottom(bottomLine)
+        , m_top(topLine)
     {
     }
 
@@ -44,13 +45,15 @@ protected:
         const SchemeColors& sc = schemeColors();
         QPainter p(this);
         p.fillRect(rect(), sc.chromePanelTitle);
-        p.fillRect(QRect(0, 0, width(), 1), sc.chromeSeparator);
+        if (m_top)
+            p.fillRect(QRect(0, 0, width(), 1), sc.chromeSeparator);
         if (m_bottom)
             p.fillRect(QRect(0, height() - 1, width(), 1), sc.chromeSeparator);
     }
 
 private:
     bool m_bottom;
+    bool m_top;
 };
 
 QToolButton* actionButton(QWidget* parent, const AppContext& ctx, const char* id)
@@ -79,7 +82,7 @@ AudioTransportRow::AudioTransportRow(AppContext& ctx, MixerController* mixer, QW
     setFixedHeight(kHeight);
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
-    auto* row = new FlatRow(true);
+    auto* row = new FlatRow(true, nullptr, false); // the splitter handle above draws the top line
     outer->addWidget(row);
     auto* h = new QHBoxLayout(row);
     h->setContentsMargins(0, 1, 8, 1);
@@ -88,7 +91,7 @@ AudioTransportRow::AudioTransportRow(AppContext& ctx, MixerController* mixer, QW
     m_timecode = new QLabel(timecode::format(0, Rational {}));
     m_timecode->setObjectName(QStringLiteral("AudioTimecode"));
     m_timecode->setAlignment(Qt::AlignCenter);
-    m_timecode->setFixedWidth(timelinemetrics::kHeaderWidth);
+    m_timecode->setFixedWidth(AudioTransportRow::kHeaderColumnWidth);
     m_timecode->setToolTip(tr("Current timecode"));
     uifonts::bindLabel(m_timecode, uifonts::Role::Timecode);
     {
@@ -176,8 +179,8 @@ AudioToolRow::AudioToolRow(AppContext& ctx, QWidget* parent)
     outer->setSpacing(0);
 
     // Left: the in and out timecodes in boxes as wide as the track headers.
-    auto* marks = new FlatRow(false);
-    marks->setFixedWidth(timelinemetrics::kHeaderWidth);
+    auto* marks = new FlatRow(true, nullptr, false);
+    marks->setFixedWidth(AudioTransportRow::kHeaderColumnWidth);
     auto* mv = new QVBoxLayout(marks);
     mv->setContentsMargins(0, 1, 0, 0);
     mv->setSpacing(0);
@@ -200,7 +203,7 @@ AudioToolRow::AudioToolRow(AppContext& ctx, QWidget* parent)
     makeMark(QStringLiteral("mark_out"), tr("Out point"), m_out);
     outer->addWidget(marks);
 
-    auto* tools = new FlatRow(false);
+    auto* tools = new FlatRow(true, nullptr, false);
     outer->addWidget(tools, 1);
     auto* h = new QHBoxLayout(tools);
     // The icons sit in the upper 50 px of the row; the rest is the ruler's top part.

@@ -66,6 +66,9 @@ namespace kk {
 
 namespace {
 
+/// Header height of the Gallery, viewer and Nodes panels (R21 measured: 23 px + line).
+constexpr int kColorHeaderHeight = 24;
+
 /// Layout version of the saved splitter states (bump when the structure changes).
 constexpr int kLayoutVersion = 3;
 /// Node editor thumbnails.
@@ -210,6 +213,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
         tr("The stills grabbed from graded clips, in albums (Stills, PowerGrade for every project, "
            "Memories A to Z); use one to compare in the viewer or copy its grade."));
     m_galleryFrame = new PanelFrame(tr("Gallery"));
+    m_galleryFrame->setTitleHeightOverride(kColorHeaderHeight);
     m_galleryFrame->setContentWidget(m_gallery);
     if (QAction* grab = registryAction(ctx, QStringLiteral("color.grab_still")))
         m_galleryFrame->addTitleBarAction(grab);
@@ -219,6 +223,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     m_nodes = new ColorNodeEditor(m_session, ctx.actions);
     setPanelInfo(m_nodes, tr("Nodes"), tr("The node graph of the grade of the current clip."));
     m_nodesFrame = new PanelFrame(tr("Nodes"));
+    m_nodesFrame->setTitleHeightOverride(kColorHeaderHeight);
     m_nodesFrame->setContentWidget(m_nodes);
     // The nodes header names what the graph grades (Clip or Timeline), at its right like Resolve.
     m_nodesMode = new QLabel(tr("Clip"));
@@ -453,6 +458,7 @@ ColorPage::~ColorPage()
 QWidget* ColorPage::buildViewer()
 {
     m_viewerFrame = new PanelFrame(QString());
+    m_viewerFrame->setTitleHeightOverride(kColorHeaderHeight);
     setPanelInfo(m_viewerFrame, tr("Viewer"),
         tr("The graded picture at the playhead, with transport controls."));
     m_viewerFrame->setTitleCentered(true);
@@ -1385,7 +1391,8 @@ void ColorPage::applyDefaultSizes()
     m_bottom->setSizes({w * 37 / 100, w * 36 / 100, w - w * 37 / 100 - w * 36 / 100});
     const int h = std::max(500, height());
     const int middle = m_middle->sizeHint().height();
-    const int bottom = std::clamp(h * 351 / 1000, 250, 430);
+    // +2: the 3 px splitter handles above it take two rows more than R21's 1 px lines (bar at y = 690).
+    const int bottom = std::clamp(h * 351 / 1000 + 2, 250, 430);
     m_rows->setSizes({h - middle - bottom, middle, bottom});
 }
 

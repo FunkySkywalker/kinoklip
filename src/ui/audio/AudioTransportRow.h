@@ -23,6 +23,8 @@ class AudioTransportRow : public QWidget
 public:
     /// Row height (px).
     static constexpr int kHeight = 36;
+    /// Width of the left column over the track headers (R21 Audio page: the line is at x = 230).
+    static constexpr int kHeaderColumnWidth = 231;
     AudioTransportRow(AppContext& ctx, MixerController* mixer, QWidget* parent = nullptr);
 
     [[nodiscard]] AutomationBar* automationBar() const { return m_automation; }

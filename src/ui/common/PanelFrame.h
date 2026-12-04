@@ -69,6 +69,9 @@ public:
     void addToolRowWidget(QWidget* widget, bool right = false);
     /// Makes @p widget (a ready toolbar with its own layout) the whole tool row, edge to edge.
     void setToolRowContent(QWidget* widget);
+    /// Hides or shows the tool row above the title bar (a page look that moved its controls into
+    /// the title bar hides the then empty row). No effect before the row exists.
+    void setToolRowVisible(bool visible);
     /// Fixes the title bar height to @p height px in every style (0 = the style's own height);
     /// for page-specific looks such as the Cut page's 30 px headers.
     void setTitleHeightOverride(int height);
@@ -100,6 +103,7 @@ private:
     int m_titleHeightOverride = 0;
     QWidget* m_titleBar = nullptr;
     QWidget* m_toolRow = nullptr;
+    bool m_toolRowHidden = false;
     QHBoxLayout* m_toolRowLayout = nullptr;
     QLabel* m_titleLabel = nullptr;
     QHBoxLayout* m_toolsLayout = nullptr;

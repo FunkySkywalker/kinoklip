@@ -95,7 +95,7 @@ double TimelineLayout::setPixelsPerFrame(double pixelsPerFrame, double anchorX)
     const double anchorFrame = xToFrame(anchorX);
     m_pixelsPerFrame = std::clamp(pixelsPerFrame, kMinPixelsPerFrame, kMaxPixelsPerFrame);
     // Solve frameToX(anchorFrame) == anchorX for the scroll.
-    m_scrollX = std::max(0.0, kHeaderWidth + anchorFrame * m_pixelsPerFrame - anchorX);
+    m_scrollX = std::max(0.0, m_headerWidth + anchorFrame * m_pixelsPerFrame - anchorX);
     return m_scrollX;
 }
 
@@ -111,7 +111,7 @@ int64_t TimelineLayout::frameAtX(double x) const
 
 std::pair<int64_t, int64_t> TimelineLayout::visibleFrames() const
 {
-    const int64_t first = std::max<int64_t>(0, int64_t(std::floor(xToFrame(kHeaderWidth))));
+    const int64_t first = std::max<int64_t>(0, int64_t(std::floor(xToFrame(m_headerWidth))));
     const int64_t last = int64_t(std::ceil(xToFrame(m_viewSize.width())));
     return {first, std::max(first, last)};
 }
@@ -231,7 +231,7 @@ QRect TimelineLayout::headerMeterRect(int row) const
     if (r.isEmpty() || !m_audioPageHeaders || m_rows[size_t(row)].ref.type != TrackType::Audio)
         return {};
     const int lane = m_rows[size_t(row)].laneHeight;
-    return QRect(kHeaderWidth - 4 - kHeaderMeterWidth, r.top() + 3, kHeaderMeterWidth,
+    return QRect(m_headerWidth - 4 - kHeaderMeterWidth, r.top() + 3, kHeaderMeterWidth,
         r.height() - lane - 6);
 }
 
@@ -263,7 +263,7 @@ QRect TimelineLayout::headerButtonRect(int row, HeaderButton button) const
         }
         return {};
     }
-    int x = kHeaderWidth - 8 - kHeaderButton;
+    int x = m_headerWidth - 8 - kHeaderButton;
     if (m_audioPageHeaders && type == TrackType::Audio)
         x -= kHeaderMeterWidth + 2; // the meter sits at the right edge
     for (HeaderButton b : buttons) {
@@ -286,11 +286,11 @@ QRect TimelineLayout::headerNameRect(int row) const
             >= kClipCountMinHeight;
         (void)countBelow;
         const int top = patch.bottom() + kHeaderLineGap + 3;
-        return QRect(kHeaderNameX, top, kHeaderWidth - 2 * kHeaderNameX, kHeaderNameLine);
+        return QRect(kHeaderNameX, top, m_headerWidth - 2 * kHeaderNameX, kHeaderNameLine);
     }
-    int right = kHeaderWidth;
+    int right = m_headerWidth;
     if (twoLineHeader(row)) {
-        right = kHeaderWidth - 4 - kHeaderMeterWidth;
+        right = m_headerWidth - 4 - kHeaderMeterWidth;
     } else {
         for (HeaderButton b : buttonsFor(m_rows[size_t(row)].ref.type))
             right = std::min(right, headerButtonRect(row, b).left());
@@ -349,7 +349,7 @@ TimelineHit TimelineLayout::hitTest(const TimelineData& data, QPointF pos) const
     TimelineHit hit;
     hit.frame = xToFrame(pos.x());
     if (pos.y() < kRulerHeight) {
-        if (pos.x() >= kHeaderWidth)
+        if (pos.x() >= m_headerWidth)
             hit.area = TimelineHit::Area::Ruler;
         return hit;
     }
@@ -359,7 +359,7 @@ TimelineHit TimelineLayout::hitTest(const TimelineData& data, QPointF pos) const
     const TimelineRow& row = m_rows[size_t(hit.row)];
     hit.track = row.ref;
 
-    if (pos.x() < kHeaderWidth) {
+    if (pos.x() < m_headerWidth) {
         const QRect r = rowRect(hit.row);
         hit.area = pos.y() >= r.bottom() + 1 - kResizeGrabPx ? TimelineHit::Area::HeaderResize
                                                              : TimelineHit::Area::Header;

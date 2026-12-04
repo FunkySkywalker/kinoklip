@@ -29,7 +29,13 @@ MediaPage::MediaPage(AppContext& ctx, QWidget* parent)
     m_mediaPool = new MediaPoolPanel(ctx);
 
     m_mediaPool->setMediaPageLook(true);
+    // R21 Media page: 24 px headers on the browser, the viewer, Embedded Audio and Metadata.
+    constexpr int kHeaderHeight = 24;
+    m_browser->setTitleHeightOverride(kHeaderHeight);
+    m_viewer->mergeToolRowIntoTitle(kHeaderHeight);
+    m_metadata->setTitleHeightOverride(kHeaderHeight);
     m_audio = new EmbeddedAudioPanel;
+    m_audio->setTitleHeightOverride(kHeaderHeight);
 
     // Resolve 21 arrangement (1920 x 1080): the storage browser and the viewer over the media
     // pool at the left (1500 px), the embedded audio meters over the metadata at the right.

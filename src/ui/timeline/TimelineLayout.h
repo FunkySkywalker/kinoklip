@@ -170,6 +170,9 @@ public:
     /// Rows start at the top of the view even when they all fit (no centred divider; the
     /// Audio page).
     void setRowsFromTop(bool on) { m_rowsFromTop = on; }
+    /// Width of the track header column (default timelinemetrics::kHeaderWidth); 0 = the default.
+    void setHeaderWidth(int width) { m_headerWidth = width > 0 ? width : timelinemetrics::kHeaderWidth; }
+    [[nodiscard]] int headerWidth() const { return m_headerWidth; }
     [[nodiscard]] bool rowsFromTop() const { return m_rowsFromTop; }
     [[nodiscard]] double videoHeightScale() const { return m_videoHeightScale; }
     /// Audio page headers: audio tracks get a record arm button and a level meter at the
@@ -191,12 +194,12 @@ public:
     /// View x of timeline frame @p frame (fractional frames allowed).
     [[nodiscard]] double frameToX(double frame) const
     {
-        return timelinemetrics::kHeaderWidth + frame * m_pixelsPerFrame - m_scrollX;
+        return m_headerWidth + frame * m_pixelsPerFrame - m_scrollX;
     }
     /// Fractional timeline frame at view x @p x.
     [[nodiscard]] double xToFrame(double x) const
     {
-        return (x - timelinemetrics::kHeaderWidth + m_scrollX) / m_pixelsPerFrame;
+        return (x - m_headerWidth + m_scrollX) / m_pixelsPerFrame;
     }
     /// Frame boundary nearest to view x @p x (edit points snap to frame boundaries), >= 0.
     [[nodiscard]] int64_t nearestFrameAtX(double x) const;
@@ -205,7 +208,7 @@ public:
     /// Width of the track area in pixels.
     [[nodiscard]] int trackAreaWidth() const
     {
-        return std::max(0, m_viewSize.width() - timelinemetrics::kHeaderWidth);
+        return std::max(0, m_viewSize.width() - m_headerWidth);
     }
     /// First (floor) and last (ceil) frames visible in the track area.
     [[nodiscard]] std::pair<int64_t, int64_t> visibleFrames() const;
@@ -289,6 +292,7 @@ public:
 
 private:
     QSize m_viewSize;
+    int m_headerWidth = timelinemetrics::kHeaderWidth; ///< track header column (per view)
     double m_pixelsPerFrame = 2.0;
     double m_heightScale = 1.0;
     double m_audioHeightScale = 1.0; ///< setAudioHeightScale()

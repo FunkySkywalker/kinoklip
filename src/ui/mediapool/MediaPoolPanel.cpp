@@ -799,6 +799,8 @@ void MediaPoolPanel::setMediaPageLook(bool on)
         m_toolbar->layout()->setContentsMargins(0, 0, 0, 0);
         m_toolbar->setMaximumHeight(22);
         titleBarToolsLayout()->insertWidget(1, m_toolbar, 1);
+        setToolRowVisible(false); // the toolbar left its row
+        setTitleHeightOverride(24); // R21 Media page header; the Cut page look sets 30
 
         // Sub-headers, 30 px: "Bins" with a plus over the bin list, the bin's name over the clips.
         // Swaps splitter child @p index for a wrapper that stacks @p host over the old child.

@@ -832,7 +832,25 @@ void ViewerPanel::setCutPageLook(bool on)
     m_cutLook = on;
     m_scrub->setVisible(!on);
     m_transport->setFixedHeight(on ? 44 : kTransportBarHeight);
-    setTitleHeightOverride(on ? 30 : 0);
+    if (on)
+        mergeToolRowIntoTitle(30);
+    else {
+        setToolRowVisible(true);
+        setTitleHeightOverride(m_toolRowMerged ? m_toolRowTitleHeight : 0);
+    }
+}
+
+void ViewerPanel::mergeToolRowIntoTitle(int titleHeight)
+{
+    if (!m_toolRowMerged) {
+        m_toolRowMerged = true;
+        addTitleBarLeadingWidget(m_zoomBox);
+        titleBarToolsLayout()->insertWidget(1, m_qualityBox);
+        titleBarToolsLayout()->insertWidget(1, m_proxyLabel);
+    }
+    setToolRowVisible(false);
+    m_toolRowTitleHeight = titleHeight;
+    setTitleHeightOverride(titleHeight);
 }
 
 void ViewerPanel::setDeliverPageLook(bool on)

@@ -72,6 +72,8 @@ public:
     /// Shows the scopes of @p image.
     void setImage(const QImage& image) { m_view->setImage(image); }
     void setType(scopes::ScopeType type);
+    /// Shows or hides the "Scopes" title in the header (the floating window has its own).
+    void setTitleVisible(bool visible) { m_title->setVisible(visible); }
     /// The scope settings button (Scale and Gain), and the controls of its popup (tests).
     [[nodiscard]] QToolButton* settingsButton() const { return m_settings; }
     [[nodiscard]] QComboBox* scaleBox() const { return m_scaleBox; }
@@ -84,6 +86,8 @@ private:
     QComboBox* m_scaleBox = nullptr;
     QSlider* m_gainSlider = nullptr;
     ScopeView* m_view = nullptr;
+    QWidget* m_header = nullptr;
+    QWidget* m_title = nullptr;
 };
 
 } // namespace kk

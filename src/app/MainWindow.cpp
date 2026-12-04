@@ -97,11 +97,11 @@ struct PanelToggle
     bool takesDrops; ///< the panel accepts dropped files / clips: a drag over its button opens it
 };
 constexpr PanelToggle kPanelToggles[] = {
+    {"view.toggle_gallery", PanelId::Gallery, true, false}, // Color page
     {"view.toggle_media_pool", PanelId::MediaPool, true, true},
     {"view.toggle_effects", PanelId::Effects, true, false},
     {"view.toggle_edit_index", PanelId::EditIndex, true, false},
     {"view.toggle_keyframes", PanelId::Keyframes, true, false}, // Resolve 20: top left
-    {"view.toggle_gallery", PanelId::Gallery, true, false}, // Color page
     {"view.toggle_clips", PanelId::Clips, true, false}, // Color page
     {"view.toggle_color_timeline", PanelId::ColorTimeline, false, false}, // Color page: right group, before Nodes
     {"view.toggle_nodes", PanelId::Nodes, false, true}, // Compositing and Color page node editors
@@ -603,6 +603,9 @@ void MainWindow::buildInterfaceBar()
 {
     for (const PanelToggle& toggle : kPanelToggles) {
         QAction* action = m_ctx.actions->action(QLatin1String(toggle.actionId));
+        // Resolve's Color page bar has no Scopes button: the panel stays in View > Panels.
+        if (toggle.panel == PanelId::Scopes)
+            continue;
         if (toggle.leftSide)
             m_interfaceBar->addLeftAction(action);
         else

@@ -69,6 +69,10 @@ struct TimelineViewOptions
     /// The playhead timecode in the ruler's top-left corner (the Audio page shows it in its
     /// transport row instead).
     bool cornerTimecode = true;
+    /// Width of the track header column in px; 0 = the shared timelinemetrics::kHeaderWidth.
+    /// The Edit page needs the shared value; the Audio page and the Cut page's detail timeline
+    /// are narrower in Resolve 21.
+    int headerWidth = 0;
     /// Nothing can be edited: no clip, header or marker gestures, no drops, no context menu.
     /// The ruler still moves the playhead and the middle button pans (the Deliver page).
     bool readOnly = false;

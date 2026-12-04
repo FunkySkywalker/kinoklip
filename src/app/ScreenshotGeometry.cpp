@@ -87,7 +87,7 @@ void addTimelineClips(QJsonArray& out, TimelineWidget* widget, const QWidget* ro
                 continue;
             const QString label = letter + QString::number(t + 1);
             const QRect header = toPicture(vp, root,
-                QRect(0, layout.rowRect(row).y(), timelinemetrics::kHeaderWidth,
+                QRect(0, layout.rowRect(row).y(), layout.headerWidth(),
                     layout.rowRect(row).height()),
                 offset);
             if (!header.isEmpty())
