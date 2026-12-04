@@ -57,7 +57,7 @@ namespace kk {
 namespace {
 
 constexpr int kTransportIconSize = metrics::kTransportIconSize;
-constexpr int kTransportBarHeight = 36;
+constexpr int kTransportBarHeight = 40; // + the 20 px scrub bar = R21's 60 px under the picture
 constexpr int kDragPixmapWidth = 160; ///< width of the picture shown while dragging a range
 /// While the window (or a splitter) is being resized, the engine renders for the new picture
 /// size only once the size has been stable this long. Meanwhile the surface draws the last
@@ -159,6 +159,7 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
         if (i >= 0 && i < int(Zoom::Custom))
             setZoom(Zoom(i));
     });
+    m_zoomBox->setFrame(false); // R21: plain text and a chevron in the tool row
     addToolRowWidget(m_zoomBox);
 
     m_qualityBox = new QComboBox;
@@ -193,6 +194,7 @@ ViewerPanel::ViewerPanel(Mode mode, AppContext& ctx, QWidget* parent)
     connect(SchemeColorsNotifier::instance(), &SchemeColorsNotifier::changed, m_proxyLabel,
         styleProxyLabel);
     m_proxyLabel->setVisible(false);
+    m_qualityBox->setFrame(false);
     addToolRowWidget(m_proxyLabel, true);
     addToolRowWidget(m_qualityBox, true);
 

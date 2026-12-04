@@ -417,8 +417,9 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
     p.fillRect(band, base);
     // R21: video and audio bodies keep the clip colour (the picture sits in a black frame, the
     // waveform is drawn on it); other kinds get a darker body.
-    const bool mediaBody = (clip.kind == ClipKind::Media || clip.kind == ClipKind::Nested)
-        && (track.type == TrackType::Video || track.type == TrackType::Audio);
+    const bool mediaBody = ((clip.kind == ClipKind::Media || clip.kind == ClipKind::Nested)
+                               && (track.type == TrackType::Video || track.type == TrackType::Audio))
+        || ((clip.kind == ClipKind::Title || clip.kind == ClipKind::Subtitle) && sc().clipText.isValid());
     const QColor contentColor = mediaBody ? base : base.darker(165);
     p.fillRect(content, contentColor);
     if (mediaBody && bandH < r.height() && track.type == TrackType::Audio)
@@ -482,7 +483,7 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
         case ClipKind::Title:
             if (content.height() >= 14 && visible.width() > 30) {
                 p.setFont(m_smallFont);
-                p.setPen(base.lighter(170));
+                p.setPen(sc().clipText.isValid() ? sc().clipText : base.lighter(170));
                 // Rect-based drawText clips to the content; titles are rare, so the layout
                 // cost is acceptable here.
                 // One line: a lower third's "Name / Role" reads "Name Role".
@@ -531,7 +532,8 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
         nameRoom -= durW + 10;
     if (nameRoom > 12 && bandH >= 12) {
         p.setFont(m_smallFont);
-        p.setPen(clip.enabled ? sc().textOn(base) : m_textDim);
+        const QColor nameColor = sc().clipText.isValid() ? sc().clipText : sc().textOn(base);
+        p.setPen(clip.enabled ? nameColor : m_textDim);
         const QString& label = clipLabel(in, clip);
         // Source timecode (view option): drawn after the name, which gives it room first.
         const QString& tc = in.sourceTimecode ? sourceTimecodeText(in, clip) : QString();
@@ -560,7 +562,7 @@ void TimelinePainter::paintClip(QPainter& p, const TimelinePaintInput& in, int r
             p.drawText(
                 QPointF(visLeft + 5 + glyphW + elidedNameWidth(clip) + kSourceTcGap, baseline),
                 tc);
-            p.setPen(clip.enabled ? sc().textOn(base) : m_textDim);
+            p.setPen(clip.enabled ? nameColor : m_textDim);
         }
     }
     if (flagMarks > 0 && visible.width() > flagsW + 24) {

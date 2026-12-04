@@ -657,7 +657,9 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         return;
     }
     case CE_MenuBarEmptyArea: {
-        return; // PE_PanelMenuBar has painted the bar
+        p->fillRect(o->rect, c.dark ? c.bar : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
+        return;
     }
     case CE_ToolBar: {
         // R21 tool bars: the panel title colour with a near-black line above and below.
@@ -671,16 +673,18 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         if (!item)
             break;
         p->save();
+        p->fillRect(o->rect, c.dark ? c.bar : c.window);
+        p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         if (on(o, State_Selected) || on(o, State_Sunken)) {
             p->setPen(Qt::NoPen);
             p->setBrush(c.toolPressed);
-            p->drawRect(o->rect);
+            p->drawRect(o->rect.adjusted(0, 0, 0, -1));
         }
         // R21: menu titles are dim grey (#8c8c8c), white while open.
         p->setPen(!enabled ? c.textDisabled
                            : (on(o, State_Selected) || on(o, State_Sunken)) ? c.text : tk::mix(c.window, c.text, 0.65));
         p->setFont(item->font);
-        p->drawText(o->rect.adjusted(0, 0, 0, -1), Qt::AlignCenter | Qt::TextShowMnemonic | Qt::TextSingleLine, item->text);
+        p->drawText(o->rect.adjusted(0, 0, 0, -1), Qt::AlignCenter | Qt::TextHideMnemonic | Qt::TextSingleLine, item->text);
         p->restore();
         return;
     }

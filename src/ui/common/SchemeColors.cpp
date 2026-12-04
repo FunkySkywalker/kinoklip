@@ -142,7 +142,9 @@ SchemeColors compute(const SchemeRoles& r, const QPalette& p, quint64 generation
     c.audioTrack = mixColors(kinoklipLook ? c.audioClip : c.positive, c.view, kBadgeMix);
     c.subtitleTrack = mixColors(mixColors(c.neutral, c.textDim, 0.35), c.view, kBadgeMix);
 
-    c.selection = c.neutral;
+    if (kinoklipLook)
+        c.clipText = QColor(0xf3, 0xf6, 0xf9);
+    c.selection = kinoklipLook ? c.focus : c.neutral; // R21: a red outline
     c.transition = c.focus;
     c.playhead = c.negative;
     // Resolve shows the big timeline timecode in light grey; the Kinoklip scheme (near-black

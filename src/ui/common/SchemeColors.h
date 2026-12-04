@@ -64,6 +64,7 @@ struct SchemeColors
     QColor videoClip, audioClip, titleClip, solidClip, nestedClip, nestedAudioClip;
     QColor adjustmentClip, generatorClip, subtitleClip;
     QColor videoTrack, audioTrack, subtitleTrack; ///< track badges / header strips
+    QColor clipText; ///< name text on clips (valid in the Kinoklip look: near white on every clip colour)
     QColor selection; ///< selected clip / keyframe outline
     QColor transition;
     QColor playhead; ///< also in/out marks and the render range edges

@@ -151,8 +151,10 @@ TimelinePanel::TimelinePanel(AppContext& ctx, QWidget* parent)
         m_toolBar->setIconSize(QSize(24, 24));
         for (QAction* action : m_toolBar->actions()) {
             if (auto* button = qobject_cast<QToolButton*>(m_toolBar->widgetForAction(action));
-                button && !button->menu() && button->popupMode() != QToolButton::InstantPopup)
+                button && !button->menu() && button->popupMode() != QToolButton::InstantPopup) {
                 button->setFixedSize(40, style::kTimelineToolbarHeight - 2);
+                button->setProperty("kkFrameless", true); // no plate: the glyph turns white when on
+            }
         }
     }
     layout->addWidget(m_toolBar);
