@@ -123,13 +123,13 @@ private slots:
         QVERIFY(bar.maximumHeight() != tk::kPageBarHeight);
         QApplication::setStyle(new KinoklipStyle);
         QCOMPARE(bar.maximumHeight(), tk::kPageBarHeight);
-        // R21's page bar: 36 px high, 77 px buttons side by side, small labels, the app name
+        // R21's page bar: 48 px high (47 + line), 100 px buttons 2 px apart, 12 px labels, the app name
         // at the left, project buttons at the right.
-        QCOMPARE(tk::kPageBarHeight, 36);
+        QCOMPARE(tk::kPageBarHeight, 48);
         auto* button = bar.findChild<QToolButton*>();
         QVERIFY(button);
         QCOMPARE(button->maximumWidth(), tk::kPageButtonWidth);
-        QCOMPARE(button->font(), uifonts::font(uifonts::Role::Tiny, QFont()));
+        QCOMPARE(button->font(), uifonts::font(uifonts::Role::Body, QFont()));
         QVERIFY(bar.findChild<QWidget*>(QStringLiteral("PageBarBrand")));
         QAction settings(QStringLiteral("Project Settings…"));
         bar.addTrailingAction(&settings, QStringLiteral("project_settings"));
