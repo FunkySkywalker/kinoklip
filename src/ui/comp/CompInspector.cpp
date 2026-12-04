@@ -29,6 +29,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFileInfo>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
@@ -38,6 +39,17 @@
 #include <QVBoxLayout>
 
 namespace kk {
+
+namespace {
+
+/// Open / closed state of the parameter sections, by "node type/section", kept for the session.
+QHash<QString, bool>& sectionCollapsed()
+{
+    static QHash<QString, bool> states;
+    return states;
+}
+
+} // namespace
 
 CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* parent)
     : PanelFrame(tr("Inspector"), parent)
@@ -202,6 +214,7 @@ void CompInspector::rebuild()
         m_tracker->hide();
         delete m_scroll->takeWidget();
         m_group = nullptr;
+        m_sections.clear();
         m_groupSection = nullptr;
         m_modifierBoxes.clear();
         m_settings = nullptr;
@@ -216,21 +229,48 @@ void CompInspector::rebuild()
             const compadapter::NodeTypeInfo* info = compadapter::nodeType(n->type);
             m_group = new ParamGroupBox(info ? info->name : n->type);
             m_group->setObjectName(QStringLiteral("CompNodeParams"));
+            m_sections.clear();
             QVector<ParamDescriptor> descs;
             if (info)
                 descs = info->params;
             if (n->macro) // a macro shows its controls instead of parameters of its own
                 descs = compgroups::controlDescriptors(m_session->composition(), *n);
             if (info) {
+                // Parameters with a section go into collapsible groups of their own, in order
+                // of first appearance (issue 22); the first section is the main group.
+                QStringList sectionOrder;
                 for (const ParamDescriptor& desc : descs) {
                     if (desc.hidden)
                         continue;
+                    ParamGroupBox* box = m_group;
+                    if (!desc.section.isEmpty()) {
+                        int at = int(sectionOrder.indexOf(desc.section));
+                        if (at < 0) {
+                            at = int(sectionOrder.size());
+                            sectionOrder.append(desc.section);
+                            if (at == 0) {
+                                m_group->setTitle(desc.section);
+                                m_sections.append(m_group);
+                            } else {
+                                m_sections.append(new ParamGroupBox(desc.section));
+                            }
+                            ParamGroupBox* made = m_sections.last();
+                            made->setObjectName(QStringLiteral("CompSection_") + desc.section);
+                            const QString memoryKey = n->type + QLatin1Char('/') + desc.section;
+                            made->setCollapsed(sectionCollapsed().value(memoryKey, false));
+                            connect(made, &ParamGroupBox::collapsedChanged, this,
+                                [memoryKey](bool collapsed) {
+                                    sectionCollapsed().insert(memoryKey, collapsed);
+                                });
+                        }
+                        box = m_sections.at(at);
+                    }
                     ParamRef ref;
                     ref.clipId = kProxyClipId;
                     ref.scope = ParamScope::Effect;
                     ref.effectId = n->id;
                     ref.key = desc.key;
-                    m_group->addParam(ref, desc, *this);
+                    box->addParam(ref, desc, *this);
                 }
             }
             auto* holder = new QWidget;
@@ -242,6 +282,10 @@ void CompInspector::rebuild()
                 m_tracker->show();
             }
             l->addWidget(m_group);
+            for (ParamGroupBox* box : std::as_const(m_sections)) {
+                if (box != m_group)
+                    l->addWidget(box);
+            }
             buildGroupSection(l, *n);
             buildModifiers(l, *n);
             const QVector<ParamDescriptor> common
@@ -422,8 +466,12 @@ void CompInspector::rebuild()
         m_enable->setEnabled(n->id != m_session->composition().mediaOutId);
         m_reset->setEnabled(!n->locked);
         m_lock->setIcon(icon(n->locked ? QStringLiteral("lock") : QStringLiteral("unlock")));
-        if (m_group)
-            m_group->setEnabled(!n->locked && n->instanceOf == 0); // an instance's settings are the original's
+        if (m_group) {
+            const bool editable = !n->locked && n->instanceOf == 0; // an instance's settings are the original's
+            m_group->setEnabled(editable);
+            for (ParamGroupBox* box : std::as_const(m_sections))
+                box->setEnabled(editable);
+        }
         if (m_settings)
             m_settings->setEnabled(!n->locked);
         if (m_source)
@@ -494,6 +542,10 @@ void CompInspector::refreshRows()
         return;
     syncProxy();
     m_group->refresh(m_proxy, m_session->compFrame(), true);
+    for (ParamGroupBox* box : std::as_const(m_sections)) {
+        if (box != m_group)
+            box->refresh(m_proxy, m_session->compFrame(), true);
+    }
     for (ParamGroupBox* box : std::as_const(m_modifierBoxes))
         box->refresh(m_proxy, m_session->compFrame(), true);
     if (m_settings)

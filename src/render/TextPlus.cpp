@@ -9,7 +9,10 @@
 #include <QFontMetricsF>
 #include <QPainter>
 #include <QPainterPath>
+#include <QGlyphRun>
+#include <QRawFont>
 #include <QTextBoundaryFinder>
+#include <QTextLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -23,6 +26,18 @@ constexpr int kMaxCanvasMultiple = 3;
 constexpr double kShadowOffsetEm = 0.05;
 constexpr double kMinShadowPx = 2.0;
 constexpr int kShadowAlpha = 150;
+
+/// True when the text has a right-to-left character (Arabic, Hebrew, ...): such a line needs
+/// bidi reordering and joining, so it is shaped as a whole instead of one cluster at a time.
+bool hasRtl(const QString& text)
+{
+    for (const QChar c : text) {
+        const QChar::Direction d = c.direction();
+        if (d == QChar::DirR || d == QChar::DirAL || d == QChar::DirAN)
+            return true;
+    }
+    return false;
+}
 
 struct Line
 {
@@ -163,6 +178,9 @@ TextPlusLayout layoutTextPlus(const TitleStyle& s)
     {
         int from, len, idx;
         double x, w;
+        double rawX = 0; ///< x in the shaped line, without the kerning shift
+        QPainterPath shaped; ///< the shaped outline of an RTL line's cluster (origin: x, baseline)
+        bool hasShaped = false;
     };
     std::vector<std::vector<Cl>> lineClusters(lines.size());
     std::vector<double> widths(lines.size(), 0.0);
@@ -171,17 +189,72 @@ TextPlusLayout layoutTextPlus(const TitleStyle& s)
         QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, ln.text);
         int from = 0;
         double cum = 0;
+        // A line with RTL text is shaped as a whole by QTextLayout (bidi order, joining,
+        // ligatures); each cluster then gets its visual place and its own shaped outline.
+        QTextLayout shaper(ln.text, font);
+        QTextLine shapedLine;
+        const bool shapedLineOn = hasRtl(ln.text);
+        double shapedWidth = 0;
+        if (shapedLineOn) {
+            shaper.beginLayout();
+            shapedLine = shaper.createLine();
+            shapedLine.setLineWidth(1e7);
+            shapedLine.setPosition(QPointF(0, 0));
+            shaper.endLayout();
+            shapedWidth = shapedLine.naturalTextWidth();
+        }
         for (int to = finder.toNextBoundary(); to > 0; from = to, to = finder.toNextBoundary()) {
             Cl c;
             c.from = from;
             c.len = to - from;
             c.idx = clusterAt[std::min(ln.offset + from, int(s.text.size()))];
-            c.x = em.horizontalAdvance(ln.text.left(from)) + cum;
-            c.w = em.horizontalAdvance(ln.text.mid(from, to - from));
+            if (shapedLineOn) {
+                const double a = shapedLine.cursorToX(from, QTextLine::Leading);
+                const double b = shapedLine.cursorToX(to - 1, QTextLine::Trailing);
+                c.rawX = std::min(a, b);
+                c.x = c.rawX + cum;
+                c.w = std::abs(b - a);
+                c.hasShaped = true;
+            } else {
+                c.x = em.horizontalAdvance(ln.text.left(from)) + cum;
+                c.w = em.horizontalAdvance(ln.text.mid(from, to - from));
+            }
             cum += kern(c.idx);
             lineClusters[li].push_back(c);
         }
-        widths[li] = em.horizontalAdvance(ln.text) + cum;
+        if (shapedLineOn) {
+            std::vector<Cl>& cls = lineClusters[li];
+            const double lineAscent = shapedLine.ascent();
+            for (const QGlyphRun& run : shapedLine.glyphRuns()) {
+                const QRawFont raw = run.rawFont();
+                const QList<quint32> ids = run.glyphIndexes();
+                const QList<QPointF> pos = run.positions();
+                const QList<QPointF> adv = raw.advancesForGlyphIndexes(ids);
+                for (qsizetype gi = 0; gi < ids.size() && gi < pos.size(); ++gi) {
+                    const double mid = pos[gi].x() + (gi < adv.size() ? adv[gi].x() * 0.5 : 0.0);
+                    // The cluster whose visual span holds the middle of the glyph (the nearest
+                    // one for a mark or a ligature half).
+                    Cl* best = nullptr;
+                    double bestDist = 1e18;
+                    for (Cl& cl : cls) {
+                        const double d = mid < cl.rawX ? cl.rawX - mid
+                            : mid > cl.rawX + cl.w ? mid - cl.rawX - cl.w : 0.0;
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = &cl;
+                        }
+                    }
+                    if (!best)
+                        continue;
+                    QPainterPath gp = raw.pathForGlyph(ids[gi]);
+                    gp.translate(pos[gi].x() - best->rawX, pos[gi].y() - lineAscent);
+                    best->shaped.addPath(gp);
+                }
+            }
+            for (Cl& cl : cls)
+                cl.shaped.setFillRule(Qt::WindingFill);
+        }
+        widths[li] = (shapedLineOn ? shapedWidth : em.horizontalAdvance(ln.text)) + cum;
     }
 
     const double blockHeight = ascent + fm.descent() + double(lines.size() - 1) * lineStep;
@@ -207,6 +280,10 @@ TextPlusLayout layoutTextPlus(const TitleStyle& s)
             const int unitAt = lines[li].offset + c.from;
             g.shown = unitAt >= shown.size() || shown.testBit(unitAt);
             g.emoji = hasEmoji && emoji::containsEmoji(g.text);
+            if (c.hasShaped && !g.emoji) {
+                g.shaped = c.shaped;
+                g.hasShaped = true;
+            }
             QTransform t;
             switch (layout) {
             case TextPlus::Layout::Circle: {
@@ -295,7 +372,7 @@ TitleImage renderTextPlus(const TitleStyle& s)
                 drawn.push_back({std::move(bar), g.opacity});
             }
         }
-        if (!g.shown || g.text.trimmed().isEmpty())
+        if (!g.shown || (g.text.trimmed().isEmpty() && !g.hasShaped))
             continue;
         if (g.emoji) {
             bounds = bounds.united(g.xf.mapRect(QRectF(
@@ -305,7 +382,10 @@ TitleImage renderTextPlus(const TitleStyle& s)
         }
         QPainterPath p;
         p.setFillRule(Qt::WindingFill); // joined scripts overlap their own contours
-        p.addText(0, 0, layout.font, g.text);
+        if (g.hasShaped)
+            p = g.shaped;
+        else
+            p.addText(0, 0, layout.font, g.text);
         p = g.xf.map(p);
         bounds = bounds.united(p.boundingRect());
         drawn.push_back({std::move(p), g.opacity});

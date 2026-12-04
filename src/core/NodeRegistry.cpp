@@ -6,6 +6,8 @@
 #include "core/CurveParam.h"
 #include "core/EffectBuilders.h"
 
+#include <algorithm>
+
 #include <QCoreApplication>
 #include <QHash>
 
@@ -1232,6 +1234,31 @@ NodeRegistry::NodeRegistry()
         for (ParamDescriptor& p : d.params) {
             if (p.key == k::FollowDelay)
                 p.animatable = false;
+        }
+        // The Inspector groups the many parameters in collapsible sections (issue 22).
+        {
+            const QStringList sections = {tr("Text"), tr("Layout"), tr("Transform"), tr("Style"),
+                tr("Animation")};
+            const QStringList textKeys = {k::Text, k::Font, k::FontSize, k::Bold, k::Italic,
+                k::Underline, k::Strikethrough};
+            const QStringList layoutKeys = {k::LayoutType, k::Justify, k::JustifyV, k::FrameWidth,
+                k::FrameHeight, k::CircleRadius, k::CircleAngle, k::PathOffset, k::TextTracking,
+                k::LineSpacing, k::Kerning};
+            const QStringList transformKeys = {k::CenterX, k::CenterY, k::Angle};
+            const QStringList animationKeys = {k::WriteOnStart, k::WriteOnEnd, k::FollowDelay,
+                k::FollowX, k::FollowY, k::FollowSize, k::FollowAngle, k::FollowOpacity};
+            for (ParamDescriptor& p : d.params) {
+                const int index = textKeys.contains(p.key)        ? 0
+                    : layoutKeys.contains(p.key)                  ? 1
+                    : transformKeys.contains(p.key)               ? 2
+                    : animationKeys.contains(p.key)               ? 4
+                                                                  : 3;
+                p.section = sections.at(index);
+            }
+            std::stable_sort(d.params.begin(), d.params.end(),
+                [&](const ParamDescriptor& a, const ParamDescriptor& b) {
+                    return sections.indexOf(a.section) < sections.indexOf(b.section);
+                });
         }
         d.controls = ViewerControls::TextPath;
         add(d);

@@ -2044,6 +2044,7 @@ QCoreApplication::translate("kk::NodeRegistry", "An elliptical mask");
 QCoreApplication::translate("kk::NodeRegistry", "Angle");
 QCoreApplication::translate("kk::NodeRegistry", "Angle Variance");
 QCoreApplication::translate("kk::NodeRegistry", "Angle of View");
+QCoreApplication::translate("kk::NodeRegistry", "Animation");
 QCoreApplication::translate("kk::NodeRegistry", "Anti-Aliasing");
 QCoreApplication::translate("kk::NodeRegistry", "Anything closer to the camera than this is not drawn");
 QCoreApplication::translate("kk::NodeRegistry", "Anything further from the camera than this is not drawn");

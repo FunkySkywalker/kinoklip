@@ -26234,6 +26234,10 @@ Import files with %1 or drop them here.</source>
 <context>
     <name>kk::NodeRegistry</name>
     <message>
+        <source>Animation</source>
+        <translation>动画</translation>
+    </message>
+    <message>
         <source>Blend</source>
         <translation>混合</translation>
     </message>

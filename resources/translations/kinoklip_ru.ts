@@ -26278,6 +26278,10 @@ Import files with %1 or drop them here.</source>
 <context>
     <name>kk::NodeRegistry</name>
     <message>
+        <source>Animation</source>
+        <translation>Анимация</translation>
+    </message>
+    <message>
         <source>Blend</source>
         <translation>Смешение</translation>
     </message>

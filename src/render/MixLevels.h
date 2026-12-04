@@ -18,7 +18,7 @@ struct ChannelLevel
     quint64 id = 0; ///< TrackData::id or BusData::id
     float peak[2] = {0.0f, 0.0f}; ///< linear sample peak per side (post fader)
     float gainReductionDb = 0.0f; ///< dynamics reduction at the end of the block (>= 0)
-    bool mono = false; ///< mono channel: peak[1] repeats peak[0]
+    bool mono = false; ///< mono channel: both sides hold the louder side's peak (the bar shows peak[0])
 };
 
 /// Fixed-capacity list of channel levels (no allocation in the audio path).
