@@ -452,7 +452,8 @@ private slots:
                 Qt::AltModifier, Qt::NoScrollPhase, false);
             QCoreApplication::sendEvent(v.vp(), &wheel);
         };
-        // Default (Resolve): Alt+wheel zooms and the playhead keeps its place.
+        // "Zoom around: Playhead": Alt+wheel zooms and the playhead keeps its place.
+        EditBehaviour::setZoomAnchor(ZoomAnchor::Playhead);
         const double playheadX = v.w.layout().frameToX(100);
         const QPoint pointer(900, 200);
         altWheel(pointer);
@@ -485,11 +486,11 @@ private slots:
         auto* anchor = page->findChild<QComboBox*>(QStringLiteral("ZoomAnchor"));
         auto* scheme = page->findChild<QComboBox*>(QStringLiteral("WheelScheme"));
         QVERIFY(anchor && scheme);
-        QCOMPARE(EditBehaviour::fromSettings().zoomAnchor, ZoomAnchor::Playhead); // default
-        anchor->setCurrentIndex(anchor->findData(QStringLiteral("mouse")));
+        QCOMPARE(EditBehaviour::fromSettings().zoomAnchor, ZoomAnchor::Cursor); // default
+        anchor->setCurrentIndex(anchor->findData(QStringLiteral("playhead")));
         scheme->setCurrentIndex(scheme->findData(int(WheelScheme::Classic)));
         page->apply();
-        QCOMPARE(EditBehaviour::fromSettings().zoomAnchor, ZoomAnchor::Cursor);
+        QCOMPARE(EditBehaviour::fromSettings().zoomAnchor, ZoomAnchor::Playhead);
         QCOMPARE(EditBehaviour::fromSettings().wheelScheme, WheelScheme::Classic);
     }
 

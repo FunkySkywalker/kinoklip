@@ -110,7 +110,7 @@ dialogs in TimelinePanel), `mark.modify_marker` (Ctrl+M), `mark.delete_marker` (
 selected and in + out marks set, Backspace lifts and Delete extracts the marked range on the
 auto-select tracks; Ctrl+C / Ctrl+X copy / cut it. Ripple delete of clips makes the other
 sync-locked tracks follow where they have room. Mouse wheel: `EditBehaviour::wheelScheme`
-(Resolve: Alt zooms, Ctrl scrolls time, Shift scales the track heights) and `zoomAnchor`.
+(Resolve: Alt zooms, Ctrl scrolls time, Shift scales the track heights) and `zoomAnchor` (default: the pointer; the wheel zooms keep the frame / track under the pointer, see spec 223.2).
 
 Hooks the page / panel wire: `setSourceProvider()`, `setMatchFrameHandler()`,
 `setHandlePrompt()`, `setMarkerEditor()`, `setPasteAttributesPrompt()`, `setPlayingProvider()`

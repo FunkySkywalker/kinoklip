@@ -172,7 +172,7 @@ private slots:
         pick(keymap, otherProfile);
         field<QCheckBox>(d, "WelcomeVim")->setChecked(true);
         field<QCheckBox>(d, "WelcomeAnimate")->setChecked(!prefs::animationsEnabled());
-        pick(field<QComboBox>(d, "WelcomeZoom"), QStringLiteral("mouse"));
+        pick(field<QComboBox>(d, "WelcomeZoom"), QStringLiteral("playhead"));
         pick(field<QComboBox>(d, "WelcomeWheel"), int(WheelScheme::Classic));
         const bool tabs = EditBehaviour::fromSettings().timelineTabs;
         const bool ruler = EditBehaviour::fromSettings().rulerPressJumpsPlayhead;
@@ -197,7 +197,7 @@ private slots:
         QCOMPARE(f.actions.activeProfile(), otherProfile);
         QVERIFY(vimopts::enabled());
         QCOMPARE(prefs::animationsEnabled(), !animationsBefore);
-        QVERIFY(prefs::zoomAroundMouse());
+        QVERIFY(!prefs::zoomAroundMouse());
         QCOMPARE(EditBehaviour::fromSettings().wheelScheme, WheelScheme::Classic);
         QCOMPARE(EditBehaviour::fromSettings().timelineTabs, !tabs);
         QCOMPARE(EditBehaviour::fromSettings().rulerPressJumpsPlayhead, !ruler);
@@ -300,10 +300,10 @@ private slots:
         // Vim mode swaps the keycaps; the zoom choice reaches the timeline picture.
         field<QCheckBox>(d, "WelcomeVim")->setChecked(true);
         QVERIFY(hero->vim());
-        pick(field<QComboBox>(d, "WelcomeZoom"), QStringLiteral("mouse"));
+        pick(field<QComboBox>(d, "WelcomeZoom"), QStringLiteral("playhead"));
         auto* timeline = dynamic_cast<welcomeanim::TimelineHero*>(
             d->findChild<QWidget*>(QStringLiteral("WelcomeTimelineHero")));
-        QVERIFY(timeline && timeline->zoomAroundMouse());
+        QVERIFY(timeline && !timeline->zoomAroundMouse());
         d->reject();
         menulayout::setLayout(menulayout::Layout::Resolve);
     }

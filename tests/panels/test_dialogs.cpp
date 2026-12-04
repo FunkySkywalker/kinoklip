@@ -319,7 +319,7 @@ private slots:
         seconds("StillSeconds")->setValue(3.0);
         seconds("TransitionSeconds")->setValue(0.5);
         spin("MultiFrameNudge")->setValue(10);
-        combo("ZoomAnchor")->setCurrentIndex(1);
+        combo("ZoomAnchor")->setCurrentIndex(0); // playhead (the default is the mouse pointer)
         QComboBox* resolution = combo("PreviewQuality");
         QCOMPARE(resolution->currentData().toString(), QStringLiteral("full")); // the default
         resolution->setCurrentIndex(resolution->findData(QStringLiteral("half")));
@@ -341,7 +341,7 @@ private slots:
         QCOMPARE(prefs::autosaveMinutes(), 7);
         QCOMPARE(prefs::stillCacheMiB(), 512);
         QVERIFY(prefs::forceCpuRendering());
-        QVERIFY(prefs::zoomAroundMouse());
+        QVERIFY(!prefs::zoomAroundMouse());
         QCOMPARE(prefs::previewQuality(), QStringLiteral("half"));
         // The values reach the modules that read them.
         const EditBehaviour edit = EditBehaviour::fromSettings();
@@ -354,7 +354,7 @@ private slots:
         // A reopened dialog shows the stored values.
         PreferencesDialog again(nullptr);
         QCOMPARE(again.findChild<QSpinBox*>(QStringLiteral("StillCacheMiB"))->value(), 512);
-        QCOMPARE(again.findChild<QComboBox*>(QStringLiteral("ZoomAnchor"))->currentIndex(), 1);
+        QCOMPARE(again.findChild<QComboBox*>(QStringLiteral("ZoomAnchor"))->currentIndex(), 0);
         QSettings().clear();
     }
 

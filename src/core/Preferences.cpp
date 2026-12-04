@@ -225,7 +225,8 @@ void setPreviewQuality(const QString& id)
 
 bool zoomAroundMouse()
 {
-    return QSettings().value(QLatin1String(kZoomAnchor)).toString() == QLatin1String("mouse");
+    // Default: the mouse cursor (the frame under the pointer stays put, like Kdenlive / Premiere).
+    return QSettings().value(QLatin1String(kZoomAnchor)).toString() != QLatin1String("playhead");
 }
 
 bool showDefaultSmartBins()

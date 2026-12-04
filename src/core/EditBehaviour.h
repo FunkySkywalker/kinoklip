@@ -56,7 +56,7 @@ struct EditBehaviour
     bool trimToolSlideInNameBar = true;
     /// Fixed point of mouse-wheel zoom ("Timeline zooms around", spec 19.6). Keyboard zoom always
     /// keeps the playhead.
-    ZoomAnchor zoomAnchor = ZoomAnchor::Playhead;
+    ZoomAnchor zoomAnchor = ZoomAnchor::Cursor;
     /// Mouse wheel modifier convention (spec 19.3).
     WheelScheme wheelScheme = WheelScheme::Resolve;
     /// Open timelines are shown as tabs above the timeline (owner default, v2); off: one
