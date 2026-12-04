@@ -89,7 +89,9 @@ protected:
         p.fillRect(rect(), pal.color(QPalette::Window));
         const bool active = m_hover || m_pressed;
         const int line = active ? kActiveLinePx : kLinePx;
-        QColor color = active ? pal.color(QPalette::Highlight) : pal.color(QPalette::Mid);
+        QColor color = active ? pal.color(QPalette::Highlight)
+            : style::kinoklipActive() ? style::colors(pal).barLine // R21: 1 px #090909 lines
+                                      : pal.color(QPalette::Mid);
         if (m_hover && !m_pressed)
             color.setAlphaF(0.7f);
         QRect bar = rect();
