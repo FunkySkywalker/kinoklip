@@ -132,7 +132,7 @@ bool glyphButton(const QWidget* w)
     if (!tb || flag(w, "kkPage") || flag(w, "kkTab"))
         return false;
     return flag(w, "kkFrameless")
-        || (tb->autoRaise() && !tb->menu() && tb->toolButtonStyle() == Qt::ToolButtonIconOnly);
+        || (tb->autoRaise() && !tb->menu() && !tb->icon().isNull() && tb->toolButtonStyle() == Qt::ToolButtonIconOnly);
 }
 
 bool selectedToolButton(const QWidget* w)
