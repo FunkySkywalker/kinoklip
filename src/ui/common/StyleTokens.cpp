@@ -65,6 +65,24 @@ Colors colors(const QPalette& p)
     c.wheelRingOuter = c.dark ? mix(c.window, black, 0.75) : mix(c.window, black, 0.25);
     c.wheelLine = mix(c.wheelDisc, c.text, 0.22);
     c.nodeFill = c.dark ? mix(c.window, black, 0.28) : mix(c.window, white, 0.5);
+    {
+        const bool redish = c.accent.hslHue() < 20 || c.accent.hslHue() > 340;
+        c.hot = (c.dark && redish) ? QColor(230, 75, 61) : c.accent;
+        c.field = c.dark ? mix(c.window, black, 0.22) : c.well;
+        c.fieldBorder = c.dark ? mix(c.window, black, 0.82) : c.border;
+        c.toolIcon = c.dark ? QColor(125, 125, 125) : mix(c.window, c.text, 0.6);
+        c.toolIconHover = c.dark ? QColor(220, 220, 221) : c.text;
+        c.toolIconOn = c.dark ? white : black;
+        c.menuHighlight = c.dark ? c.field : mix(c.window, black, 0.08);
+        c.menuText = c.dark ? mix(c.window, c.text, 0.82) : c.text;
+        c.menuTextSel = c.dark ? QColor(232, 238, 242) : c.text;
+        c.menuTextDisabled = mix(c.window, c.text, 0.32);
+        c.scrollTrack = c.dark ? mix(c.window, white, 0.025) : mix(c.window, black, 0.04);
+        c.scrollThumb = c.dark ? QColor(90, 95, 102) : mix(c.window, black, 0.35);
+        c.handle = c.dark ? QColor(145, 145, 145) : c.handle; // slider knob (R21 #919191), the same in every state
+        c.tipBase = c.dark ? black : p.color(QPalette::Active, QPalette::ToolTipBase);
+        c.tipText = c.dark ? QColor(238, 242, 246) : p.color(QPalette::Active, QPalette::ToolTipText);
+    }
     c.nodeBorder = c.dark ? mix(c.window, black, 0.6) : mix(c.window, black, 0.25);
     return c;
 }

@@ -7,6 +7,8 @@
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QAbstractSpinBox>
+#include <QAction>
+#include <QActionGroup>
 #include <QComboBox>
 #include <QFontMetrics>
 #include <QIcon>
@@ -27,7 +29,9 @@
 #include <QStyleOptionSpinBox>
 #include <QStyleOptionTab>
 #include <QStyleOptionToolButton>
+#include <QStyleOptionViewItem>
 #include <QTabBar>
+#include <QToolButton>
 
 #include <algorithm>
 
@@ -108,12 +112,46 @@ QIcon tintedIcon(const QIcon& icon, const QSize& size, qreal dpr, const QColor& 
     q.setCompositionMode(QPainter::CompositionMode_SourceIn);
     q.fillRect(pm.rect(), color);
     q.end();
-    return QIcon(pm);
+    QIcon out; // the same pixmap for every mode, so the style does not shade it again
+    for (QIcon::Mode mode : {QIcon::Normal, QIcon::Active, QIcon::Selected, QIcon::Disabled})
+        for (QIcon::State st : {QIcon::Off, QIcon::On})
+            out.addPixmap(pm, mode, st);
+    return out;
 }
 
 bool flag(const QWidget* w, const char* name)
 {
     return w && w->property(name).toBool();
+}
+
+/// An icon button drawn as a bare glyph (no plate): Resolve's tool bar, transport and panel header
+/// buttons grey at rest, light on hover, white when on, red for the selected edit tool.
+bool glyphButton(const QWidget* w)
+{
+    const auto* tb = qobject_cast<const QToolButton*>(w);
+    if (!tb || flag(w, "kkPage") || flag(w, "kkTab"))
+        return false;
+    return flag(w, "kkFrameless")
+        || (tb->autoRaise() && !tb->menu() && tb->toolButtonStyle() == Qt::ToolButtonIconOnly);
+}
+
+bool selectedToolButton(const QWidget* w)
+{
+    const auto* tb = qobject_cast<const QToolButton*>(w);
+    const QAction* a = tb ? tb->defaultAction() : nullptr;
+    return a && a->actionGroup() && a->actionGroup()->isExclusive();
+}
+
+/// Brightness of a toolbar glyph for the state flags (the colours of Resolve's tool bar).
+QColor glyphColor(const tk::Colors& c, bool enabled, bool hover, bool pressed, bool isOn, bool selectedTool)
+{
+    if (!enabled)
+        return tk::mix(c.window, c.toolIcon, 0.5);
+    if (isOn && selectedTool)
+        return c.hot;
+    if (isOn)
+        return c.toolIconOn;
+    return (hover || pressed) ? c.toolIconHover : c.toolIcon;
 }
 
 bool isToggleWidget(const QWidget* w)
@@ -137,6 +175,15 @@ KinoklipStyle::KinoklipStyle()
 void KinoklipStyle::polish(QWidget* widget)
 {
     QProxyStyle::polish(widget);
+    if (widget->inherits("QTipLabel")) {
+        const tk::Colors c = tk::colors(widget->palette());
+        QPalette pal = widget->palette();
+        pal.setColor(QPalette::ToolTipBase, c.tipBase);
+        pal.setColor(QPalette::ToolTipText, c.tipText);
+        pal.setColor(QPalette::WindowText, c.tipText);
+        pal.setColor(QPalette::Window, c.tipBase);
+        widget->setPalette(pal);
+    }
     if (qobject_cast<QAbstractButton*>(widget) || qobject_cast<QComboBox*>(widget)
         || qobject_cast<QAbstractSpinBox*>(widget) || qobject_cast<QScrollBar*>(widget)
         || qobject_cast<QSlider*>(widget) || qobject_cast<QTabBar*>(widget)
@@ -174,7 +221,7 @@ int KinoklipStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, c
     case PM_SpinBoxFrameWidth:
     case PM_ComboBoxFrameWidth: return tk::kLine;
     case PM_MenuPanelWidth: return tk::kLine;
-    case PM_MenuHMargin:
+    case PM_MenuHMargin: return 0;
     case PM_MenuVMargin: return tk::kMenuPadding;
     case PM_TabBarTabHSpace: return tk::kPaddingH * 2;
     case PM_TabBarTabVSpace: return tk::kPaddingV * 2;
@@ -227,18 +274,15 @@ QSize KinoklipStyle::sizeFromContents(
         if (!item)
             break;
         if (item->menuItemType == QStyleOptionMenuItem::Separator)
-            return QSize(10, 7);
+            return QSize(10, tk::kMenuSeparator);
         const QFontMetrics fm(item->font);
         const QString text = item->text.section(QLatin1Char('\t'), 0, 0);
         const QString shortcut = item->text.section(QLatin1Char('\t'), 1);
-        const bool withColumn = item->menuHasCheckableItems || item->maxIconWidth > 0;
-        int w = tk::kPaddingH * 2 + fm.horizontalAdvance(text);
-        if (withColumn)
-            w += std::max(item->maxIconWidth, 16) + 6;
+        int w = tk::kMenuTextIndent + fm.horizontalAdvance(text) + tk::kMenuShortcutPad;
         if (!shortcut.isEmpty())
             w += 24 + fm.horizontalAdvance(shortcut);
         if (item->menuItemType == QStyleOptionMenuItem::SubMenu)
-            w += 24; // room for the arrow after long titles (as MenuMetricsStyle does)
+            w += 16; // room for the arrow after long titles
         s = QSize(w, std::max(tk::kMenuItemHeight, fm.height() + 2 * tk::kPaddingV + 1));
         break;
     }
@@ -331,7 +375,7 @@ QRect KinoklipStyle::subControlRect(
         if (!sp)
             break;
         const QRect r = sp->rect;
-        const int bw = sp->buttonSymbols == QAbstractSpinBox::NoButtons ? 0 : tk::kSpinButtons;
+        const int bw = 0; // no step arrows (Resolve)
         switch (sub) {
         case SC_SpinBoxFrame: return r;
         case SC_SpinBoxUp: return bw ? QRect(r.right() - bw, r.y() + 1, bw, r.height() / 2 - 1) : QRect();
@@ -389,22 +433,42 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
     const bool pressed = enabled && on(o, State_Sunken);
     switch (element) {
     case PE_PanelButtonCommand: {
+        if (glyphButton(widget) && c.dark)
+            return; // a bare glyph: no face of any kind
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
-        QColor fill = c.button;
-        if (on(o, State_On))
+        // Resolve: a pill with the panel's own face and a thin grey outline; the outline turns red on
+        // hover, a pressed button fills near-black (the default button is only red on hover).
+        const bool toolFace = qobject_cast<const QToolButton*>(widget) != nullptr; // framed tool buttons keep the plate
+        QColor fill = toolFace ? c.button : QColor(Qt::transparent);
+        QColor line = c.border;
+        if (toolFace) {
+            if (on(o, State_On))
+                fill = c.accent;
+            else if (pressed)
+                fill = c.buttonPressed;
+            else if (hover)
+                fill = c.buttonHover;
+            if (!enabled)
+                fill = withAlpha(fill, 140);
+        } else if (on(o, State_On)) {
             fill = c.accent;
-        else if (pressed)
-            fill = c.buttonPressed;
-        else if (hover)
-            fill = c.buttonHover;
+            line = Qt::transparent;
+        } else if (pressed) {
+            fill = c.field;
+            line = c.hot;
+        } else if (hover) {
+            line = c.hot;
+        }
         if (!enabled)
-            fill = withAlpha(fill, 140);
-        p->setPen(on(o, State_On) ? Qt::NoPen : QPen(c.border, tk::kLine));
+            line = withAlpha(line, 90);
+        const QRectF pill = QRectF(o->rect).adjusted(0.5, 0.5, -0.5, -0.5);
+        const double radius = (c.dark && !toolFace) ? pill.height() / 2 : tk::kRadius;
+        p->setPen(line.alpha() ? QPen(line, tk::kLine) : QPen(Qt::NoPen));
         p->setBrush(fill);
-        p->drawRoundedRect(QRectF(o->rect).adjusted(0.5, 0.5, -0.5, -0.5), tk::kRadius, tk::kRadius);
+        p->drawRoundedRect(pill, radius, radius);
         if (enabled && on(o, State_HasFocus) && on(o, State_KeyboardFocusChange))
-            ring(p, QRectF(o->rect), tk::kRadius, c.focus);
+            ring(p, QRectF(o->rect), radius, c.focus);
         p->restore();
         return;
     }
@@ -414,7 +478,9 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
         // plate here put dark corners on the current page's square block.
         if (flag(widget, "kkPage"))
             return;
-        const bool frameless = flag(widget, "kkFrameless") || flag(widget, "kkTab");
+        const bool frameless = glyphButton(widget) || flag(widget, "kkTab");
+        if (frameless && !flag(widget, "kkTab"))
+            return; // a bare glyph: the tint shows the state
         if (!(hover || pressed || (on(o, State_On) && !frameless)))
             return;
         p->save();
@@ -439,11 +505,11 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
             return; // inside a spin box or combo box: they draw the well
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
-        p->setPen(QPen(c.border, tk::kLine));
-        p->setBrush(on(o, State_MouseOver) && enabled ? c.wellHover : c.well);
+        p->setPen(QPen(c.fieldBorder, tk::kLine));
+        p->setBrush(c.field);
         p->drawRoundedRect(QRectF(o->rect).adjusted(0.5, 0.5, -0.5, -0.5), tk::kWellRadius, tk::kWellRadius);
         if (enabled && on(o, State_HasFocus))
-            ring(p, QRectF(o->rect), tk::kWellRadius, c.focus);
+            ring(p, QRectF(o->rect), tk::kWellRadius, c.hot);
         p->restore();
         return;
     }
@@ -481,19 +547,16 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
         const bool radio = element == PE_IndicatorRadioButton;
         const double radius = radio ? box.width() / 2 : tk::kWellRadius;
         p->setPen(Qt::NoPen);
-        QColor fill = hover ? c.wellHover : c.well;
-        if ((checked || partial) && !radio)
-            fill = c.accent;
+        // Resolve: a near-black box or disc with a dark outline; the mark is white (no red fill).
+        QColor fill = c.field;
         if (!enabled)
             fill = withAlpha(fill, 120);
         p->setBrush(fill);
         p->drawRoundedRect(box, radius, radius);
-        if (!radio && !checked && !partial) {
-            p->setPen(QPen(c.border, 1));
-            p->setBrush(Qt::NoBrush);
-            p->drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
-        }
-        const QColor mark = !enabled ? c.textDisabled : (radio ? c.accent : c.accentText);
+        p->setPen(QPen(enabled ? c.fieldBorder : withAlpha(c.fieldBorder, 120), 1));
+        p->setBrush(Qt::NoBrush);
+        p->drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+        const QColor mark = !enabled ? c.textDisabled : c.toolIconOn;
         if (radio && checked) {
             p->setPen(Qt::NoPen);
             p->setBrush(mark);
@@ -534,12 +597,24 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
     }
     case PE_FrameGroupBox: return; // drawn with the header bar in drawComplexControl
     case PE_FrameMenu:
-    case PE_PanelMenu:
+    case PE_PanelMenu: {
+        // Resolve: the menu is the panel colour inside a near-black outline.
+        p->save();
+        p->setPen(QPen(c.dark ? c.barLine : c.border, 1));
+        p->setBrush(element == PE_FrameMenu ? Qt::NoBrush : QBrush(c.dark ? c.window : c.popup));
+        p->drawRect(hairline(o->rect));
+        p->restore();
+        return;
+    }
     case PE_PanelTipLabel: {
         p->save();
-        p->setPen(QPen(c.border, 1));
-        p->setBrush(c.popup);
-        p->drawRect(hairline(o->rect));
+        if (c.dark) {
+            p->fillRect(o->rect, c.tipBase); // a black box, no outline
+        } else {
+            p->setPen(QPen(c.border, 1));
+            p->setBrush(c.popup);
+            p->drawRect(hairline(o->rect));
+        }
         p->restore();
         return;
     }
@@ -555,6 +630,17 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
     const tk::Colors& c = colorsFor(o->palette);
     const bool enabled = on(o, State_Enabled);
     switch (element) {
+    case CE_PushButtonLabel: {
+        if (const auto* bo = qstyleoption_cast<const QStyleOptionButton*>(o);
+            bo && c.dark && enabled && (on(o, State_MouseOver) || on(o, State_Sunken)) && !on(o, State_On)) {
+            QStyleOptionButton copy(*bo);
+            copy.palette.setColor(QPalette::ButtonText, c.toolIconOn);
+            copy.palette.setColor(QPalette::WindowText, c.toolIconOn);
+            QProxyStyle::drawControl(element, &copy, p, widget);
+            return;
+        }
+        break;
+    }
     case CE_TabBarTabShape: {
         const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(o);
         if (!tab)
@@ -562,8 +648,19 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         const bool selected = on(o, State_Selected);
         const bool hover = enabled && on(o, State_MouseOver);
         p->save();
-        if (hover && !selected)
-            p->fillRect(o->rect, c.toolHover);
+        if (hover && !selected) { // Resolve: a grey underline under the hovered tab
+            const QRect r = o->rect;
+            const QColor grey = tk::mix(c.window, c.text, 0.45);
+            switch (tab->shape) {
+            case QTabBar::RoundedSouth:
+            case QTabBar::TriangularSouth: p->fillRect(QRect(r.left(), r.top(), r.width(), tk::kTabUnderline), grey); break;
+            case QTabBar::RoundedWest:
+            case QTabBar::TriangularWest: p->fillRect(QRect(r.right() - tk::kTabUnderline + 1, r.top(), tk::kTabUnderline, r.height()), grey); break;
+            case QTabBar::RoundedEast:
+            case QTabBar::TriangularEast: p->fillRect(QRect(r.left(), r.top(), tk::kTabUnderline, r.height()), grey); break;
+            default: p->fillRect(QRect(r.left(), r.bottom() - tk::kTabUnderline + 1, r.width(), tk::kTabUnderline), grey); break;
+            }
+        }
         if (selected) {
             const QRect r = o->rect;
             switch (tab->shape) {
@@ -597,9 +694,8 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
             break;
         p->save();
         if (item->menuItemType == QStyleOptionMenuItem::Separator) {
-            p->setPen(c.border);
-            const int y = item->rect.center().y();
-            p->drawLine(item->rect.left() + tk::kPaddingH, y, item->rect.right() - tk::kPaddingH, y);
+            // Resolve: a full-width 1 px line in a 7 px row.
+            p->fillRect(QRect(item->rect.left(), item->rect.top() + tk::kMenuSeparator / 2, item->rect.width(), tk::kLine), c.border);
             p->restore();
             return;
         }
@@ -608,51 +704,45 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
             return;
         }
         const bool selected = enabled && on(o, State_Selected);
-        if (selected) {
-            p->setPen(Qt::NoPen);
-            p->setBrush(c.toolPressed);
-            p->drawRect(item->rect);
-        }
-        const QColor fg = enabled ? c.text : c.textDisabled;
-        const bool withColumn = item->menuHasCheckableItems || item->maxIconWidth > 0;
-        const int column = withColumn ? std::max(item->maxIconWidth, 16) : 0;
-        QRect inner = item->rect.adjusted(tk::kPaddingH, 0, -tk::kPaddingH, 0);
-        if (withColumn) {
-            const QRect col(inner.left(), inner.top(), column, inner.height());
-            if (item->checkType != QStyleOptionMenuItem::NotCheckable && item->checked) {
-                p->setRenderHint(QPainter::Antialiasing);
-                if (item->checkType == QStyleOptionMenuItem::Exclusive) {
-                    p->setPen(Qt::NoPen);
-                    p->setBrush(c.accent);
-                    p->drawEllipse(col.center(), 3, 3);
-                } else {
-                    p->setPen(QPen(c.accent, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                    QPolygonF tick;
-                    const QPointF m = col.center();
-                    tick << QPointF(m.x() - 4, m.y()) << QPointF(m.x() - 1.2, m.y() + 3) << QPointF(m.x() + 4, m.y() - 3);
-                    p->drawPolyline(tick);
-                }
-            } else if (!item->icon.isNull()) {
-                const QIcon::Mode mode = enabled ? (selected ? QIcon::Active : QIcon::Normal) : QIcon::Disabled;
-                const QPixmap pm = item->icon.pixmap(QSize(column, column), widget ? widget->devicePixelRatioF() : 1.0, mode, item->checked ? QIcon::On : QIcon::Off);
-                const QSizeF sz = pm.deviceIndependentSize();
-                p->drawPixmap(QPointF(col.center().x() - sz.width() / 2, col.center().y() - sz.height() / 2), pm);
+        if (selected)
+            p->fillRect(item->rect, c.menuHighlight); // a darker band, the text turns brighter
+        const QColor fg = !enabled ? c.menuTextDisabled : selected ? c.menuTextSel : c.menuText;
+        const QRect r = item->rect;
+        const QRect col(r.left() + 7, r.top(), 9, r.height());
+        if (item->checkType != QStyleOptionMenuItem::NotCheckable && item->checked) {
+            p->setRenderHint(QPainter::Antialiasing);
+            if (item->checkType == QStyleOptionMenuItem::Exclusive) {
+                p->setPen(Qt::NoPen);
+                p->setBrush(fg);
+                p->drawEllipse(col.center() + QPointF(0.5, 0.5), 2.5, 2.5);
+            } else {
+                p->setPen(QPen(fg, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                QPolygonF tick;
+                const QPointF m = QPointF(col.center()) + QPointF(0.5, 0.5);
+                tick << QPointF(m.x() - 4, m.y() + 0.5) << QPointF(m.x() - 1.5, m.y() + 3) << QPointF(m.x() + 4.2, m.y() - 3.5);
+                p->drawPolyline(tick);
             }
-            inner.setLeft(inner.left() + column + 6);
+        } else if (!item->icon.isNull()) {
+            const int side = std::min(16, r.height() - 2);
+            const QIcon::Mode mode = enabled ? (selected ? QIcon::Active : QIcon::Normal) : QIcon::Disabled;
+            const QPixmap pm = item->icon.pixmap(QSize(side, side), widget ? widget->devicePixelRatioF() : 1.0, mode, item->checked ? QIcon::On : QIcon::Off);
+            const QSizeF sz = pm.deviceIndependentSize();
+            p->drawPixmap(QPointF(col.center().x() + 0.5 - sz.width() / 2, r.center().y() + 0.5 - sz.height() / 2), pm);
         }
-        const int arrowRoom = item->menuItemType == QStyleOptionMenuItem::SubMenu ? 14 : 0;
-        inner.setRight(inner.right() - arrowRoom);
+        QRect inner(r.left() + tk::kMenuTextIndent, r.top(), r.width() - tk::kMenuTextIndent - 8, r.height());
         p->setFont(item->font);
         p->setPen(fg);
         const QString text = item->text.section(QLatin1Char('\t'), 0, 0);
         const QString shortcut = item->text.section(QLatin1Char('\t'), 1);
         p->drawText(inner, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextShowMnemonic | Qt::TextDontClip | Qt::TextSingleLine, text);
         if (!shortcut.isEmpty()) {
-            p->setPen(enabled ? tk::mix(c.window, c.text, 0.6) : c.textDisabled);
-            p->drawText(inner, Qt::AlignRight | Qt::AlignVCenter | Qt::TextSingleLine, shortcut);
+            // The shortcuts share one column, left aligned (Resolve), set back from the right edge.
+            const int reserved = std::max(item->reservedShortcutWidth, QFontMetrics(item->font).horizontalAdvance(shortcut));
+            const int x = r.right() + 1 - tk::kMenuShortcutPad - reserved;
+            p->drawText(QRect(x, r.top(), reserved + 4, r.height()), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, shortcut);
         }
         if (item->menuItemType == QStyleOptionMenuItem::SubMenu)
-            chevron(p, QRectF(item->rect.right() - tk::kPaddingH - 8, item->rect.top(), 8, item->rect.height()), 0, fg, 3.0);
+            chevron(p, QRectF(r.right() - 16, r.top(), 8, r.height()), 0, fg, 3.5);
         p->restore();
         return;
     }
@@ -723,6 +813,25 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         p->restore();
         return;
     }
+    case CE_ItemViewItem: {
+        // Resolve: a combo box list and a settings sidebar highlight like a menu: a darker band, brighter text.
+        if (c.dark && widget && widget->parentWidget() && widget->parentWidget()->inherits("QComboBoxPrivateContainer")) {
+            if (const auto* vi = qstyleoption_cast<const QStyleOptionViewItem*>(o)) {
+                const bool lit = enabled && (on(o, State_Selected) || on(o, State_MouseOver));
+                if (lit)
+                    p->fillRect(o->rect, c.menuHighlight);
+                QStyleOptionViewItem copy(*vi);
+                copy.state &= ~(State_Selected | State_MouseOver);
+                const QColor fg = !enabled ? c.menuTextDisabled : lit ? c.menuTextSel : c.menuText;
+                copy.palette.setColor(QPalette::Text, fg);
+                copy.palette.setColor(QPalette::WindowText, fg);
+                copy.palette.setColor(QPalette::HighlightedText, fg);
+                QProxyStyle::drawControl(element, &copy, p, widget);
+                return;
+            }
+        }
+        break;
+    }
     case CE_HeaderSection: {
         p->save();
         p->fillRect(o->rect, (enabled && on(o, State_MouseOver)) ? tk::mix(c.header, c.text, 0.06) : c.header);
@@ -757,6 +866,24 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         p->setRenderHint(QPainter::Antialiasing);
         const QRect slider = subControlRect(control, o, SC_ScrollBarSlider, widget);
         const bool horizontal = sb->orientation == Qt::Horizontal;
+        const bool scrollable = sb->maximum > sb->minimum;
+        if (c.dark) {
+            // Resolve: a track with a pill thumb in a near-black outline; hover and drag change nothing.
+            if (!scrollable) {
+                p->restore();
+                return;
+            }
+            p->fillRect(o->rect, enabled ? c.scrollTrack : withAlpha(c.scrollTrack, 120));
+            QRectF thumb(slider);
+            thumb = horizontal ? thumb.adjusted(0, 1, 0, -1) : thumb.adjusted(1, 0, -1, 0);
+            const QRectF edge = thumb.adjusted(0.5, 0.5, -0.5, -0.5);
+            const double radius = std::min(edge.width(), edge.height()) / 2;
+            p->setPen(QPen(c.barLine, 1));
+            p->setBrush(enabled ? c.scrollThumb : withAlpha(c.scrollThumb, 90));
+            p->drawRoundedRect(edge, radius, radius);
+            p->restore();
+            return;
+        }
         const bool grabbed = on(o, State_Sunken) && (sb->activeSubControls & SC_ScrollBarSlider);
         const bool over = hover && (sb->activeSubControls & SC_ScrollBarSlider);
         QColor col = tk::mix(c.window, c.text, c.dark ? 0.22 : 0.30);
@@ -771,7 +898,7 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
             bar = QRectF(slider.x(), slider.center().y() - w / 2.0 + 0.5, slider.width(), w);
         else
             bar = QRectF(slider.center().x() - w / 2.0 + 0.5, slider.y(), w, slider.height());
-        if (sb->maximum > sb->minimum) {
+        if (scrollable) {
             p->setPen(Qt::NoPen);
             p->setBrush(enabled ? col : withAlpha(col, 80));
             p->drawRoundedRect(bar, w / 2.0, w / 2.0);
@@ -808,10 +935,12 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         }
         const bool grabbed = on(o, State_Sunken) && (sl->activeSubControls & SC_SliderHandle);
         QColor col = c.handle;
-        if (grabbed)
-            col = c.accent;
-        else if (hover && (sl->activeSubControls & SC_SliderHandle))
-            col = col.lighter(120);
+        if (!c.dark) {
+            if (grabbed)
+                col = c.accent;
+            else if (hover && (sl->activeSubControls & SC_SliderHandle))
+                col = col.lighter(120);
+        }
         p->setBrush(enabled ? col : withAlpha(col, 90));
         p->drawEllipse(QRectF(handle).center(), tk::kHandle / 2.0 - 1.0, tk::kHandle / 2.0 - 1.0);
         if (enabled && on(o, State_HasFocus) && on(o, State_KeyboardFocusChange)) {
@@ -829,14 +958,14 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
         if (sp->frame) {
-            p->setPen(QPen(c.border, tk::kLine));
-            p->setBrush(hover ? c.wellHover : c.well);
+            p->setPen(QPen(c.fieldBorder, tk::kLine));
+            p->setBrush(c.field);
             p->drawRoundedRect(QRectF(o->rect).adjusted(0.5, 0.5, -0.5, -0.5), tk::kWellRadius, tk::kWellRadius);
             if (enabled && on(o, State_HasFocus))
-                ring(p, QRectF(o->rect), tk::kWellRadius, c.focus);
+                ring(p, QRectF(o->rect), tk::kWellRadius, c.hot);
         }
         p->restore();
-        if (sp->buttonSymbols != QAbstractSpinBox::NoButtons && (hover || on(o, State_HasFocus))) {
+        if (false) { // Resolve's number fields are plain boxes: no step arrows (wheel, keys and drag still step)
             const QRect up = subControlRect(control, o, SC_SpinBoxUp, widget);
             const QRect down = subControlRect(control, o, SC_SpinBoxDown, widget);
             const bool upOn = sp->stepEnabled & QAbstractSpinBox::StepUpEnabled;
@@ -854,15 +983,15 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         p->save();
         p->setRenderHint(QPainter::Antialiasing);
         if (cb->frame) {
-            p->setPen(QPen(c.border, tk::kLine));
-            p->setBrush(hover || on(o, State_On) ? c.wellHover : c.well);
+            p->setPen(QPen(c.fieldBorder, tk::kLine));
+            p->setBrush(c.field);
             p->drawRoundedRect(QRectF(o->rect).adjusted(0.5, 0.5, -0.5, -0.5), tk::kWellRadius, tk::kWellRadius);
             if (enabled && on(o, State_HasFocus))
-                ring(p, QRectF(o->rect), tk::kWellRadius, c.focus);
+                ring(p, QRectF(o->rect), tk::kWellRadius, c.hot);
         }
         p->restore();
         chevron(p, QRectF(subControlRect(control, o, SC_ComboBoxArrow, widget)), 1,
-            enabled ? tk::mix(c.well, c.text, 0.7) : c.textDisabled, 3.0);
+            enabled ? tk::mix(c.field, c.text, 0.7) : c.textDisabled, 3.0);
         return;
     }
     case CC_ToolButton: {
@@ -890,7 +1019,7 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
                 enabled ? tk::mix(c.window, c.text, 0.9) : c.textDisabled, 3.0);
             return;
         }
-        if (!flag(widget, "kkFrameless") && !page && !tab)
+        if (!glyphButton(widget) && !page && !tab)
             break;
         // Bar buttons (top toolbar, page bar, tab-like tool buttons): no frame; the current one has
         // brighter text and icon, the rest dimmer; the icon is tinted like the text.
@@ -902,23 +1031,32 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         const QColor bright = c.dark ? QColor(255, 255, 255) : QColor(0, 0, 0); // current: white (7:1 and more)
         const bool current = on(o, State_On) || hover;
         // Page bar: the other pages are dim grey like R21's; elsewhere clearly readable.
-        const QColor col = current ? bright
+        const bool glyphOnly = glyphButton(widget) && tb->toolButtonStyle == Qt::ToolButtonIconOnly && c.dark;
+        const QColor col = glyphOnly ? glyphColor(c, enabled, hover, on(o, State_Sunken), on(o, State_On), selectedToolButton(widget))
+                         : current ? bright
                                    : tk::mix(c.window, c.text, !enabled ? 0.4 : page ? 0.6 : 0.65);
         pal.setColor(QPalette::ButtonText, col);
         pal.setColor(QPalette::WindowText, col);
         copy.palette = pal;
+        copy.state |= State_AutoRaise; // Fusion then asks for the (empty) tool plate, not a button face
+        if (glyphOnly)
+            copy.iconSize = copy.iconSize.boundedTo(QSize(tk::kIconMax, tk::kIconMax));
         if (!tb->icon.isNull() && page && on(o, State_On) && enabled)
             // The current page keeps its multicoloured icon: the Kinoklip set's <name>-active.svg
             // (QIcon::On state) is drawn untinted by the icon engine.
             copy.icon = tb->icon;
         else if (!tb->icon.isNull())
-            copy.icon = tintedIcon(tb->icon, tb->iconSize, widget->devicePixelRatioF(), col, on(o, State_On) ? QIcon::On : QIcon::Off);
+            copy.icon = tintedIcon(tb->icon, copy.iconSize, widget->devicePixelRatioF(), col, on(o, State_On) ? QIcon::On : QIcon::Off);
         if (page && on(o, State_On))
             p->fillRect(o->rect, c.pageActive);
         QProxyStyle::drawComplexControl(control, &copy, p, widget);
         if (page && on(o, State_On)) { // R21: a 2 px red line under the current page
             const int h = tk::kPageUnderline;
             p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), c.mark);
+        }
+        if (page && hover && !on(o, State_On)) { // hovered page: a grey underline and the brighter label
+            const int h = tk::kPageUnderline;
+            p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), tk::mix(c.window, c.text, 0.55));
         }
         if (tab && on(o, State_On)) { // the current page is the near-black tile only
             const int h = tk::kTabUnderline;
