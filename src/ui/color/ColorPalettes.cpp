@@ -741,11 +741,13 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
     markVimForm(this);
     setObjectName(QStringLiteral("WindowsPanel"));
     auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(6, 2, 6, 4);
-    layout->setSpacing(8);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
 
     // Left: create buttons and the node's windows.
-    auto* left = new QVBoxLayout;
+    auto* leftBox = new QWidget(this);
+    auto* left = new QVBoxLayout(leftBox);
+    left->setContentsMargins(6, 4, 6, 4);
     left->setSpacing(2);
     auto* shapes = new QHBoxLayout;
     shapes->setSpacing(1);
@@ -802,14 +804,26 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
     listTools->addWidget(m_clearShapeKeys);
     listTools->addStretch(1);
     left->addLayout(listTools);
-    layout->addLayout(left, 2);
+    layout->addWidget(leftBox, 1);
+    auto* sideLine = new QFrame(this);
+    sideLine->setFixedWidth(1);
+    sideLine->setAutoFillBackground(true);
+    QPalette sp = sideLine->palette();
+    sp.setColor(QPalette::Window, style::mix(sp.color(QPalette::Window), Qt::black, 0.78));
+    sideLine->setPalette(sp);
+    layout->addWidget(sideLine);
 
     // Right: the selected window's values.
     m_fieldsBox = new QWidget(this);
     auto* grid = new QGridLayout(m_fieldsBox);
-    grid->setContentsMargins(0, 0, 0, 0);
+    m_fieldsBox->setFixedWidth(255);
+    grid->setContentsMargins(10, 8, 12, 8);
     grid->setHorizontalSpacing(6);
-    grid->setVerticalSpacing(3);
+    grid->setVerticalSpacing(5);
+    auto* transformTitle = new QLabel(tr("Transform"), m_fieldsBox);
+    auto* softTitle = new QLabel(tr("Softness"), m_fieldsBox);
+    grid->addWidget(transformTitle, 0, 0, 1, 5);
+    grid->addWidget(softTitle, 4, 0, 1, 5);
     struct Spec
     {
         const QString* key;
@@ -827,8 +841,15 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
         f->setObjectName(QStringLiteral("Window_") + *s.key);
         // Two columns of label + field (columns 0-1 and 3-4 would leave a gap: 0, 1 | 2, 3).
         const int col = (i % 2) * 3;
-        grid->addWidget(label, i / 2, col, Qt::AlignRight | Qt::AlignVCenter);
-        grid->addWidget(f, i / 2, col + 1);
+        const int gridRow = i < 6 ? 1 + i / 2 : 5;
+        f->setCompact(true);
+        f->setFixedSize(46, 20);
+        QPalette lp = label->palette();
+        lp.setColor(QPalette::WindowText,
+            style::mix(lp.color(QPalette::Window), lp.color(QPalette::WindowText), 0.55));
+        label->setPalette(lp);
+        grid->addWidget(label, gridRow, col, Qt::AlignRight | Qt::AlignVCenter);
+        grid->addWidget(f, gridRow, col + 1);
         const QString key = *s.key;
         connect(f, &ValueField::scrubStarted, this, [this, key] {
             if (m_session)
@@ -848,9 +869,8 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
         ++i;
     }
     grid->setColumnMinimumWidth(2, 16);
-    grid->setColumnStretch(5, 1);
-    grid->setRowStretch(4, 1);
-    layout->addWidget(m_fieldsBox, 3);
+    grid->setRowStretch(6, 1);
+    layout->addWidget(m_fieldsBox);
 
     connect(m_list, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* item) {
         if (!m_refreshing && item && m_session)
