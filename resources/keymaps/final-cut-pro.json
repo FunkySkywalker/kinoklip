@@ -227,6 +227,7 @@
         "view.onscreen_dynamic_zoom": [],
         "view.fullscreen": ["Ctrl+Meta+F"],
         "view.reset_ui_layout": [],
+        "view.resolve_look": [],
         "settings.plugins": [],
         "view.show_rulers": [],
         "view.guides_show": [],

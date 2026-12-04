@@ -1874,6 +1874,7 @@ QCoreApplication::translate("kk::MenuLayouts", "Reset");
 QCoreApplication::translate("kk::MenuLayouts", "Reset Composition");
 QCoreApplication::translate("kk::MenuLayouts", "Reset Layout");
 QCoreApplication::translate("kk::MenuLayouts", "Reset Loudness Meter");
+QCoreApplication::translate("kk::MenuLayouts", "Resolve Look");
 QCoreApplication::translate("kk::MenuLayouts", "Restore Project Archive…");
 QCoreApplication::translate("kk::MenuLayouts", "Retime Controls");
 QCoreApplication::translate("kk::MenuLayouts", "Retime Curve");
