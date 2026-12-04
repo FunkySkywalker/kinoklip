@@ -395,7 +395,7 @@ void DeliverPage::applyDefaultWidths()
     if (height > 0) {
         // The viewer row is as tall as Resolve's (489 px with the line under it) when there is
         // room; a smaller window shares the height in the same proportion.
-        const int wanted = kTopRowHeight - m_main->handleWidth();
+        const int wanted = kTopRowHeight - m_main->handleWidth() + 1;
         const int top = height >= kTopRowHeight + 488
             ? wanted
             : int(qint64(wanted) * height / (kTopRowHeight + 488));
