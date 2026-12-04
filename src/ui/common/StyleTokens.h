@@ -21,7 +21,7 @@ inline constexpr int kPaddingV = 3;
 inline constexpr int kGroove = 2;           ///< slider groove thickness
 inline constexpr int kHandle = 10;          ///< slider handle diameter (drawn 8 inside a 10 px hit box)
 inline constexpr int kHandleHit = 12;       ///< slider handle extent along the groove
-inline constexpr int kScrollBar = 8;        ///< scroll bar thickness
+inline constexpr int kScrollBar = 11;       ///< scroll bar thickness: 1 track, 1 outline, 7 thumb, 1 outline, 1 track (R21)
 inline constexpr int kScrollMinSlider = 24;
 inline constexpr int kIndicator = 14;       ///< check box / radio button box
 inline constexpr int kToggleWidth = 22;     ///< pill switch
@@ -33,6 +33,10 @@ inline constexpr int kTabHeight = 26;
 inline constexpr int kMenuItemHeight = 20;
 inline constexpr int kMenuBarPadding = 10;  ///< each side of a menu bar title (about 20 px between words)
 inline constexpr int kMenuPadding = 4;
+inline constexpr int kMenuTextIndent = 26;  ///< item left edge to the label (check mark / icon column before it)
+inline constexpr int kMenuShortcutPad = 32; ///< shortcut column to the menu's right edge
+inline constexpr int kMenuSeparator = 7;    ///< separator row height, the line in its middle
+inline constexpr int kIconMax = 24;         ///< largest glyph of a bar or panel tool button while the Kinoklip style is active
 inline constexpr int kFocusLine = 1;        ///< focus ring width
 inline constexpr int kSpinButtons = 12;     ///< width of the spin box arrow column
 inline constexpr int kComboArrow = 16;      ///< width of the combo box arrow column
@@ -97,6 +101,17 @@ struct Colors
     QColor knobBody, knobArc;
     QColor wheelDisc, wheelRingOuter, wheelLine;
     QColor nodeFill, nodeBorder;
+    // Resolve 21 widget states (measured from the reference shots; derived from the palette).
+    QColor field;          ///< text fields, combo boxes, check boxes: near-black well (#1f1f1f)
+    QColor fieldBorder;    ///< their 1 px outline (#070707)
+    QColor hot;            ///< focus outline, hovered dialog button outline, selected tool (#e64b3d)
+    QColor toolIcon;       ///< tool bar glyph at rest (#7d7d7d)
+    QColor toolIconHover;  ///< hovered or pressed (#dcdcdd)
+    QColor toolIconOn;     ///< toggle that is on (white)
+    QColor menuHighlight;  ///< highlighted menu item band: darker than the menu (#1f1f1f)
+    QColor menuText, menuTextSel, menuTextDisabled;
+    QColor scrollTrack, scrollThumb; ///< scroll bar: #2d2f33 track, #5a5f66 thumb in a near-black outline, no hover change
+    QColor tipBase, tipText; ///< tooltips: black box, white-blue text
     bool dark = true;
 };
 
