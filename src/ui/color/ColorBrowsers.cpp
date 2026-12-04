@@ -14,6 +14,7 @@
 #include "ui/color/ColorSession.h"
 #include "ui/common/InputLutMenu.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/dialogs/ClipAttributesDialog.h"
 #include "ui/common/TimecodeFormat.h"
 
@@ -63,9 +64,10 @@ public:
 
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex&) const override
     {
-        const int line = option.fontMetrics.height();
-        return {ColorFrameSource::kThumbSize.width() + 8,
-            ColorFrameSource::kThumbSize.height() + 2 * line + 6};
+        // Resolve (1920 wide): a 136 px pitch, a 25 px header row, the 128 x 72 picture, 34 px
+        // for the name under it (135 px with the strip's margins).
+        Q_UNUSED(option);
+        return {ColorFrameSource::kThumbSize.width() + 8, 131};
     }
 
     void paint(
@@ -82,17 +84,22 @@ public:
             selected ? withAlpha(pal.color(QPalette::Highlight), 70)
                      : pal.color(QPalette::Base).darker(108));
         // Header: number and timecode on the left, track on the right.
-        const QRect head(r.left() + 2, r.top(), r.width() - 4, line);
+        const QRect head(r.left() + 1, r.top() + 2, r.width() - 2, 18);
         p->setPen(pal.color(QPalette::Text));
         const QString number = index.data(kNumberRole).toString();
-        p->drawText(head, Qt::AlignLeft | Qt::AlignVCenter, number);
-        const int numberWidth = option.fontMetrics.horizontalAdvance(number + QStringLiteral("  "));
-        p->setPen(pal.color(QPalette::PlaceholderText));
-        p->drawText(head.adjusted(numberWidth, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
+        // The clip number in a small outlined box, then the timecode, the track at the right.
+        const QRect numberBox(head.left(), head.top(), 22, head.height());
+        p->setPen(QPen(style::mix(pal.color(QPalette::Window), pal.color(QPalette::WindowText), 0.35), 1));
+        p->drawRect(QRectF(numberBox).adjusted(0.5, 0.5, -0.5, -0.5));
+        p->setPen(pal.color(QPalette::Text));
+        p->drawText(numberBox, Qt::AlignCenter, number);
+        p->setPen(pal.color(QPalette::Text));
+        p->drawText(head.adjusted(numberBox.width() + 6, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
             index.data(kStartRole).toString());
+        p->setPen(pal.color(QPalette::PlaceholderText));
         p->drawText(head, Qt::AlignRight | Qt::AlignVCenter, index.data(kTrackRole).toString());
         const QRect thumb(r.left() + (r.width() - ColorFrameSource::kThumbSize.width()) / 2,
-            r.top() + line + 1, ColorFrameSource::kThumbSize.width(),
+            r.top() + 23, ColorFrameSource::kThumbSize.width(),
             ColorFrameSource::kThumbSize.height());
         p->fillRect(thumb, QColor(14, 14, 16));
         const QImage img = index.data(Qt::DecorationRole).value<QImage>();
@@ -102,7 +109,7 @@ public:
         }
         // The clip's name under the picture (Resolve shows the clip's format there), small.
         p->setPen(pal.color(QPalette::PlaceholderText));
-        const QRect label(r.left() + 2, thumb.bottom() + 1, r.width() - 4, line);
+        const QRect label(r.left() + 2, thumb.bottom() + 5, r.width() - 4, line);
         p->drawText(label, Qt::AlignLeft | Qt::AlignVCenter,
             option.fontMetrics.elidedText(
                 index.data(kNameRole).toString(), Qt::ElideRight, label.width()));
@@ -884,9 +891,7 @@ ColorClipStrip::ColorClipStrip(
     setItemDelegate(new ClipDelegate(this));
     setToolTip(tr("Click a clip to grade it; Ctrl / Shift click selects several; "
                   "middle-click copies a clip's grade to the selected clips"));
-    const int line = fontMetrics().height();
-    setFixedHeight(ColorFrameSource::kThumbSize.height() + 2 * line + 6 + 2 * frameWidth()
-        + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 6);
+    setFixedHeight(135); // Resolve at 1920 x 1080
     connect(project->timeline(), &Timeline::changed, this, &ColorClipStrip::rebuild);
     connect(project, &Project::projectReset, this, &ColorClipStrip::rebuild);
     if (m_session) {

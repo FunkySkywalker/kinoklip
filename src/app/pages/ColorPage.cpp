@@ -222,7 +222,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     m_mini = new ColorMiniTimeline(m_session, ctx.project);
     setPanelInfo(m_mini, tr("Timeline"),
         tr("The video tracks fitted to the width; click or drag to move the playhead."));
-    m_mini->setFixedHeight(46);
+    m_mini->setFixedHeight(77); // Resolve: ruler and three track rows
     ml->addWidget(m_strip);
     ml->addWidget(m_mini);
     m_middle->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);

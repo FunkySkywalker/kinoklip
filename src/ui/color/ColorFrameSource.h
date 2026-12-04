@@ -53,7 +53,7 @@ class ColorFrameSource : public QObject
     Q_OBJECT
 public:
     static constexpr int kInputWidth = 960;
-    static constexpr QSize kThumbSize {112, 63};
+    static constexpr QSize kThumbSize {128, 72};
 
     /// How highlight() shows the key.
     enum class HighlightMode {
