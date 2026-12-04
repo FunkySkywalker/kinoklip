@@ -76,7 +76,7 @@ TimelineWidget::TimelineWidget(AppContext& ctx, TimelineController* controller, 
             for (const RenderCacheManager::Range& r : cache->ranges())
                 m_cacheBar.append(
                     {r.start, r.end, r.state == RenderCacheManager::RangeState::Cached});
-            viewport()->update(0, 0, viewport()->width(), timelinemetrics::kRulerHeight);
+            viewport()->update(0, 0, viewport()->width(), timelinemetrics::rulerHeight());
         };
         connect(cache, &RenderCacheManager::rangesChanged, this, syncCache);
         syncCache();
@@ -91,7 +91,7 @@ TimelineWidget::TimelineWidget(AppContext& ctx, TimelineController* controller, 
     }
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    setMinimumHeight(kRulerHeight + 2 * kDefaultAudioHeight);
+    setMinimumHeight(rulerHeight() + 2 * defaultAudioHeight());
 
     m_painter.setStyle(palette(), font());
     // Clip, track and state colours come from SchemeColors, which has the new scheme's roles

@@ -17,6 +17,7 @@
 #include "ui/common/DragMime.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/TextFit.h"
 #include "ui/common/UiFonts.h"
 #include "ui/dialogs/NormalizeMixDialog.h"
@@ -41,6 +42,11 @@
 #include <cmath>
 
 namespace kk {
+
+int MixerStrip::stripWidth()
+{
+    return style::resolveLook() ? kWidthR21 : kWidthClassic;
+}
 
 namespace {
 
@@ -278,8 +284,14 @@ private:
 QToolButton* toggleButton(const QString& text, const QString& tip,
     StripButton::Look look = StripButton::Look::Well, const QColor& lit = QColor())
 {
-    auto* b = new StripButton(look);
-    b->setLitColor(lit);
+    QToolButton* b = nullptr;
+    if (style::resolveLook()) {
+        auto* strip = new StripButton(look);
+        strip->setLitColor(lit);
+        b = strip;
+    } else {
+        b = new QToolButton; // the style's own button
+    }
     b->setText(text);
     b->setToolTip(tip);
     b->setCheckable(true);
@@ -306,11 +318,18 @@ MixerStrip::MixerStrip(
     , m_target(target)
 {
     setObjectName(target.isBus() ? QStringLiteral("BusStrip") : QStringLiteral("TrackStrip"));
-    setFixedWidth(kWidth);
-    setAutoFillBackground(false);
+    const bool r21 = style::resolveLook();
+    setFixedWidth(stripWidth());
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    if (r21) {
+        setAutoFillBackground(false);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+    } else {
+        layout->setContentsMargins(
+            metrics::kSpaceXs, metrics::kSpaceS, metrics::kSpaceXs, metrics::kSpaceS);
+        layout->setSpacing(metrics::kSpaceXs);
+    }
     const bool bus = target.isBus();
     // Resolve 21's strip: a 3 px track colour bar, then rows separated by 1 px hairlines. A row
     // is a fixed-height box around its controls (rowBox); the last row (fader) takes the rest.
@@ -330,27 +349,34 @@ MixerStrip::MixerStrip(
         layout->addWidget(box);
         return box;
     };
-    layout->addWidget(new StripColorBar(bus));
-
-    // Header: the track's name (long names are elided; the bottom plate shows it as well).
     m_input = new QLabel;
-    m_input->setObjectName(QStringLiteral("StripHead"));
     m_input->setAlignment(Qt::AlignCenter);
-    m_input->setFixedHeight(kHeadHeight);
-    m_input->setMargin(3);
-    m_input->setAutoFillBackground(true);
-    {
+    if (r21) {
+        layout->addWidget(new StripColorBar(bus));
+        // Header: the track's name (long names are elided; the bottom plate shows it as well).
+        m_input->setObjectName(QStringLiteral("StripHead"));
+        m_input->setFixedHeight(kHeadHeight);
+        m_input->setMargin(3);
+        m_input->setAutoFillBackground(true);
         QPalette pal = m_input->palette();
         pal.setColor(QPalette::Window, schemeColors().chromePanelTitle);
         m_input->setPalette(pal);
+        layout->addWidget(new StripSeparator);
     }
-    layout->addWidget(new StripSeparator);
     layout->addWidget(m_input);
 
-    m_eq = new StripThumb(StripThumb::Kind::Eq, kEqHeight - 2 * kRowMarginY);
-    m_eq->setToolTip(tr("Equalizer: lit when on; click to edit"));
-    m_dynamics = new StripThumb(StripThumb::Kind::Dynamics, kDynamicsHeight - 2 * kRowMarginY);
-    m_dynamics->setToolTip(tr("Dynamics (compressor, limiter): lit when on; click to edit"));
+    if (r21) {
+        m_eq = new StripThumb(StripThumb::Kind::Eq, kEqHeight - 2 * kRowMarginY);
+        m_eq->setToolTip(tr("Equalizer: lit when on; click to edit"));
+        m_dynamics = new StripThumb(StripThumb::Kind::Dynamics, kDynamicsHeight - 2 * kRowMarginY);
+        m_dynamics->setToolTip(tr("Dynamics (compressor, limiter): lit when on; click to edit"));
+    } else {
+        m_eq = toggleButton(tr("EQ"), tr("Equalizer: lit when on; click to edit"));
+        m_dynamics = toggleButton(
+            tr("Dyn"), tr("Dynamics (compressor, limiter): lit when on; click to edit"));
+        for (QToolButton* b : {m_eq, m_dynamics})
+            layout->addWidget(b);
+    }
     // The buttons show the state; a click opens the editor (the state does not toggle).
     connect(m_eq, &QToolButton::clicked, this, [this] {
         refresh(m_frame); // the click toggled the button: show the real state again
@@ -371,6 +397,13 @@ MixerStrip::MixerStrip(
                "channels; right-click to choose Left or Right)"));
         m_invert->setContextMenuPolicy(Qt::CustomContextMenu);
         m_invert->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        if (!r21) {
+            auto* row = new QHBoxLayout;
+            row->setSpacing(metrics::kSpaceXs);
+            row->addWidget(m_sends, 1);
+            row->addWidget(m_invert);
+            layout->addLayout(row);
+        }
         connect(m_sends, &QToolButton::clicked, this, [this] {
             refresh(m_frame);
             openSends();
@@ -409,6 +442,8 @@ MixerStrip::MixerStrip(
                "nothing is downloaded. Right-click to set the Amount."));
         m_voice->setObjectName(QStringLiteral("VoiceIsolationButton"));
         m_voice->setContextMenuPolicy(Qt::CustomContextMenu);
+        if (!r21)
+            layout->addWidget(m_voice);
         connect(m_voice, &QToolButton::clicked, this, [this](bool on) {
             m_controller->edit(on ? tr("Voice Isolation On") : tr("Voice Isolation Off"),
                 [&](TimelineData& d) { return mixerops::setTrackVoiceIsolation(d, m_target.id, on); });
@@ -473,6 +508,8 @@ MixerStrip::MixerStrip(
         });
         fxLayout->addWidget(m_addEffect);
         m_fxBox = fx;
+        if (!r21)
+            layout->addWidget(fx);
         setAcceptDrops(true);
     }
 
@@ -501,7 +538,7 @@ MixerStrip::MixerStrip(
 
     {
         m_pan = new PanKnob;
-        m_pan->setFixedHeight(kPanHeight - 2 * kRowMarginY);
+        m_pan->setFixedHeight(r21 ? kPanHeight - 2 * kRowMarginY : 40);
         connect(m_pan, &PanKnob::pressed, this,
             [this] { m_controller->pressControl(m_target, MixerController::Control::Pan); });
         connect(m_pan, &PanKnob::moved, this, [this](double v) {
@@ -599,86 +636,110 @@ MixerStrip::MixerStrip(
     connect(m_name, &QLabel::customContextMenuRequested, this,
         [this](const QPoint& pos) { showNameMenu(m_name->mapToGlobal(pos)); });
 
-    // ---- assemble the rows, top to bottom ----
-    m_rowWidgets.clear();
-    auto track = [this](const QString& label, QWidget* row) {
-        m_rowWidgets.append({label, row});
-    };
-    // Input row: where the track records from (nothing while it is not armed); buses have none.
-    m_inputName = new StripWell;
-    m_inputName->setObjectName(QStringLiteral("StripInput"));
-    if (!bus)
-        m_inputName->setText(tr("No Input"));
-    track(tr("Input"), rowBox(kButtonRowHeight, m_inputName));
-    // Track FX row: Voice Isolation and Phase Invert.
-    if (m_voice) {
-        m_voice->setText(tr("Voice"));
-        track(tr("Track FX"), rowBox(kButtonRowHeight, m_voice, m_invert));
-    } else {
-        track(tr("Track FX"), rowBox(kButtonRowHeight, nullptr, m_invert));
-    }
-    track(tr("Output"), rowBox(kButtonRowHeight, m_bus));
-    if (m_fxBox) {
-        QWidget* fx = rowBox(0, m_fxBox);
-        fx->setMinimumHeight(kButtonRowHeight);
-        track(tr("Effects"), fx);
-    }
-    track(tr("Dynamics"), rowBox(kDynamicsHeight, m_dynamics));
-    track(tr("EQ"), rowBox(kEqHeight, m_eq));
-    track(tr("Bus Sends"), rowBox(kButtonRowHeight, m_sends));
-    {
-        QWidget* pan = rowBox(kPanHeight, nullptr);
-        auto* h = static_cast<QHBoxLayout*>(pan->layout());
-        h->addStretch(1);
-        h->addWidget(m_pan);
-        h->addStretch(1);
-        track(tr("Pan"), pan);
-    }
-    layout->addWidget(new StripSeparator);
-    m_name->setFixedHeight(kHeadHeight);
-    m_name->setMargin(3);
-    m_name->setObjectName(QStringLiteral("StripName"));
-    layout->addWidget(m_name);
-    {
-        QWidget* msr = rowBox(kSmallRowHeight, nullptr);
-        auto* h = static_cast<QHBoxLayout*>(msr->layout());
-        h->setSpacing(kRowGap);
-        for (QToolButton* b : {m_arm, m_solo, m_mute}) {
-            if (!b)
-                continue;
-            b->setFixedSize(kSmallButton, kSmallButton);
-            h->addWidget(b);
+    if (r21) {
+        // ---- assemble the rows, top to bottom ----
+        m_rowWidgets.clear();
+        auto track = [this](const QString& label, QWidget* row) {
+            m_rowWidgets.append({label, row});
+        };
+        // Input row: where the track records from (nothing while it is not armed); buses have none.
+        m_inputName = new StripWell;
+        m_inputName->setObjectName(QStringLiteral("StripInput"));
+        if (!bus)
+            m_inputName->setText(tr("No Input"));
+        track(tr("Input"), rowBox(kButtonRowHeight, m_inputName));
+        // Track FX row: Voice Isolation and Phase Invert.
+        if (m_voice) {
+            m_voice->setText(tr("Voice"));
+            track(tr("Track FX"), rowBox(kButtonRowHeight, m_voice, m_invert));
+        } else {
+            track(tr("Track FX"), rowBox(kButtonRowHeight, nullptr, m_invert));
         }
+        track(tr("Output"), rowBox(kButtonRowHeight, m_bus));
+        if (m_fxBox) {
+            QWidget* fx = rowBox(0, m_fxBox);
+            fx->setMinimumHeight(kButtonRowHeight);
+            track(tr("Effects"), fx);
+        }
+        track(tr("Dynamics"), rowBox(kDynamicsHeight, m_dynamics));
+        track(tr("EQ"), rowBox(kEqHeight, m_eq));
+        track(tr("Bus Sends"), rowBox(kButtonRowHeight, m_sends));
+        {
+            QWidget* pan = rowBox(kPanHeight, nullptr);
+            auto* h = static_cast<QHBoxLayout*>(pan->layout());
+            h->addStretch(1);
+            h->addWidget(m_pan);
+            h->addStretch(1);
+            track(tr("Pan"), pan);
+        }
+        layout->addWidget(new StripSeparator);
+        m_name->setFixedHeight(kHeadHeight);
+        m_name->setMargin(3);
+        m_name->setObjectName(QStringLiteral("StripName"));
+        layout->addWidget(m_name);
+        {
+            QWidget* msr = rowBox(kSmallRowHeight, nullptr);
+            auto* h = static_cast<QHBoxLayout*>(msr->layout());
+            h->setSpacing(kRowGap);
+            for (QToolButton* b : {m_arm, m_solo, m_mute}) {
+                if (!b)
+                    continue;
+                b->setFixedSize(kSmallButton, kSmallButton);
+                h->addWidget(b);
+            }
+            if (m_inputLevel)
+                layout->addWidget(m_inputLevel);
+            h->insertStretch(0, 1);
+            h->addStretch(1);
+        }
+        if (m_automation)
+            rowBox(kSmallRowHeight, m_automation);
+        else
+            rowBox(kSmallRowHeight, nullptr);
+        {
+            layout->addWidget(new StripSeparator);
+            auto* faderArea = new QWidget;
+            faderArea->setObjectName(QStringLiteral("StripFader"));
+            auto* v = new QVBoxLayout(faderArea);
+            v->setContentsMargins(kRowMarginX, 4, kRowMarginX, 6);
+            v->setSpacing(2);
+            v->addWidget(m_value);
+            auto* faderRow = new QHBoxLayout;
+            faderRow->setSpacing(metrics::kSpaceXs);
+            faderRow->addWidget(m_fader, 1);
+            faderRow->addWidget(m_meter);
+            v->addLayout(faderRow, 1);
+            layout->addWidget(faderArea, 1);
+        }
+        for (QWidget* w : {static_cast<QWidget*>(m_input), static_cast<QWidget*>(m_name),
+                 static_cast<QWidget*>(m_value)})
+            uifonts::bindLabel(w, uifonts::Role::Small);
+        for (QToolButton* b : findChildren<QToolButton*>())
+            b->setFont(uifonts::font(uifonts::Role::Small));
+        m_automation ? m_automation->setFont(uifonts::font(uifonts::Role::Small)) : void();
+    } else {
+        // Without the Resolve look the strip is a plain column of controls, top to bottom.
+        layout->addWidget(m_bus);
+        layout->addWidget(m_pan, 0, Qt::AlignHCenter);
+        if (m_automation)
+            layout->addWidget(m_automation);
+        auto* buttons = new QHBoxLayout;
+        buttons->setSpacing(metrics::kSpaceXs);
+        for (QToolButton* b : {m_arm, m_mute, m_solo}) {
+            if (b)
+                buttons->addWidget(b);
+        }
+        layout->addLayout(buttons);
         if (m_inputLevel)
             layout->addWidget(m_inputLevel);
-        h->insertStretch(0, 1);
-        h->addStretch(1);
-    }
-    if (m_automation)
-        rowBox(kSmallRowHeight, m_automation);
-    else
-        rowBox(kSmallRowHeight, nullptr);
-    {
-        layout->addWidget(new StripSeparator);
-        auto* faderArea = new QWidget;
-        faderArea->setObjectName(QStringLiteral("StripFader"));
-        auto* v = new QVBoxLayout(faderArea);
-        v->setContentsMargins(kRowMarginX, 4, kRowMarginX, 6);
-        v->setSpacing(2);
-        v->addWidget(m_value);
         auto* faderRow = new QHBoxLayout;
         faderRow->setSpacing(metrics::kSpaceXs);
         faderRow->addWidget(m_fader, 1);
         faderRow->addWidget(m_meter);
-        v->addLayout(faderRow, 1);
-        layout->addWidget(faderArea, 1);
+        layout->addLayout(faderRow, 1);
+        layout->addWidget(m_value);
+        layout->addWidget(m_name);
     }
-    for (QWidget* w : {static_cast<QWidget*>(m_input), static_cast<QWidget*>(m_name),
-             static_cast<QWidget*>(m_value)})
-        uifonts::bindLabel(w, uifonts::Role::Small);
-    for (QToolButton* b : findChildren<QToolButton*>())
-        b->setFont(uifonts::font(uifonts::Role::Small));
-    m_automation ? m_automation->setFont(uifonts::font(uifonts::Role::Small)) : void();
 
     refresh(0);
 }
@@ -691,10 +752,17 @@ void MixerStrip::refresh(int64_t frame)
     const ChannelStrip* s = mixerops::strip(d, m_target);
     if (!s)
         return;
-    // The name plate at the bottom lights up (accent colour) while the strip is selected.
+    const bool r21 = style::resolveLook();
     QPalette pal = m_name->palette();
-    pal.setColor(QPalette::Window, sc.chromePanelTitle);
-    pal.setColor(QPalette::WindowText, m_selected ? sc.neutral : sc.text);
+    if (r21) {
+        // The name plate at the bottom lights up (accent colour) while the strip is selected.
+        pal.setColor(QPalette::Window, sc.chromePanelTitle);
+        pal.setColor(QPalette::WindowText, m_selected ? sc.neutral : sc.text);
+    } else {
+        const QColor plate = m_target.isBus() ? sc.focus : sc.audioTrack;
+        pal.setColor(QPalette::Window, plate);
+        pal.setColor(QPalette::WindowText, sc.textOn(plate));
+    }
     m_name->setPalette(pal);
 
     if (m_slotLayout)
@@ -718,19 +786,30 @@ void MixerStrip::refresh(int64_t frame)
             textfit::setElidedText(
                 m_input, tr("Sum"), tr("Input: the tracks routed to this bus, and sends to it"));
         }
-        textfit::setElidedText(m_name, busDisplayName(*b),
-            tr("%1. Double-click to rename; right-click for the channel format and delete")
-                .arg(b->mono ? tr("Mono") : tr("Stereo")));
+        if (r21)
+            textfit::setElidedText(m_name, busDisplayName(*b),
+                tr("%1. Double-click to rename; right-click for the channel format and delete")
+                    .arg(b->mono ? tr("Mono") : tr("Stereo")));
+        else
+            textfit::setElidedText(m_name,
+                QStringLiteral("%1\n%2").arg(busDisplayName(*b), b->mono ? tr("Mono") : tr("Stereo")),
+                tr("Double-click to rename; right-click for the channel format and delete"));
         m_bus->setChecked(d.mixer.outputBus == b->id);
         m_mute->setChecked(s->muted);
-        m_inputName->clear();
+        if (m_inputName)
+            m_inputName->clear();
     } else {
         const TrackData* t = mixerops::audioTrack(d, m_target.id);
         const QString name = mixerops::targetName(d, m_target);
         textfit::setElidedText(m_input, name, tr("Input: the track's clips"));
-        textfit::setElidedText(m_name, name,
-            tr("%1. Double-click to rename; right-click for the channel format")
-                .arg(t->mix.mono ? tr("Mono") : tr("Stereo")));
+        if (r21)
+            textfit::setElidedText(m_name, name,
+                tr("%1. Double-click to rename; right-click for the channel format")
+                    .arg(t->mix.mono ? tr("Mono") : tr("Stereo")));
+        else
+            textfit::setElidedText(m_name,
+                QStringLiteral("%1\n%2").arg(name, t->mix.mono ? tr("Mono") : tr("Stereo")),
+                tr("Double-click to rename; right-click for the channel format"));
         QStringList buses;
         for (int id : t->mix.buses) {
             if (const BusData* b = mixerops::bus(d, id))
@@ -746,8 +825,9 @@ void MixerStrip::refresh(int64_t frame)
         m_solo->setChecked(t->solo);
         if (const VoiceOverController* vo = m_controller->voiceOver()) {
             const bool armed = vo->isArmed(t->id);
-            textfit::setElidedText(m_inputName, armed ? vo->inputName(t->id) : tr("No Input"),
-                tr("Input: the microphone the track records from while it is armed (R)"));
+            if (m_inputName)
+                textfit::setElidedText(m_inputName, armed ? vo->inputName(t->id) : tr("No Input"),
+                    tr("Input: the microphone the track records from while it is armed (R)"));
             m_arm->setChecked(armed);
             m_arm->setToolTip(voiceOverArmTooltip(vo, t->id));
             if (m_inputLevel)
@@ -841,7 +921,8 @@ void MixerStrip::setSelected(bool selected)
     if (m_selected == selected)
         return;
     m_selected = selected;
-    refresh(m_frame); // the name plate lights up
+    if (style::resolveLook())
+        refresh(m_frame); // the name plate lights up
     update();
 }
 
@@ -853,7 +934,16 @@ void MixerStrip::mousePressEvent(QMouseEvent* event)
 
 void MixerStrip::paintEvent(QPaintEvent* event)
 {
-    Q_UNUSED(event)
+    if (!style::resolveLook()) {
+        QWidget::paintEvent(event);
+        if (!m_selected)
+            return;
+        QPainter p(this);
+        p.setPen(QPen(schemeColors().focus, 2));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(rect().adjusted(1, 1, -1, -1));
+        return;
+    }
     QPainter p(this);
     p.fillRect(rect(), schemeColors().window);
     // The strip's right edge: a hairline like the row separators.
@@ -915,7 +1005,8 @@ void MixerStrip::rebuildSlots(const TimelineData& d)
         return;
     m_slotIds = ids;
     m_slotOn = on;
-    QMetaObject::invokeMethod(this, &MixerStrip::rowsChanged, Qt::QueuedConnection);
+    if (style::resolveLook())
+        QMetaObject::invokeMethod(this, &MixerStrip::rowsChanged, Qt::QueuedConnection);
     while (QLayoutItem* item = m_slotLayout->takeAt(0)) {
         if (QWidget* w = item->widget()) {
             w->hide();
@@ -943,7 +1034,7 @@ void MixerStrip::rebuildSlots(const TimelineData& d)
         bypass->setChecked(fx.enabled);
         bypass->setAutoRaise(true);
         bypass->setFocusPolicy(Qt::NoFocus);
-        bypass->setFixedWidth(14);
+        bypass->setFixedWidth(style::resolveLook() ? 14 : 18);
         bypass->setToolTip(tr("Lit: the effect is on. Click to bypass %1, click again to switch "
                               "it on.")
                 .arg(name));
@@ -963,7 +1054,7 @@ void MixerStrip::rebuildSlots(const TimelineData& d)
         remove->setText(QStringLiteral("×"));
         remove->setAutoRaise(true);
         remove->setFocusPolicy(Qt::NoFocus);
-        remove->setFixedWidth(14);
+        remove->setFixedWidth(style::resolveLook() ? 14 : 18);
         remove->setToolTip(tr("Remove %1 from this track").arg(name));
         h->addWidget(bypass);
         h->addWidget(label, 1);

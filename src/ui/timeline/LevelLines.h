@@ -14,7 +14,8 @@
 
 namespace kk::levellines {
 
-inline constexpr double kNameBand = 24; ///< clip name band height (TimelinePainter)
+/// Clip name band height (TimelinePainter): 24 px with the Resolve look, else 15 px.
+inline double nameBand() { return style::resolveLook() ? 24 : 15; }
 inline constexpr int kMinBandRow = 30; ///< rows lower than this show only the name band
 inline constexpr double kTopDb = 24.0; ///< level at the top of the waveform area (max volume)
 inline constexpr double kBottomDb = -60.0; ///< level at the bottom (lower = silence)

@@ -12,10 +12,12 @@
 #include "ui/common/AppContext.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/TimelineCommandSuspension.h"
 #include "ui/deliver/DeliverBars.h"
 #include "ui/deliver/RenderFinishNotifier.h"
 #include "ui/deliver/RenderQueuePanel.h"
+#include "ui/deliver/RenderRangeBar.h"
 #include "ui/deliver/RenderSettingsPanel.h"
 #include "ui/timeline/TimelineController.h"
 #include "ui/timeline/TimelineLayout.h"
@@ -43,24 +45,39 @@ constexpr int kPreviewPollMs = 15; ///< check the in-flight preview at ~60 Hz
 constexpr int kSettingsWidth = 450; ///< the panel and the line beside it
 constexpr int kViewerWidth = 1050;
 constexpr int kQueueWidth = 420;
+// The classic arrangement (settings, viewer and queue in one row, the range bar under them).
+constexpr int kClassicSettingsWidth = 440;
+constexpr int kClassicViewerWidth = 1060;
 constexpr int kTopRowHeight = 489; ///< viewer and queue; the rest is the clip strip and timeline
 } // namespace
 
-DeliverPage::DeliverPage(AppContext& ctx, TimelineController* controller, QWidget* parent)
-    : Page(parent)
-    , m_ctx(ctx)
-    , m_presets(std::make_unique<ExportPresets>())
+void DeliverPage::buildClassicLayout(AppContext& ctx)
 {
-    m_queue = new RenderQueue(this);
-    if (!controller)
-        controller = new TimelineController(ctx, this);
-    m_settingsPanel = new RenderSettingsPanel(ctx, m_presets.get());
-    m_viewer = new ViewerPanel(ViewerPanel::Mode::Timeline, ctx);
-    m_viewer->setDeliverPageLook(true);
-    m_viewer->setHeaderRow(new DeliverViewerInfoRow(ctx));
-    m_queuePanel = new RenderQueuePanel(m_queue);
-    m_finishNotifier = new RenderFinishNotifier(m_queue, this, this); // spec 45.5
+    m_topRow = new PanelSplitter(Qt::Horizontal);
+    m_topRow->setChildrenCollapsible(false);
+    m_topRow->addWidget(m_settingsPanel);
+    m_topRow->addWidget(m_viewer);
+    m_topRow->addWidget(m_queuePanel);
+    m_topRow->setStretchFactor(1, 1);
+    m_topRow->setSizes({kClassicSettingsWidth, kClassicViewerWidth, kQueueWidth});
 
+    m_rangeBar = new RenderRangeBar(ctx.project->timeline());
+    setPanelInfo(m_rangeBar, tr("Render Range"),
+        tr("The timeline overview under the viewer, showing the range that will be rendered."));
+    m_main = new PanelSplitter(Qt::Vertical);
+    m_main->setChildrenCollapsible(false);
+    m_main->addWidget(m_topRow);
+    m_main->addWidget(m_rangeBar);
+    m_main->setStretchFactor(0, 1);
+    m_main->setSizes({900, 80});
+
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(m_main);
+}
+
+void DeliverPage::buildResolveLayout(AppContext& ctx, TimelineController* controller)
+{
     // The timeline is a read-only view (spec 42b.26): the ruler scrubs, nothing else works.
     m_timeline = new TimelineWidget(ctx, controller);
     m_timeline->setObjectName(QStringLiteral("DeliverTimeline"));
@@ -108,6 +125,30 @@ DeliverPage::DeliverPage(AppContext& ctx, TimelineController* controller, QWidge
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_outer);
+}
+
+DeliverPage::DeliverPage(AppContext& ctx, TimelineController* controller, QWidget* parent)
+    : Page(parent)
+    , m_ctx(ctx)
+    , m_presets(std::make_unique<ExportPresets>())
+    , m_r21(style::resolveLook())
+{
+    m_queue = new RenderQueue(this);
+    if (m_r21 && !controller)
+        controller = new TimelineController(ctx, this);
+    m_settingsPanel = new RenderSettingsPanel(ctx, m_presets.get());
+    m_viewer = new ViewerPanel(ViewerPanel::Mode::Timeline, ctx);
+    if (m_r21) {
+        m_viewer->setDeliverPageLook(true);
+        m_viewer->setHeaderRow(new DeliverViewerInfoRow(ctx));
+    }
+    m_queuePanel = new RenderQueuePanel(m_queue);
+    m_finishNotifier = new RenderFinishNotifier(m_queue, this, this); // spec 45.5
+
+    if (m_r21)
+        buildResolveLayout(ctx, controller);
+    else
+        buildClassicLayout(ctx);
 
     connect(m_settingsPanel, &RenderSettingsPanel::testHardwareRequested, this,
         &DeliverPage::detectHardware);
@@ -124,9 +165,16 @@ DeliverPage::DeliverPage(AppContext& ctx, TimelineController* controller, QWidge
             leaveEditMode(false);
     });
 
+    if (!m_r21) {
+        connect(m_settingsPanel, &RenderSettingsPanel::settingsChanged, this,
+            &DeliverPage::updateRange);
+    }
+
     Timeline* timeline = ctx.project->timeline();
     connect(timeline, &Timeline::changed, this, &DeliverPage::schedulePreview);
     connect(timeline, &Timeline::changed, this, &DeliverPage::followMarks);
+    if (!m_r21)
+        connect(timeline, &Timeline::changed, this, &DeliverPage::updateRange);
     // A new timeline format (Project Settings, the first import's frame rate question)
     // updates the "Match timeline" and frame rate labels at once.
     connect(timeline, &Timeline::changed, this, [this] {
@@ -159,6 +207,7 @@ DeliverPage::DeliverPage(AppContext& ctx, TimelineController* controller, QWidge
     m_previewPoll.setInterval(kPreviewPollMs);
     connect(&m_previewPoll, &QTimer::timeout, this, &DeliverPage::pollPreview);
     followMarks();
+    updateRange();
 
     // The timeline cannot be edited here: its commands are off while the page is shown
     // (spec 42b.26). The marks stay, they set the render range ("In/Out Range").
@@ -291,6 +340,7 @@ void DeliverPage::editJob(quint64 id)
     m_settingsPanel->setUseOptimizedMedia(choice.second);
     m_settingsPanel->setEditingJob(true);
     m_queuePanel->setEditingJob(id);
+    updateRange();
 }
 
 bool DeliverPage::updateEditedJob(bool confirmOverwrite)
@@ -340,6 +390,7 @@ void DeliverPage::leaveEditMode(bool restoreSettings)
     m_queuePanel->setEditingJob(0);
     if (restoreSettings)
         m_settingsPanel->setSettings(m_settingsBeforeEdit);
+    updateRange();
 }
 
 void DeliverPage::followMarks()
@@ -359,6 +410,16 @@ void DeliverPage::followMarks()
         return;
     s.range = wanted;
     m_settingsPanel->setSettings(s);
+    updateRange();
+}
+
+void DeliverPage::updateRange()
+{
+    if (!m_rangeBar) // the Resolve look shows the range in the timeline bar instead
+        return;
+    const ExportSettings s = m_settingsPanel->settings();
+    const auto [first, end] = s.frameRange(m_ctx.project->timeline()->data());
+    m_rangeBar->setRange(first, end);
 }
 
 void DeliverPage::showEvent(QShowEvent* event)
@@ -378,6 +439,20 @@ void DeliverPage::showEvent(QShowEvent* event)
 
 void DeliverPage::applyDefaultWidths()
 {
+    if (!m_r21) {
+        const int width = m_topRow->width();
+        if (width <= 0)
+            return;
+        // QSplitter alone gives the whole size difference to the viewer; keep Resolve's
+        // proportions instead (render settings and queue about a quarter each).
+        m_proportionsApplied = true;
+        const int total = kClassicSettingsWidth + kClassicViewerWidth + kQueueWidth;
+        const int settings = std::max(m_settingsPanel->minimumSizeHint().width(),
+            int(qint64(kClassicSettingsWidth) * width / total));
+        const int queue = int(qint64(kQueueWidth) * width / total);
+        m_topRow->setSizes({settings, width - settings - queue, queue});
+        return;
+    }
     const int width = m_outer->width();
     if (width <= 0)
         return;
@@ -488,6 +563,12 @@ void DeliverPage::pollPreview()
 
 void DeliverPage::saveLayout(QSettings& settings) const
 {
+    if (!m_r21) {
+        // Another set of columns than the Resolve look: its own keys.
+        settings.setValue(QStringLiteral("classicTopRow"), m_topRow->saveState());
+        settings.setValue(QStringLiteral("classicMain"), m_main->saveState());
+        return;
+    }
     settings.setValue(QStringLiteral("outer"), m_outer->saveState());
     settings.setValue(QStringLiteral("topRow"), m_topRow->saveState());
     settings.setValue(QStringLiteral("main"), m_main->saveState());
@@ -495,6 +576,14 @@ void DeliverPage::saveLayout(QSettings& settings) const
 
 void DeliverPage::restoreLayout(const QSettings& settings)
 {
+    if (!m_r21) {
+        m_layoutRestored = settings.contains(QStringLiteral("classicTopRow"));
+        if (!m_layoutRestored)
+            return;
+        m_topRow->restoreState(settings.value(QStringLiteral("classicTopRow")).toByteArray());
+        m_main->restoreState(settings.value(QStringLiteral("classicMain")).toByteArray());
+        return;
+    }
     // Layouts saved before the page was rearranged (no "outer") have another set of columns.
     m_layoutRestored = settings.contains(QStringLiteral("outer"));
     if (!m_layoutRestored)

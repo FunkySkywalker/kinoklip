@@ -12,15 +12,18 @@
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/SchemeColors.h"
 #include "ui/common/SettingsPages.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/UiFonts.h"
 
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
 #include <QLabel>
+#include <QMessageBox>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QIcon>
@@ -32,6 +35,7 @@
 #include <QStandardPaths>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QTimer>
 
 #include "adwaitastyle.h"
 #ifdef KK_HAVE_KF6
@@ -129,8 +133,12 @@ QString styleLabel(const QString& style)
     return style;
 }
 
+/// The style to apply: the Resolve look forces our own, otherwise the user's choice. The stored
+/// choice is never touched by the look, so turning it off brings the user's style back.
 QString storedStyle()
 {
+    if (style::resolveLook())
+        return KinoklipStyle::key();
     if (!state().styleOverride.isEmpty())
         return state().styleOverride;
     return QSettings()
@@ -223,6 +231,8 @@ QString applyStyle(const QString& wanted)
 
 QString storedScheme()
 {
+    if (style::resolveLook())
+        return QLatin1String(kFallbackColorScheme); // the Kinoklip scheme
     if (state().hasSchemeOverride)
         return state().schemeOverride;
     QSettings settings;
@@ -586,6 +596,31 @@ QApplication* application()
     return qobject_cast<QApplication*>(QCoreApplication::instance());
 }
 
+// ---- Resolve look ---------------------------------------------------------------------
+
+constexpr char kResolveLookAction[] = "view.resolve_look";
+
+/// Stores the Resolve look choice. The look is read once at start (page layouts are built
+/// then), so the running application keeps what it has and says so.
+void storeResolveLook(bool on)
+{
+    QSettings settings;
+    if (settings.value(QLatin1String(prefs::kResolveLook), false).toBool() == on)
+        return;
+    settings.setValue(QLatin1String(prefs::kResolveLook), on);
+    if (style::resolveLook() == on)
+        return; // back to what is running
+    QTimer::singleShot(0, qApp, [] {
+        auto* box = new QMessageBox(QMessageBox::Information,
+            QCoreApplication::translate("kk::theme", "Resolve look"),
+            QCoreApplication::translate("kk::theme",
+                "Restart Kinoklip to apply the change of the Resolve look."),
+            QMessageBox::Ok, QApplication::activeWindow());
+        box->setAttribute(Qt::WA_DeleteOnClose);
+        box->open();
+    });
+}
+
 // ---- Settings page --------------------------------------------------------------------
 
 /// Settings page "appearance": colour theme and widget style. Applies by triggering the
@@ -629,6 +664,21 @@ public:
         m_note->setText(styleNote());
         m_note->setVisible(!m_note->text().isEmpty());
         form->addRow(QString(), m_note);
+
+        m_resolve = new QCheckBox(QCoreApplication::translate("kk::theme", "Resolve look"));
+        m_resolve->setObjectName(QStringLiteral("ResolveLookCheck"));
+        m_resolve->setChecked(
+            QSettings().value(QLatin1String(prefs::kResolveLook), false).toBool());
+        m_resolve->setToolTip(QCoreApplication::translate("kk::theme",
+            "Draws everything like DaVinci Resolve 21: the Kinoklip widget style, colour scheme "
+            "and icons together with Resolve's page layouts and bar sizes. Off keeps your own "
+            "widget style, colours and icons. Applies after a restart."));
+        form->addRow(QString(), m_resolve);
+        m_resolveNote = new QLabel;
+        m_resolveNote->setObjectName(QStringLiteral("ResolveLookNote"));
+        m_resolveNote->setWordWrap(true);
+        form->addRow(QString(), m_resolveNote);
+        updateResolveNote();
     }
 
     void apply() override
@@ -641,9 +691,33 @@ public:
         }
         m_note->setText(styleNote());
         m_note->setVisible(!m_note->text().isEmpty());
+        QAction* look = m_registry.contains(QLatin1String(kResolveLookAction))
+            ? m_registry.action(QLatin1String(kResolveLookAction))
+            : nullptr;
+        if (look && look->isChecked() != m_resolve->isChecked())
+            look->trigger(); // the action stores it and says "restart"
+        updateResolveNote();
     }
 
 private:
+    void updateResolveNote()
+    {
+        // The scheme and style are the look's own while it runs; the choices wait.
+        for (QComboBox* combo : {m_scheme, m_style})
+            combo->setEnabled(!style::resolveLook());
+        const bool pending = m_resolve->isChecked() != style::resolveLook();
+        m_resolveNote->setText(pending
+                ? QCoreApplication::translate("kk::theme", "Restart Kinoklip to apply.")
+                : style::resolveLook()
+                ? QCoreApplication::translate("kk::theme",
+                      "The Resolve look uses the Kinoklip colour scheme, widget style and "
+                      "icons. Your own choices above come back when it is off.")
+                : QString());
+        m_resolveNote->setVisible(!m_resolveNote->text().isEmpty());
+    }
+
+    QCheckBox* m_resolve = nullptr;
+    QLabel* m_resolveNote = nullptr;
     ActionRegistry& m_registry;
     QComboBox* m_scheme = nullptr;
     QComboBox* m_style = nullptr;
@@ -749,7 +823,7 @@ void setStyle(const QString& style)
     QSettings().setValue(QLatin1String(prefs::kWidgetStyle), style);
     state().styleOverride.clear();
     QApplication* app = application();
-    if (!app)
+    if (!app || style::resolveLook()) // the Resolve look keeps its own; the choice is for later
         return;
     applyStyleAndScheme(*app, style, state().activeScheme);
     refreshChrome(*app);
@@ -804,7 +878,7 @@ void setColorScheme(const QString& id)
     QSettings().remove(QLatin1String(prefs::kUseSystemColors)); // superseded
     state().hasSchemeOverride = false;
     QApplication* app = application();
-    if (!app)
+    if (!app || style::resolveLook())
         return;
     applyStyleAndScheme(*app, state().activeStyle, id, styleFollowsPalette(state().activeStyle));
     refreshChrome(*app);
@@ -866,6 +940,25 @@ void registerActions(ActionRegistry& registry)
     }
     s.schemeActions = schemes;
     s.styleActions = styles;
+    // The Resolve look owns the style and the scheme while it is on.
+    const bool lookOn = style::resolveLook();
+    for (QActionGroup* group : {schemes, styles}) {
+        group->setEnabled(!lookOn);
+        if (lookOn) {
+            for (QAction* action : group->actions())
+                action->setToolTip(QCoreApplication::translate("kk::theme",
+                    "The Resolve look is on and uses the Kinoklip style and colours. Turn it off "
+                    "to choose your own."));
+        }
+    }
+    // The action itself is a standard one (menus need it without the theme); the theme wires it.
+    QAction* look = registry.contains(QLatin1String(kResolveLookAction))
+        ? registry.action(QLatin1String(kResolveLookAction))
+        : registry.add(QLatin1String(kResolveLookAction),
+              QCoreApplication::translate("kk::theme", "Resolve Look"), QStringLiteral("settings"),
+              {}, true);
+    look->setChecked(QSettings().value(QLatin1String(prefs::kResolveLook), false).toBool());
+    QObject::connect(look, &QAction::toggled, look, [](bool on) { storeResolveLook(on); });
     syncActionChecks();
 }
 

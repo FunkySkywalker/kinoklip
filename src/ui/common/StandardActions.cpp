@@ -551,6 +551,7 @@ const ActionSpec kActions[] = {
     {"settings", "-"},
     // Plugins (src/plugins, docs/plugins): the manager is a Preferences page; the scripts of the
     // enabled plugins are listed by app/PluginHost.
+    {"settings", "view.resolve_look",  QT_TRANSLATE_NOOP("kk::StandardActions", "&Resolve Look"), "", true},
     {"settings", "settings.plugins",   QT_TRANSLATE_NOOP("kk::StandardActions", "&Plugins…")},
     {"settings", ">settings.scripts",  QT_TRANSLATE_NOOP("kk::StandardActions", "S&cripts")},
 

@@ -81,12 +81,18 @@ QColor stripeColor(const QString& type, bool io)
 }
 } // namespace rk
 
+/// The Resolve 21 look of the node graph is only with the Resolve look setting on.
+bool r21Graph()
+{
+    return style::kinoklipActive() && style::resolveLook();
+}
+
 /// Link colour of an input role: background a warm yellow, foreground green, masks blue
 /// (the colours a node compositor user expects, taken from the scheme's roles).
 QColor roleColor(compadapter::LinkRole role)
 {
     const SchemeColors& sc = schemeColors();
-    if (style::kinoklipActive()) {
+    if (r21Graph()) {
         switch (role) {
         case compadapter::LinkRole::Background:
             return rk::kInputBackground;
@@ -139,7 +145,7 @@ void NodeEditor::paintEvent(QPaintEvent* event)
     timer.start();
     const SchemeColors& sc = schemeColors();
     QPainter p(this);
-    p.fillRect(event->rect(), style::kinoklipActive() ? rk::kGridBackground : sc.view);
+    p.fillRect(event->rect(), r21Graph() ? rk::kGridBackground : sc.view);
     if (!m_session || !m_session->clipId()) {
         p.setPen(sc.textDim);
         p.drawText(rect(), Qt::AlignCenter, tr("Select a clip on the Edit page"));
@@ -163,7 +169,7 @@ void NodeEditor::paintEvent(QPaintEvent* event)
     p.setFont(m_tileFont);
     const QFontMetricsF metrics(m_tileFont);
     m_tileMetrics = &metrics;
-    const QRectF cull = visible.adjusted(-kUnitPx, -kUnitPx, kUnitPx, kUnitPx);
+    const QRectF cull = visible.adjusted(-unitPx(), -unitPx(), unitPx(), unitPx());
     for (const CompNode& n : c.nodes) {
         if (isHidden(n) || (compgroups::isGroup(n) && !n.collapsed))
             continue; // hidden by a collapsed group / an expanded group is its frame
@@ -178,7 +184,7 @@ void NodeEditor::paintEvent(QPaintEvent* event)
 void NodeEditor::paintGrid(QPainter& p, const QRectF& gridRect) const
 {
     const SchemeColors& sc = schemeColors();
-    if (style::kinoklipActive()) {
+    if (r21Graph()) {
         // Resolve's grid: faint lines 82.4 px apart across and 54.5 px down, fixed to the graph.
         const double sx = rk::kGridStepX * m_zoom, sy = rk::kGridStepY * m_zoom;
         const QPointF origin = fromGrid(QPointF(0, 0));
@@ -191,7 +197,7 @@ void NodeEditor::paintGrid(QPainter& p, const QRectF& gridRect) const
         p.drawLines(m_gridLines);
         return;
     }
-    const double px = kUnitPx * m_zoom;
+    const double px = unitPx() * m_zoom;
     const int step = px >= kFineGridMinPx ? 1 : kCoarseGrid;
     // Opaque, pre-mixed colour and whole-pixel lines: the raster engine fills them as spans
     // without blending (an alpha pen made the grid the most expensive part of a paint).
@@ -235,7 +241,7 @@ void NodeEditor::paintLinks(QPainter& p, const QRectF& visible) const
             const bool highlighted = (insert.node == to.id && insert.port == it.key())
                 || (m_dropLink.node == to.id && m_dropLink.port == it.key());
             QColor color = roleColor(roleOf(info, it.key()));
-            if (style::kinoklipActive() && roleOf(info, it.key()) == compadapter::LinkRole::Background
+            if (r21Graph() && roleOf(info, it.key()) == compadapter::LinkRole::Background
                 && !m_session->selectedNodes().contains(to.id)
                 && !m_session->selectedNodes().contains(from->id))
                 color = rk::kInputBackgroundDim; // only the links of selected nodes are bright
@@ -271,7 +277,27 @@ void NodeEditor::paintTile(
         fill = mixColors(fill, sc.view, 0.55);
     double radius = h * kCornerFraction;
     const bool kk = style::kinoklipActive();
-    if (kk) {
+    const bool r21 = kk && style::resolveLook();
+    if (kk && !r21) {
+        // Kinoklip's tile: a dark tile, a hairline border, the accent when selected and a
+        // colour line along the bottom edge.
+        const style::Colors kc = style::colors(palette());
+        fill = node.color.isValid() ? mixColors(kc.nodeFill, node.color, 0.35) : kc.nodeFill;
+        if (current)
+            fill = mixColors(fill, kc.accent, 0.12);
+        if (!node.enabled)
+            fill = mixColors(fill, sc.view, 0.55);
+        radius = style::kNodeRadius * std::clamp(m_zoom, 0.6, 1.4);
+        const double bw = selected ? style::kNodeLineSelected : style::kNodeLine;
+        p.setPen(Qt::NoPen);
+        p.setBrush(selected ? kc.mark : kc.nodeBorder);
+        p.drawRoundedRect(r, radius, radius);
+        p.setBrush(fill);
+        p.drawRoundedRect(r.adjusted(bw, bw, -bw, -bw), radius - bw / 2, radius - bw / 2);
+        const double sh = std::max(1.0, style::kNodeStripe * m_zoom);
+        p.setBrush(io ? sc.videoClip : (node.color.isValid() ? node.color : sc.textDim));
+        p.drawRect(QRectF(r.left() + radius, r.bottom() - bw - sh, r.width() - 2 * radius, sh));
+    } else if (r21) {
         // Resolve's Fusion tile: a 1 px black outline round a flat tile, a colour line along
         // the bottom edge and, for the selected nodes, a red ring outside the outline.
         fill = current ? rk::kTileFillCurrent : rk::kTileFill;
@@ -359,7 +385,7 @@ void NodeEditor::paintTile(
     // for the nodes shown, so a large graph does not pay for 2 x n empty markers).
     const bool shownLeft = m_session->viewerNode(0) == node.id;
     const bool shownRight = m_session->viewerNode(1) == node.id;
-    if (kk && (shownLeft || shownRight)) {
+    if (r21 && (shownLeft || shownRight)) {
         // Resolve's pill: two dots on a small dark plate under the tile's left end.
         const double z = std::clamp(m_zoom, 0.6, 1.4);
         const QRectF plate(r.left() + 6 * z, r.bottom() + 1.5 * z, 24 * z, 12 * z);
@@ -372,7 +398,7 @@ void NodeEditor::paintTile(
             p.setBrush(on ? QColor(Qt::white) : QColor(0x1b, 0x1b, 0x1f));
             p.drawEllipse(QPointF(plate.left() + (7 + 10 * v) * z, plate.center().y()), dr, dr);
         }
-    } else if (!kk) {
+    } else if (!r21) {
         const double dot = std::max(2.0, h * 0.1);
         for (int v = 0; v < 2; ++v) {
             if (m_session->viewerNode(v) != node.id)
@@ -386,7 +412,7 @@ void NodeEditor::paintTile(
 
     if (!info)
         return;
-    if (kk) {
+    if (r21) {
         paintPortsKinoklip(p, node, info, r);
         return;
     }
@@ -485,7 +511,7 @@ void NodeEditor::paintGroupFrame(QPainter& p, const CompNode& group) const
 void NodeEditor::paintNote(QPainter& p, const CompNote& note) const
 {
     const SchemeColors& sc = schemeColors();
-    const double s = kUnitPx * m_zoom;
+    const double s = unitPx() * m_zoom;
     const QPointF pos = m_drag == Drag::Move && m_session->selectedNotes().contains(note.id)
         ? note.position + m_moveDelta
         : note.position;

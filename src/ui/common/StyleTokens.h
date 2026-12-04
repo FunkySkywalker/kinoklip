@@ -38,7 +38,8 @@ inline constexpr int kSpinButtons = 12;     ///< width of the spin box arrow col
 inline constexpr int kComboArrow = 16;      ///< width of the combo box arrow column
 inline constexpr int kProgressHeight = 6;
 inline constexpr int kHeaderHeight = 22;
-inline constexpr int kPanelTitleHeight = 30;   ///< panel title bars (R21 at 1920x1080: 29 + 1 line)
+inline constexpr int kPanelTitleHeight = 30;   ///< panel title bars (R21 at 1920x1080: 29 + 1 line); see panelTitleHeight()
+inline constexpr int kPanelTitleHeightClassic = 26; ///< the Kinoklip style's title bars without the Resolve look
 inline constexpr int kBarButtonPad = 10;       ///< extra room each side of an interface bar button
 inline constexpr int kMenuBarHeight = 20;      ///< menu bar, bottom line included (19 + 1)
 inline constexpr int kInterfaceBarHeight = 36; ///< top panel-toggle bar, bottom line included (35 + 1)
@@ -48,6 +49,9 @@ inline constexpr int kPageBarHeight = 48;      ///< bottom page bar, top line in
 inline constexpr int kPageButtonWidth = 100;   ///< page bar button (icon above the label); R21 pitch is 102
 inline constexpr int kPageButtonGap = 2;
 inline constexpr int kPageIcon = 20;
+inline constexpr int kPageBarHeightClassic = 36;    ///< page bar without the Resolve look
+inline constexpr int kPageButtonWidthClassic = 77;
+inline constexpr int kPageIconClassic = 16;
 inline constexpr int kPageUnderline = 2;       ///< red line under the current page
 /// Custom-painted controls (Fairlight faders and knobs, Color wheels, node tiles).
 inline constexpr int kFaderGroove = 3;
@@ -98,6 +102,23 @@ struct Colors
 
 /// Colours for @p palette (Active group).
 Colors colors(const QPalette& palette);
+
+/// True when the "Resolve look" setting is on (Preferences > Appearance, Settings menu): the
+/// Kinoklip widget style, colour scheme and icon set, and the Resolve 21 page layouts and
+/// metrics, all together. Read once from QSettings (prefs::kResolveLook, or the environment
+/// variable KK_RESOLVE_LOOK=0/1) on first use, so a change applies after a restart. Off is the
+/// look before the Resolve 21 pass: the user's own style, colours and icons.
+bool resolveLook();
+/// Overrides resolveLook() for this process (tests, screenshots); -1 goes back to the setting.
+void setResolveLookOverride(int on);
+
+/// Panel title bar height of the Kinoklip style: R21's 30 px with the Resolve look, else 26.
+int panelTitleHeight();
+/// Page bar metrics of the Kinoklip style (R21's bigger bar with the Resolve look).
+int pageBarHeight();
+int pageButtonWidth();
+int pageButtonGap();
+int pageIcon();
 
 /// True when the application's widget style is KinoklipStyle (custom-painted controls and
 /// title bars follow Resolve's look only then; every other style keeps its own drawing).

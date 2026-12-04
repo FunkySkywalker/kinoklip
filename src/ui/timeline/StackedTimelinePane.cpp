@@ -71,7 +71,7 @@ StackedTimelineView::StackedTimelineView(AppContext& ctx, QWidget* parent)
     viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    setMinimumHeight(kRulerHeight + 2 * kDefaultAudioHeight);
+    setMinimumHeight(rulerHeight() + 2 * defaultAudioHeight());
     m_painter.setStyle(palette(), font());
     // Clip, track and state colours come from SchemeColors, which has the new scheme's roles
     // only after kk::theme is done (a PaletteChange can arrive first).
@@ -108,12 +108,12 @@ void StackedTimelineView::setTimeline(quint64 uid)
     const TimelineViewState v = uid ? m_ctx.project->viewState(uid) : TimelineViewState {};
     if (v.pixelsPerFrame > 0.0) {
         m_fitPending = false;
-        m_layout.setPixelsPerFrame(v.pixelsPerFrame, kHeaderWidth);
+        m_layout.setPixelsPerFrame(v.pixelsPerFrame, defaultHeaderWidth());
         m_layout.setScrollX(v.scrollX);
         m_layout.setScrollY(v.scrollY);
     } else {
         m_fitPending = true;
-        if (viewport()->width() > kHeaderWidth + 50)
+        if (viewport()->width() > defaultHeaderWidth() + 50)
             zoomToFit();
     }
     updateScrollBars();
@@ -146,7 +146,7 @@ void StackedTimelineView::zoomToFit()
     m_layout.setViewSize(viewport()->size());
     const int64_t duration = m_data ? m_data->duration() : 0;
     m_layout.setPixelsPerFrame(
-        m_layout.fitPixelsPerFrame(duration > 0 ? duration : kEmptyTimelineFrames), kHeaderWidth);
+        m_layout.fitPixelsPerFrame(duration > 0 ? duration : kEmptyTimelineFrames), defaultHeaderWidth());
     m_layout.setScrollX(0);
     m_fitPending = false;
 }
@@ -174,7 +174,7 @@ void StackedTimelineView::resizeEvent(QResizeEvent* event)
 {
     QAbstractScrollArea::resizeEvent(event);
     m_layout.setViewSize(viewport()->size());
-    if (m_fitPending && m_data && viewport()->width() > kHeaderWidth + 50)
+    if (m_fitPending && m_data && viewport()->width() > defaultHeaderWidth() + 50)
         zoomToFit();
     updateScrollBars();
 }
@@ -194,7 +194,7 @@ void StackedTimelineView::wheelEvent(QWheelEvent* event)
     const QPoint angle = event->angleDelta();
     const int delta = angle.y() != 0 ? angle.y() : angle.x();
     if (event->modifiers() & (Qt::AltModifier | Qt::ControlModifier)) {
-        const double anchor = std::max(event->position().x(), double(kHeaderWidth));
+        const double anchor = std::max(event->position().x(), double(defaultHeaderWidth()));
         m_layout.setPixelsPerFrame(
             m_layout.pixelsPerFrame() * std::pow(kWheelZoomPerDegree, delta), anchor);
         updateScrollBars();

@@ -7,6 +7,7 @@
 
 #include "core/Grade.h"
 #include "playback/PlaybackEngine.h"
+#include "ui/common/StyleTokens.h"
 
 #include <QHash>
 #include <QImage>
@@ -37,7 +38,7 @@ struct RenderedFrame;
 /// docs/color-page.md, "Full page"). It is refreshed a moment after the playhead stops or the
 /// timeline changes, never while playing.
 ///
-/// **Thumbnails.** thumbnail() is a clip's graded picture at its middle frame, kThumbSize, graded
+/// **Thumbnails.** thumbnail() is a clip's graded picture at its middle frame, thumbSize(), graded
 /// also while the viewers bypass the grades (Shift+D); refreshed when the clip, its grade or the
 /// timeline grade change. It is the clip itself: the other video tracks are left out
 /// (isolatedTimeline()), so a clip that a higher track covers shows its own picture (spec 178).
@@ -53,7 +54,8 @@ class ColorFrameSource : public QObject
     Q_OBJECT
 public:
     static constexpr int kInputWidth = 960;
-    static constexpr QSize kThumbSize {128, 72};
+    /// Clip thumbnail size: 128 x 72 in the Resolve look, 112 x 63 otherwise.
+    static QSize thumbSize() { return style::resolveLook() ? QSize(128, 72) : QSize(112, 63); }
 
     /// How highlight() shows the key.
     enum class HighlightMode {

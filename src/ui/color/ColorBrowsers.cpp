@@ -66,10 +66,14 @@ public:
 
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex&) const override
     {
+        if (!style::resolveLook()) {
+            const int line = option.fontMetrics.height();
+            return {ColorFrameSource::thumbSize().width() + 8,
+                ColorFrameSource::thumbSize().height() + 2 * line + 6};
+        }
         // Resolve (1920 wide): a 136 px pitch, a 25 px header row, the 128 x 72 picture, 34 px
         // for the name under it (135 px with the strip's margins).
-        Q_UNUSED(option);
-        return {ColorFrameSource::kThumbSize.width() + 8, 131};
+        return {ColorFrameSource::thumbSize().width() + 8, 131};
     }
 
     void paint(
@@ -85,24 +89,35 @@ public:
         p->fillRect(r,
             selected ? withAlpha(pal.color(QPalette::Highlight), 70)
                      : pal.color(QPalette::Base).darker(108));
+        const bool r21 = style::resolveLook();
         // Header: number and timecode on the left, track on the right.
-        const QRect head(r.left() + 1, r.top() + 2, r.width() - 2, 18);
+        const QRect head = r21 ? QRect(r.left() + 1, r.top() + 2, r.width() - 2, 18)
+                               : QRect(r.left() + 2, r.top(), r.width() - 4, line);
         p->setPen(pal.color(QPalette::Text));
         const QString number = index.data(kNumberRole).toString();
-        // The clip number in a small outlined box, then the timecode, the track at the right.
-        const QRect numberBox(head.left(), head.top(), 22, head.height());
-        p->setPen(QPen(style::mix(pal.color(QPalette::Window), pal.color(QPalette::WindowText), 0.35), 1));
-        p->drawRect(QRectF(numberBox).adjusted(0.5, 0.5, -0.5, -0.5));
-        p->setPen(pal.color(QPalette::Text));
-        p->drawText(numberBox, Qt::AlignCenter, number);
-        p->setPen(pal.color(QPalette::Text));
-        p->drawText(head.adjusted(numberBox.width() + 6, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
-            index.data(kStartRole).toString());
-        p->setPen(pal.color(QPalette::PlaceholderText));
+        if (r21) {
+            // The clip number in a small outlined box, then the timecode, the track at the right.
+            const QRect numberBox(head.left(), head.top(), 22, head.height());
+            p->setPen(QPen(style::mix(pal.color(QPalette::Window), pal.color(QPalette::WindowText), 0.35), 1));
+            p->drawRect(QRectF(numberBox).adjusted(0.5, 0.5, -0.5, -0.5));
+            p->setPen(pal.color(QPalette::Text));
+            p->drawText(numberBox, Qt::AlignCenter, number);
+            p->setPen(pal.color(QPalette::Text));
+            p->drawText(head.adjusted(numberBox.width() + 6, 0, 0, 0),
+                Qt::AlignLeft | Qt::AlignVCenter, index.data(kStartRole).toString());
+            p->setPen(pal.color(QPalette::PlaceholderText));
+        } else {
+            p->drawText(head, Qt::AlignLeft | Qt::AlignVCenter, number);
+            const int numberWidth
+                = option.fontMetrics.horizontalAdvance(number + QStringLiteral("  "));
+            p->setPen(pal.color(QPalette::PlaceholderText));
+            p->drawText(head.adjusted(numberWidth, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
+                index.data(kStartRole).toString());
+        }
         p->drawText(head, Qt::AlignRight | Qt::AlignVCenter, index.data(kTrackRole).toString());
-        const QRect thumb(r.left() + (r.width() - ColorFrameSource::kThumbSize.width()) / 2,
-            r.top() + 23, ColorFrameSource::kThumbSize.width(),
-            ColorFrameSource::kThumbSize.height());
+        const QRect thumb(r.left() + (r.width() - ColorFrameSource::thumbSize().width()) / 2,
+            r.top() + (r21 ? 23 : line + 1), ColorFrameSource::thumbSize().width(),
+            ColorFrameSource::thumbSize().height());
         p->fillRect(thumb, QColor(14, 14, 16));
         const QImage img = index.data(Qt::DecorationRole).value<QImage>();
         if (!img.isNull()) {
@@ -111,7 +126,7 @@ public:
         }
         // The clip's name under the picture (Resolve shows the clip's format there), small.
         p->setPen(pal.color(QPalette::PlaceholderText));
-        const QRect label(r.left() + 2, thumb.bottom() + 5, r.width() - 4, line);
+        const QRect label(r.left() + 2, thumb.bottom() + (r21 ? 5 : 1), r.width() - 4, line);
         p->drawText(label, Qt::AlignLeft | Qt::AlignVCenter,
             option.fontMetrics.elidedText(
                 index.data(kNameRole).toString(), Qt::ElideRight, label.width()));
@@ -893,7 +908,13 @@ ColorClipStrip::ColorClipStrip(
     setItemDelegate(new ClipDelegate(this));
     setToolTip(tr("Click a clip to grade it; Ctrl / Shift click selects several; "
                   "middle-click copies a clip's grade to the selected clips"));
-    setFixedHeight(135); // Resolve at 1920 x 1080
+    if (style::resolveLook()) {
+        setFixedHeight(135); // Resolve at 1920 x 1080
+    } else {
+        const int line = fontMetrics().height();
+        setFixedHeight(ColorFrameSource::thumbSize().height() + 2 * line + 6 + 2 * frameWidth()
+            + style()->pixelMetric(QStyle::PM_ScrollBarExtent) + 6);
+    }
     connect(project->timeline(), &Timeline::changed, this, &ColorClipStrip::rebuild);
     connect(project, &Project::projectReset, this, &ColorClipStrip::rebuild);
     if (m_session) {
@@ -1104,7 +1125,11 @@ ColorMiniTimeline::ColorMiniTimeline(ColorSession* session, Project* project, QW
 }
 
 namespace {
-constexpr double kGutter = 33.0; ///< the track-name column of the mini timeline (px)
+/// The track-name column of the mini timeline (px): 33 in the Resolve look, a 4 px margin otherwise.
+double miniGutter()
+{
+    return style::resolveLook() ? 33.0 : 4.0;
+}
 }
 
 int64_t ColorMiniTimeline::length() const
@@ -1114,12 +1139,14 @@ int64_t ColorMiniTimeline::length() const
 
 double ColorMiniTimeline::xOf(int64_t frame) const
 {
-    return kGutter + double(frame) / double(length()) * std::max(1.0, width() - kGutter - 4.0);
+    const double gutter = miniGutter();
+    return gutter + double(frame) / double(length()) * std::max(1.0, width() - gutter - 4.0);
 }
 
 int64_t ColorMiniTimeline::frameAt(double x) const
 {
-    const double t = (x - kGutter) / std::max(1.0, width() - kGutter - 4.0);
+    const double gutter = miniGutter();
+    const double t = (x - gutter) / std::max(1.0, width() - gutter - 4.0);
     return std::clamp<int64_t>(int64_t(std::floor(t * double(length()))), 0, length() - 1);
 }
 
@@ -1129,15 +1156,30 @@ void ColorMiniTimeline::paintEvent(QPaintEvent*)
     const SchemeColors& sc = schemeColors();
     const QPalette& pal = palette();
     const QColor window = pal.color(QPalette::Window);
-    p.fillRect(rect(), style::mix(window, Qt::black, 0.30)); // Resolve: #1c1c20 on a #282830 page
+    const bool r21 = style::resolveLook();
+    const double kGutter = miniGutter();
+    p.fillRect(rect(),
+        r21 ? style::mix(window, Qt::black, 0.30) // Resolve: #1c1c20 on a #282830 page
+            : pal.color(QPalette::Base).darker(110));
     const TimelineData& data = m_project->timeline()->data();
     const int tracks = std::max<int>(1, int(data.videoTracks.size()));
-    const bool big = height() >= 60;
+    const bool big = r21 && height() >= 60;
     // Resolve: a 29 px ruler of dim timecodes, then 13 px lanes with 8 px clips, the track
     // names in a 33 px gutter at the left.
     const int ruler = big ? 29 : (height() >= 36 ? 13 : 0);
-    p.fillRect(QRect(0, ruler, int(kGutter), height() - ruler), style::mix(window, Qt::black, 0.15));
-    if (ruler) {
+    if (r21)
+        p.fillRect(QRect(0, ruler, int(kGutter), height() - ruler),
+            style::mix(window, Qt::black, 0.15));
+    if (ruler && !r21) {
+        p.setPen(palette().color(QPalette::PlaceholderText));
+        const int marks = std::max(2, width() / 150);
+        for (int i = 0; i < marks; ++i) {
+            const int64_t f = length() * i / marks;
+            const double mx = xOf(f);
+            p.drawLine(QPointF(mx, ruler - 3), QPointF(mx, ruler));
+            p.drawText(QPointF(mx + 3, ruler - 3), timecode::formatRecord(f, data));
+        }
+    } else if (ruler) {
         p.setFont(uifonts::font(uifonts::Role::Ruler, font()));
         const QColor dim = style::mix(window, pal.color(QPalette::WindowText), 0.32);
         const int marks = std::max(2, int((width() - kGutter) / 200));

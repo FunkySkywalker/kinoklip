@@ -262,10 +262,11 @@ private:
     QFont m_smallFont;
     QFont m_boldFont;
     int m_fontAscent = 10;
-    int m_headerWidth = timelinemetrics::kHeaderWidth; ///< the painted view's header column
+    int m_headerWidth = timelinemetrics::defaultHeaderWidth(); ///< the painted view's header column
     QFontMetrics m_smallFm {QFont()}; ///< of m_smallFont, made once per style (not per clip)
     QColor m_base, m_window, m_text, m_textDim, m_accent, m_lane, m_laneAlt, m_line, m_timecode;
     QColor m_hline, m_rowLine, m_laneFlank, m_dividerEdge, m_dividerBody, m_rulerLine;
+    bool m_r21 = false; ///< the Resolve look: R21 lines, rims, ruler and header cells
     QPixmap m_iconLock, m_iconUnlock;
 
     // Caches / scratch buffers reused across paints.

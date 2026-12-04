@@ -10,6 +10,10 @@ namespace kk::prefs {
 
 // ---- QSettings keys (the single place where preference key strings are spelled) ----
 inline constexpr char kWidgetStyle[] = "ui/widgetStyle"; ///< style key ("Kinoklip", "Breeze", "Fusion", ...), default "Kinoklip"
+/// bool, "Resolve look": the Kinoklip widget style, colour scheme and icon set plus the Resolve 21
+/// page layouts, all together. Default false (the user's own style, colours and icons). Read once
+/// at start; a change applies after a restart.
+inline constexpr char kResolveLook[] = "ui/resolveLook";
 inline constexpr char kColorScheme[]
     = "ui/colorScheme"; ///< KDE colour scheme id, default "BreezeDark"
 /// Legacy bool (before the KDE colour schemes): true is migrated to the system scheme.

@@ -2,6 +2,7 @@
 // ScopeView / ScopesPanel — drawing the scope counts.
 #include "ui/scopes/ScopeView.h"
 #include "ui/common/ChromeBar.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/UiFonts.h"
 
 #include <QComboBox>
@@ -328,7 +329,8 @@ ScopesPanel::ScopesPanel(const QString& settingsKey, QWidget* parent)
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    const bool r21 = style::resolveLook();
+    layout->setSpacing(r21 ? 0 : 2);
     m_types = new QComboBox(this);
     m_types->setObjectName(QStringLiteral("ScopeType"));
     const std::pair<ScopeType, const char*> names[] = {
@@ -371,6 +373,7 @@ ScopesPanel::ScopesPanel(const QString& settingsKey, QWidget* parent)
     boxAction->setDefaultWidget(box);
     menu->addAction(boxAction);
     m_settings->setMenu(menu);
+    if (r21) {
     // Header like the panel title bars of the Color page: a plain "Scopes" title at the left, the
     // flat type menu and the settings button at the right.
     m_header = new ChromeBar(ChromeBar::Fill::PanelTitle, ChromeBar::BottomLine, this);
@@ -389,6 +392,14 @@ ScopesPanel::ScopesPanel(const QString& settingsKey, QWidget* parent)
     top->addWidget(m_types);
     top->addWidget(m_settings);
     layout->addWidget(m_header);
+    } else {
+        auto* top = new QHBoxLayout;
+        top->setContentsMargins(0, 0, 0, 0);
+        top->addWidget(m_types);
+        top->addWidget(m_settings);
+        top->addStretch(1);
+        layout->addLayout(top);
+    }
     layout->addWidget(m_view, 1);
     connect(m_scaleBox, &QComboBox::currentIndexChanged, this, [this](int index) {
         const QString id = m_scaleBox->itemData(index).toString();

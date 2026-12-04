@@ -21,6 +21,7 @@ class QMenu;
 class QPushButton;
 class QRadioButton;
 class QSpinBox;
+class QVBoxLayout;
 class QTabWidget;
 
 namespace kk {
@@ -107,9 +108,13 @@ Q_SIGNALS:
 
 private:
     QWidget* buildHeader();
+    QWidget* buildClassicHeader();
+    QWidget* buildResolveHeader();
     QWidget* buildVideoTab();
     QWidget* buildAudioTab();
     QWidget* buildFileTab();
+    void buildClassicPresetRow(QVBoxLayout* layout);
+    void buildResolvePresetBand(QVBoxLayout* layout);
     void rebuildPresetRow();
     void setPresetName(const QString& name);
     void updateSizeEstimate();

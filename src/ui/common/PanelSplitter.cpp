@@ -90,7 +90,7 @@ protected:
         const bool active = m_hover || m_pressed;
         const int line = active ? kActiveLinePx : kLinePx;
         QColor color = active ? pal.color(QPalette::Highlight)
-            : style::kinoklipActive() ? style::colors(pal).barLine // R21: 1 px #090909 lines
+            : style::resolveLook() ? style::colors(pal).barLine // R21: 1 px #090909 lines
                                       : pal.color(QPalette::Mid);
         if (m_hover && !m_pressed)
             color.setAlphaF(0.7f);
@@ -115,7 +115,7 @@ PanelSplitter::PanelSplitter(Qt::Orientation orientation, QWidget* parent)
     setObjectName(QStringLiteral("PanelSplitter"));
     setChildrenCollapsible(false);
     // R21 panels are 1 px apart; the Kinoklip look keeps 3 px (1 px line) so the handle can still be grabbed.
-    setHandleWidth(style::kinoklipActive() ? 3 : kHandleGrabPx);
+    setHandleWidth(style::resolveLook() ? 3 : kHandleGrabPx);
 }
 
 void PanelSplitter::childEvent(QChildEvent* event)

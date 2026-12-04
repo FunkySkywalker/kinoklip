@@ -11,6 +11,7 @@
 
 #include <cstdint>
 
+class QPainter;
 class QToolButton;
 
 namespace kk {
@@ -65,6 +66,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
+    void paintClassicTracks(QPainter& p) const;
     void scrubTo(double x);
     void onPlayheadChanged(int64_t frame);
 

@@ -7,6 +7,7 @@
 #include "platform/OpenUrl.h"
 #include "ui/common/Icons.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/TextFit.h"
 #include "ui/common/ThinProgressBar.h"
@@ -45,72 +46,107 @@ public:
         : QFrame(parent)
         , m_queue(queue)
         , m_id(id)
+        , m_r21(style::resolveLook())
     {
         setObjectName(QStringLiteral("RenderJobCard"));
-        setFrameShape(QFrame::NoFrame);
-        auto* layout = new QVBoxLayout(this);
-        layout->setContentsMargins(1, 1, 1, 1);
-        layout->setSpacing(0);
+        if (m_r21) {
+            setFrameShape(QFrame::NoFrame);
+            auto* layout = new QVBoxLayout(this);
+            layout->setContentsMargins(1, 1, 1, 1);
+            layout->setSpacing(0);
 
-        // Header: grip, job number and the job's buttons.
-        auto* header = new QWidget;
-        header->setFixedHeight(kHeaderHeight - 1);
-        auto* top = new QHBoxLayout(header);
-        top->setContentsMargins(kGripWidth, 0, 8, 0);
-        top->setSpacing(4);
-        auto* number = new QLabel(tr("Job %1").arg(id));
-        number->setObjectName(QStringLiteral("RenderJobNumber"));
-        top->addWidget(number);
-        top->addStretch(1);
+            // Header: grip, job number and the job's buttons.
+            auto* header = new QWidget;
+            header->setFixedHeight(kHeaderHeight - 1);
+            auto* top = new QHBoxLayout(header);
+            top->setContentsMargins(kGripWidth, 0, 8, 0);
+            top->setSpacing(4);
+            auto* number = new QLabel(tr("Job %1").arg(id));
+            number->setObjectName(QStringLiteral("RenderJobNumber"));
+            top->addWidget(number);
+            top->addStretch(1);
+            m_edit = toolButton(QStringLiteral("edit"), tr("Edit this job"));
+            m_edit->setObjectName(QStringLiteral("RenderJobEdit"));
+            m_cancel = toolButton(QStringLiteral("stop"), tr("Cancel this render"));
+            m_reveal = toolButton(QStringLiteral("folder"), tr("Show the output folder"));
+            m_remove = toolButton(QStringLiteral("remove"), tr("Remove from the queue"));
+            // A plain cross, drawn in the text colour.
+            m_remove->setIcon(paletteIcon(QStringLiteral("deliver-job-remove"),
+                [](QPainter& p, const QSizeF& size, const QColor& color) {
+                    p.setRenderHint(QPainter::Antialiasing);
+                    p.setPen(QPen(color, 1.75, Qt::SolidLine, Qt::RoundCap));
+                    const double m = size.width() * 0.3;
+                    p.drawLine(QPointF(m, m), QPointF(size.width() - m, size.height() - m));
+                    p.drawLine(QPointF(size.width() - m, m), QPointF(m, size.height() - m));
+                }));
+            top->addWidget(m_edit);
+            top->addWidget(m_cancel);
+            top->addWidget(m_reveal);
+            top->addWidget(m_remove);
+            layout->addWidget(header);
+
+            // Body: the film icon, the name and the file; progress and status below.
+            auto* body = new QHBoxLayout;
+            body->setContentsMargins(15, 10, 12, 10);
+            body->setSpacing(18);
+            auto* film = new QLabel;
+            film->setPixmap(icon(QStringLiteral("film")).pixmap(QSize(34, 34)));
+            film->setAlignment(Qt::AlignCenter);
+            film->setFixedSize(34, 34);
+            body->addWidget(film, 0, Qt::AlignTop);
+            auto* column = new QVBoxLayout;
+            column->setSpacing(6);
+            m_name = new QLabel;
+            const QFont bold = uifonts::font(uifonts::Role::Emphasis, m_name->font());
+            m_name->setFont(bold);
+            m_name->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // elided, not wide
+            column->addWidget(m_name);
+            m_details = new QLabel;
+            m_details->setEnabled(false); // dimmed secondary text
+            m_details->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            column->addWidget(m_details);
+            m_progress = new ThinProgressBar;
+            m_progress->setObjectName(QStringLiteral("RenderJobProgress"));
+            m_progress->setRange(0, 1000);
+            column->addWidget(m_progress);
+            m_status = new QLabel;
+            m_status->setWordWrap(true);
+            column->addWidget(m_status);
+            body->addLayout(column, 1);
+            layout->addLayout(body);
+        } else {
+        setFrameShape(QFrame::StyledPanel);
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(8, 6, 8, 6);
+        layout->setSpacing(3);
+        auto* top = new QHBoxLayout;
+        m_name = new QLabel;
+        const QFont bold = uifonts::font(uifonts::Role::Emphasis, m_name->font());
+        m_name->setFont(bold);
+        m_name->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // elided, not wide
+        top->addWidget(m_name, 1);
         m_edit = toolButton(QStringLiteral("edit"), tr("Edit this job"));
         m_edit->setObjectName(QStringLiteral("RenderJobEdit"));
         m_cancel = toolButton(QStringLiteral("stop"), tr("Cancel this render"));
         m_reveal = toolButton(QStringLiteral("folder"), tr("Show the output folder"));
         m_remove = toolButton(QStringLiteral("remove"), tr("Remove from the queue"));
-        // A plain cross, drawn in the text colour.
-        m_remove->setIcon(paletteIcon(QStringLiteral("deliver-job-remove"),
-            [](QPainter& p, const QSizeF& size, const QColor& color) {
-                p.setRenderHint(QPainter::Antialiasing);
-                p.setPen(QPen(color, 1.75, Qt::SolidLine, Qt::RoundCap));
-                const double m = size.width() * 0.3;
-                p.drawLine(QPointF(m, m), QPointF(size.width() - m, size.height() - m));
-                p.drawLine(QPointF(size.width() - m, m), QPointF(m, size.height() - m));
-            }));
         top->addWidget(m_edit);
         top->addWidget(m_cancel);
         top->addWidget(m_reveal);
         top->addWidget(m_remove);
-        layout->addWidget(header);
-
-        // Body: the film icon, the name and the file; progress and status below.
-        auto* body = new QHBoxLayout;
-        body->setContentsMargins(15, 10, 12, 10);
-        body->setSpacing(18);
-        auto* film = new QLabel;
-        film->setPixmap(icon(QStringLiteral("film")).pixmap(QSize(34, 34)));
-        film->setAlignment(Qt::AlignCenter);
-        film->setFixedSize(34, 34);
-        body->addWidget(film, 0, Qt::AlignTop);
-        auto* column = new QVBoxLayout;
-        column->setSpacing(6);
-        m_name = new QLabel;
-        const QFont bold = uifonts::font(uifonts::Role::Emphasis, m_name->font());
-        m_name->setFont(bold);
-        m_name->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); // elided, not wide
-        column->addWidget(m_name);
+        layout->addLayout(top);
         m_details = new QLabel;
         m_details->setEnabled(false); // dimmed secondary text
         m_details->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        column->addWidget(m_details);
+        layout->addWidget(m_details);
         m_progress = new ThinProgressBar;
         m_progress->setObjectName(QStringLiteral("RenderJobProgress"));
         m_progress->setRange(0, 1000);
-        column->addWidget(m_progress);
+        layout->addWidget(m_progress);
         m_status = new QLabel;
         m_status->setWordWrap(true);
-        column->addWidget(m_status);
-        body->addLayout(column, 1);
-        layout->addLayout(body);
+        layout->addWidget(m_status);
+        }
 
         connect(m_edit, &QToolButton::clicked, this,
             [this, onEdit = std::move(onEdit)] { onEdit(m_id); });
@@ -145,7 +181,8 @@ public:
         details += plural(end - first, tr(" · %n frame"), tr(" · %n frames"));
         textfit::setElidedText(m_details, details, QDir::toNativeSeparators(s.outputPath));
         m_status->setText(RenderQueue::statusText(*job));
-        m_status->setVisible(job->status != RenderQueue::Status::Queued); // a waiting job: no line
+        if (m_r21)
+            m_status->setVisible(job->status != RenderQueue::Status::Queued); // a waiting job: no line
         m_status->setToolTip(job->status == RenderQueue::Status::Failed ? job->result.error
                 : job->status == RenderQueue::Status::Done
                 ? QStringList {job->result.audioNotice, job->result.fallbackNote}
@@ -158,7 +195,9 @@ public:
         }
         m_progress->setValue(value);
         m_progress->setVisible(job->status != RenderQueue::Status::Queued);
-        m_cancel->setVisible(job->status == RenderQueue::Status::Rendering);
+        const bool finished = job->status != RenderQueue::Status::Queued
+            && job->status != RenderQueue::Status::Rendering;
+        m_cancel->setVisible(m_r21 ? job->status == RenderQueue::Status::Rendering : !finished);
         m_reveal->setVisible(job->status == RenderQueue::Status::Done);
         m_remove->setEnabled(job->status != RenderQueue::Status::Rendering);
         m_edit->setEnabled(job->status != RenderQueue::Status::Rendering);
@@ -168,6 +207,8 @@ public:
     void setEditing(bool editing)
     {
         setProperty("editing", editing);
+        if (!m_r21)
+            setFrameShadow(editing ? QFrame::Sunken : QFrame::Plain);
         m_edit->setDown(editing);
         update();
     }
@@ -182,8 +223,12 @@ public:
     std::function<void(quint64)> onSelect;
 
 protected:
-    void paintEvent(QPaintEvent*) override
+    void paintEvent(QPaintEvent* event) override
     {
+        if (!m_r21) {
+            QFrame::paintEvent(event);
+            return;
+        }
         const SchemeColors& sc = schemeColors();
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
@@ -253,6 +298,7 @@ private:
     RenderQueue* m_queue;
     quint64 m_id;
     bool m_selected = false;
+    bool m_r21 = false; ///< the Resolve look (card with a header, film icon, rounded frame)
     QLabel* m_name = nullptr;
     QLabel* m_details = nullptr;
     QLabel* m_status = nullptr;
@@ -271,35 +317,53 @@ RenderQueuePanel::RenderQueuePanel(RenderQueue* queue, QWidget* parent)
     setPanelInfo(this, tr("Render Queue"),
         tr("One card for each render job with its progress; Render All, Stop and Clear Finished."));
     setPanelKey(QStringLiteral("render_queue")); // in-app help: panel:render_queue
-    setTitleHeightOverride(24);
+    m_r21 = style::resolveLook();
+    if (m_r21)
+        setTitleHeightOverride(24);
     auto* body = new QWidget;
     auto* layout = new QVBoxLayout(body);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    if (m_r21) {
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+    } else {
+        layout->setContentsMargins(6, 6, 6, 6);
+    }
 
     auto* scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     auto* listHost = new QWidget;
-    listHost->setObjectName(QStringLiteral("RenderQueueList"));
-    m_list = new QVBoxLayout(listHost);
-    m_list->setContentsMargins(10, 10, 10, 10);
-    m_list->setSpacing(10);
-    m_empty = new QLabel(tr("No jobs in queue"));
-    m_empty->setObjectName(QStringLiteral("RenderQueueEmpty"));
-    m_empty->setWordWrap(true);
-    m_empty->setAlignment(Qt::AlignCenter);
-    uifonts::bindLabel(m_empty, uifonts::Role::Title);
-    {
-        // A large, faint line in the middle of the empty list.
-        QPalette pal = m_empty->palette();
-        pal.setColor(QPalette::WindowText,
-            mixColors(schemeColors().window, schemeColors().text, 0.26));
-        m_empty->setPalette(pal);
+    if (m_r21) {
+        listHost->setObjectName(QStringLiteral("RenderQueueList"));
+        m_list = new QVBoxLayout(listHost);
+        m_list->setContentsMargins(10, 10, 10, 10);
+        m_list->setSpacing(10);
+        m_empty = new QLabel(tr("No jobs in queue"));
+        m_empty->setObjectName(QStringLiteral("RenderQueueEmpty"));
+        m_empty->setWordWrap(true);
+        m_empty->setAlignment(Qt::AlignCenter);
+        uifonts::bindLabel(m_empty, uifonts::Role::Title);
+        {
+            // A large, faint line in the middle of the empty list.
+            QPalette pal = m_empty->palette();
+            pal.setColor(QPalette::WindowText,
+                mixColors(schemeColors().window, schemeColors().text, 0.26));
+            m_empty->setPalette(pal);
+        }
+        m_list->addStretch(1);
+        m_list->addWidget(m_empty);
+        m_list->addStretch(1);
+    } else {
+        m_list = new QVBoxLayout(listHost);
+        m_list->setContentsMargins(0, 0, 0, 0);
+        m_list->setSpacing(6);
+        m_empty = new QLabel(tr("No jobs. Choose render settings and press \"Add to Render Queue\"."));
+        m_empty->setWordWrap(true);
+        m_empty->setAlignment(Qt::AlignCenter);
+        m_empty->setEnabled(false);
+        m_list->addWidget(m_empty);
+        m_list->addStretch(1);
     }
-    m_list->addStretch(1);
-    m_list->addWidget(m_empty);
-    m_list->addStretch(1);
     scroll->setWidget(listHost);
     layout->addWidget(scroll, 1);
 
@@ -307,26 +371,38 @@ RenderQueuePanel::RenderQueuePanel(RenderQueue* queue, QWidget* parent)
     m_summary = new QLabel;
     m_summary->setObjectName(QStringLiteral("RenderSummary"));
     m_summary->setWordWrap(true);
-    m_summary->setContentsMargins(10, 0, 10, 6);
+    if (m_r21)
+        m_summary->setContentsMargins(10, 0, 10, 6);
     m_summary->hide();
     layout->addWidget(m_summary);
 
-    auto* footer = new deliver::Band(deliver::Band::Fill::Panel);
-    footer->setObjectName(QStringLiteral("RenderQueueFooter"));
-    footer->setLines(true, false);
-    footer->setFixedHeight(kFooterHeight);
-    auto* buttons = new QHBoxLayout(footer);
-    buttons->setContentsMargins(20, 15, 20, 12);
-    buttons->setSpacing(8);
-    m_clear = new deliver::PillButton(tr("Clear Finished"));
-    m_stop = new deliver::PillButton(tr("Stop"));
-    m_renderAll = new deliver::PillButton(tr("Render All"));
-    m_renderAll->setFixedWidth(112);
-    buttons->addStretch(1);
-    buttons->addWidget(m_clear);
-    buttons->addWidget(m_stop);
-    buttons->addWidget(m_renderAll);
-    layout->addWidget(footer);
+    if (m_r21) {
+        auto* footer = new deliver::Band(deliver::Band::Fill::Panel);
+        footer->setObjectName(QStringLiteral("RenderQueueFooter"));
+        footer->setLines(true, false);
+        footer->setFixedHeight(kFooterHeight);
+        auto* buttons = new QHBoxLayout(footer);
+        buttons->setContentsMargins(20, 15, 20, 12);
+        buttons->setSpacing(8);
+        m_clear = new deliver::PillButton(tr("Clear Finished"));
+        m_stop = new deliver::PillButton(tr("Stop"));
+        m_renderAll = new deliver::PillButton(tr("Render All"));
+        m_renderAll->setFixedWidth(112);
+        buttons->addStretch(1);
+        buttons->addWidget(m_clear);
+        buttons->addWidget(m_stop);
+        buttons->addWidget(m_renderAll);
+        layout->addWidget(footer);
+    } else {
+        auto* buttons = new QHBoxLayout;
+        m_renderAll = new QPushButton(icon(QStringLiteral("play")), tr("Render All"));
+        m_stop = new QPushButton(icon(QStringLiteral("stop")), tr("Stop"));
+        m_clear = new QPushButton(tr("Clear Finished"));
+        buttons->addWidget(m_renderAll, 1);
+        buttons->addWidget(m_stop);
+        buttons->addWidget(m_clear);
+        layout->addLayout(buttons);
+    }
     setContentWidget(body);
 
     connect(m_renderAll, &QPushButton::clicked, m_queue, &RenderQueue::startAll);
@@ -399,10 +475,14 @@ void RenderQueuePanel::onRunningChanged(bool running)
 void RenderQueuePanel::addCard(quint64 id)
 {
     auto* card = new RenderJobCard(m_queue, id, [this](quint64 job) { emit editRequested(job); });
-    card->onSelect = [this](quint64 job) { selectCard(job); };
     m_cards.insert(id, card);
-    m_list->insertWidget(m_list->count() - 3, card); // before the empty label and the stretches
-    selectCard(id);
+    if (m_r21) {
+        card->onSelect = [this](quint64 job) { selectCard(job); };
+        m_list->insertWidget(m_list->count() - 3, card); // before the empty label and the stretches
+        selectCard(id);
+    } else {
+        m_list->insertWidget(m_list->count() - 1, card); // before the stretch
+    }
     updateButtons();
 }
 
@@ -449,8 +529,10 @@ void RenderQueuePanel::updateButtons()
     m_stop->setEnabled(m_queue->isRunning());
     m_clear->setEnabled(finished);
     // Stop and Clear Finished only show while they can be used (Resolve has Render All alone).
-    m_stop->setVisible(m_queue->isRunning());
-    m_clear->setVisible(finished);
+    if (m_r21) {
+        m_stop->setVisible(m_queue->isRunning());
+        m_clear->setVisible(finished);
+    }
 }
 
 } // namespace kk

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/common/UiFonts.h"
+#include "ui/common/StyleTokens.h"
 
 #include "core/Preferences.h"
 
@@ -104,7 +105,11 @@ QFont fontScaled(Role role, Choice which, const QFont& base, double scale)
         case Role::Body: pt = kBodyPt; break;
         case Role::SectionHeader: pt = kPanelPt; break;
         case Role::Emphasis: pt = kBodyPt; w = QFont::Bold; break;
-        case Role::PanelTitle: pt = kPanelPt; w = QFont::Bold; break; // R21 titles: ink 55 % heavier than Medium
+        case Role::PanelTitle:
+            pt = kPanelPt;
+            if (style::resolveLook())
+                w = QFont::Bold; // R21 titles: ink 55 % heavier than Medium
+            break;
         case Role::Heading: pt = kHeadingPt; w = QFont::DemiBold; break;
         case Role::Title: pt = kTitlePt; break;
         case Role::Small: pt = kSmallPt; break;

@@ -288,6 +288,7 @@ install(FILES docs/plugins/plugin.schema.json DESTINATION share/kinoklip)
 
 # ---- Tests: every tests/**/test_*.cpp becomes its own executable ----
 enable_testing()
+set(KK_TESTS_CLASSIC_LOOK test_theme test_themeswitch test_resolvelook)
 find_program(KK_DBUS_RUN_SESSION dbus-run-session)
 file(GLOB_RECURSE KK_TESTS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/test_*.cpp)
 foreach(test_src ${KK_TESTS})
@@ -310,7 +311,14 @@ foreach(test_src ${KK_TESTS})
   if(KK_SANITIZE)
     set(KK_TEST_TIMEOUT 3600) # a test property overrides ctest --timeout; sanitized runs are slower
   endif()
-  set_tests_properties(${test_name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT ${KK_TEST_TIMEOUT})
+  # The Resolve look (Settings > Look) is off by default, but most UI tests measure the Resolve 21
+  # sizes, so they run with it on; the tests listed in KK_TESTS_CLASSIC_LOOK check the stored
+  # style, colour scheme and icons (the look off) and test_resolvelook switches it itself.
+  set(KK_TEST_ENV "QT_QPA_PLATFORM=offscreen")
+  if(NOT test_name IN_LIST KK_TESTS_CLASSIC_LOOK)
+    list(APPEND KK_TEST_ENV "KK_RESOLVE_LOOK=1")
+  endif()
+  set_tests_properties(${test_name} PROPERTIES ENVIRONMENT "${KK_TEST_ENV}" TIMEOUT ${KK_TEST_TIMEOUT})
 endforeach()
 
 # Test OpenFX plugins (tests/ofx/kk_test_ofx.cpp): the plain plugin, one that aborts while loading and one that

@@ -9,6 +9,7 @@
 #include "ui/common/AppContext.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/cut/CutEditor.h"
 #include "ui/cut/CutOverview.h"
 #include "ui/cut/CutToolBar.h"
@@ -32,16 +33,17 @@ namespace kk {
 namespace {
 
 /// Track header column of the detail timeline (R21 Cut page: the line is at x = 232).
-constexpr int kLowerHeaderWidth = 233;
-// Default sizes for a 1920x1080 window (splitters scale them).
-// Measured on Resolve 21: pool and viewer 960 px each, the top row 489 px (with the 44 px
-// row under it), the overview timeline 112 px, the lower timeline 375 px.
-constexpr int kMediaPoolWidth = 960;
-constexpr int kViewerWidth = 960;
-constexpr int kTopRowHeight = 489;
-constexpr int kTimelinesHeight = 487;
-constexpr int kOverviewHeight = 112;
-constexpr int kLowerHeight = 375; ///< with its 38 px tool row
+constexpr int kLowerHeaderWidthR21 = 233;
+int lowerHeaderWidth() { return style::resolveLook() ? kLowerHeaderWidthR21 : timelinemetrics::defaultHeaderWidth(); }
+// Default sizes for a 1920x1080 window (splitters scale them). The Resolve look measured them
+// on Resolve 21: pool and viewer 960 px each, the top row 489 px (with the 44 px row under it),
+// the overview timeline 112 px, the lower timeline 375 px. Otherwise the older proportions.
+struct Sizes { int pool, viewer, topRow, timelines, overview, lower; };
+Sizes sizes()
+{
+    return style::resolveLook() ? Sizes {960, 960, 489, 487, 112, 375}
+                                : Sizes {560, 1360, 560, 400, 110, 290};
+}
 constexpr double kCompactAudio = 0.55; ///< audio row height factor of the lower timeline
 
 QAction* registryAction(const AppContext& ctx, const char* id)
@@ -61,7 +63,9 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
     m_mediaPool = new MediaPoolPanel(ctx);
     m_mediaPool->setObjectName(QStringLiteral("CutMediaPool"));
     m_mediaPool->setStripViewAvailable(true);
-    m_mediaPool->setCutPageLook(true);
+    const bool r21 = style::resolveLook();
+    if (r21)
+        m_mediaPool->setCutPageLook(true);
     m_viewer = new CutViewer(ctx);
     setPanelInfo(m_viewer, tr("Cut Viewer"),
         tr("The single large viewer, showing one source clip, all source clips as one tape, or the "
@@ -79,7 +83,8 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
     m_lower->setObjectName(QStringLiteral("CutLowerTimeline"));
     TimelineViewOptions options;
     options.centredPlayhead = true;
-    options.headerWidth = kLowerHeaderWidth;
+    if (r21)
+        options.headerWidth = lowerHeaderWidth();
     options.rippleEdgeTrims = true;
     options.audioHeightScale = kCompactAudio;
     options.keepsViewState = false; // the Edit page's view owns the per-timeline zoom
@@ -90,38 +95,50 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
     m_editor = new CutEditor(ctx, controller, this);
     m_review = new FastReview(ctx, this);
 
-    // The media pool with the 44 px edit row under it; the viewer with its transport row.
-    auto* poolColumn = new QWidget;
-    auto* poolLayout = new QVBoxLayout(poolColumn);
-    poolLayout->setContentsMargins(0, 0, 0, 0);
-    poolLayout->setSpacing(0);
-    poolLayout->addWidget(m_mediaPool, 1);
-    poolLayout->addWidget(m_toolBar);
-
+    const Sizes size = sizes();
     m_topRow = new PanelSplitter(Qt::Horizontal);
-    m_topRow->addWidget(poolColumn);
+    m_timelines = new PanelSplitter(Qt::Vertical);
+    m_main = new PanelSplitter(Qt::Vertical);
+    if (r21) {
+        // The media pool with the 44 px edit row under it; the viewer with its transport row.
+        auto* poolColumn = new QWidget;
+        auto* poolLayout = new QVBoxLayout(poolColumn);
+        poolLayout->setContentsMargins(0, 0, 0, 0);
+        poolLayout->setSpacing(0);
+        poolLayout->addWidget(m_mediaPool, 1);
+        poolLayout->addWidget(m_toolBar);
+        m_topRow->addWidget(poolColumn);
+        // The detail timeline under its 38 px tool row.
+        auto* lowerColumn = new QWidget;
+        auto* lowerLayout = new QVBoxLayout(lowerColumn);
+        lowerLayout->setContentsMargins(0, 0, 0, 0);
+        lowerLayout->setSpacing(0);
+        lowerLayout->addWidget(new CutTimelineBar(ctx));
+        lowerLayout->addWidget(m_lower, 1);
+        m_timelines->addWidget(m_overview);
+        m_timelines->addWidget(lowerColumn);
+        m_main->addWidget(m_topRow);
+        m_main->addWidget(m_timelines);
+    } else {
+        m_topRow->addWidget(m_mediaPool);
+        m_timelines->addWidget(m_overview);
+        m_timelines->addWidget(m_lower);
+        auto* bottom = new QWidget;
+        auto* bottomLayout = new QVBoxLayout(bottom);
+        bottomLayout->setContentsMargins(0, 0, 0, 0);
+        bottomLayout->setSpacing(0);
+        bottomLayout->addWidget(m_toolBar);
+        bottomLayout->addWidget(m_timelines, 1);
+        m_main->addWidget(m_topRow);
+        m_main->addWidget(bottom);
+    }
     m_topRow->addWidget(m_viewer);
     m_topRow->setStretchFactor(1, 1);
-    m_topRow->setSizes({kMediaPoolWidth, kViewerWidth});
-
-    m_timelines = new PanelSplitter(Qt::Vertical);
-    m_timelines->addWidget(m_overview);
-    // The detail timeline under its 38 px tool row.
-    auto* lowerColumn = new QWidget;
-    auto* lowerLayout = new QVBoxLayout(lowerColumn);
-    lowerLayout->setContentsMargins(0, 0, 0, 0);
-    lowerLayout->setSpacing(0);
-    lowerLayout->addWidget(new CutTimelineBar(ctx));
-    lowerLayout->addWidget(m_lower, 1);
-    m_timelines->addWidget(lowerColumn);
+    m_topRow->setSizes({size.pool, size.viewer});
     m_timelines->setStretchFactor(1, 1);
-    m_timelines->setSizes({kOverviewHeight, kLowerHeight});
-
-    m_main = new PanelSplitter(Qt::Vertical);
-    m_main->addWidget(m_topRow);
-    m_main->addWidget(m_timelines);
+    m_timelines->setSizes({size.overview, size.lower});
     m_main->setStretchFactor(0, 1);
-    m_main->setSizes({kTopRowHeight, kTimelinesHeight});
+    m_main->setSizes({size.topRow, size.timelines});
 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -265,13 +282,13 @@ void CutPage::syncOverviewRange()
 void CutPage::applyDefaultZoom()
 {
     // The viewport's own width: the layout learns the new size only after resize events.
-    const int width = m_lower->viewport()->width() - kLowerHeaderWidth;
+    const int width = m_lower->viewport()->width() - lowerHeaderWidth();
     if (m_zoomApplied || width <= 0)
         return;
     m_zoomApplied = true;
     const double fps = m_ctx.project->timeline()->data().fps.toDouble();
     const double frames = kLowerTimelineSeconds * (fps > 0 ? fps : 25.0);
-    m_lower->setPixelsPerFrame(width / frames, kLowerHeaderWidth);
+    m_lower->setPixelsPerFrame(width / frames, lowerHeaderWidth());
     syncOverviewRange();
 }
 

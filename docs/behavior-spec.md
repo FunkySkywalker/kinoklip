@@ -3786,3 +3786,12 @@ All sizes are device pixels at 100 % scaling; "line" is the 1 px near-black line
 | 221.6 | Scopes panel header (24 px): a plain "Scopes" title at the left, the flat type list (no frame) and the Settings button at the right; the trace is clipped to the graticule area. The floating Video Scopes window shows the same header without the title. | Done |
 | 221.7 | Panel titles (Role::PanelTitle) are bold: measured ink per text width of a Resolve 21 panel title is 1.55 times the Medium weight of the same size. | Done |
 | 221.8 | Open: the Audio page timecode column shows two of Resolve's three timecode rows; the Cut page's compact audio header row overlaps its lock button with the track chip at 233 px; the Media and Cut viewers keep their own control sets. | Open |
+
+## 222. Resolve look setting
+
+| # | Requirement | Status |
+|---|---|---|
+| 222.1 | Settings > Look > Resolve Look (action `view.resolve_look`, checkable) and the Resolve look check box on Preferences > Appearance switch the whole Resolve 21 look as one setting (QSettings `ui/resolveLook`, default off). It is read once at start (`style::resolveLook()`, or the environment variable KK_RESOLVE_LOOK=0/1 for tests and screenshots), so a change shows a short "Restart Kinoklip to apply" note and takes effect at the next start. | Done |
+| 222.2 | Off (the default): the look from before the Resolve 21 pass. The user's own widget style, colour scheme and icon theme apply (Breeze icons; the Kinoklip icon set is not used), panel titles 26 px under the Kinoklip style, the older bar heights (menu bar, interface bar 30 px, page bar 36 px), the older Media, Cut, Edit, Audio, Color, Compositing and Deliver arrangements and widgets, the older timeline ruler (26 px), header column (196 px), track heights (84 / 58 px), clip colours and rims, and the older panel title weight. | Done |
+| 222.3 | On: everything of the Resolve 21 pass together. The Kinoklip widget style, the Kinoklip colour scheme and the Kinoklip icon set are forced while it is on, without touching the saved style and scheme choices (they come back exactly when it is turned off); the style and colour scheme menu entries and combo boxes are disabled with a note meanwhile, and a choice made then is stored for later. | Done |
+
