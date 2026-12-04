@@ -351,11 +351,10 @@ private slots:
         QListView* g = grid(panel);
         QScrollBar* bar = g->verticalScrollBar();
         QTRY_VERIFY(bar->maximum() > 2 * g->gridSize().height());
-        const int step = qRound(0.4 * g->gridSize().height());
         QApplication::setWheelScrollLines(3);
         for (int i = 0; i < 5; ++i)
             wheel(g->viewport(), -120);
-        QTRY_COMPARE_WITH_TIMEOUT(bar->value(), 5 * step, 3000);
+        QTRY_COMPARE_WITH_TIMEOUT(bar->value(), qRound(5 * 0.4 * g->gridSize().height()), 3000);
         // Dragging the bar takes over from the animation.
         wheel(g->viewport(), -120);
         bar->setValue(0);
