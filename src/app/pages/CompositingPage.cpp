@@ -11,7 +11,12 @@
 #include "playback/PlaybackEngine.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
+#include "ui/common/PanelFrame.h"
+#include "ui/common/SchemeColors.h"
+#include "core/NodeRegistry.h"
+#include "core/VideoEffectKeys.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
 #include "ui/common/StandardActions.h"
@@ -33,8 +38,10 @@
 #include <QApplication>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QHash>
 #include <QInputDialog>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QHideEvent>
@@ -54,12 +61,14 @@ namespace {
 
 // Default sizes for a 1920x1080 window (splitters scale them).
 constexpr int kLibraryWidth = 260;
-constexpr int kCentreWidth = 1260;
-constexpr int kInspectorWidth = 400;
-constexpr int kViewersHeight = 470;
-constexpr int kNodeAreaHeight = 420;
+constexpr int kCentreWidth = 1499;
+constexpr int kInspectorWidth = 421;
+constexpr int kViewersHeight = 602; ///< viewers with the ruler and the play row
+constexpr int kNodeAreaHeight = 351; ///< tool strip and node editor
 /// Layout version of the saved splitter states (bump when the structure changes).
-constexpr int kLayoutVersion = 2;
+constexpr int kLayoutVersion = 3;
+constexpr int kToolStripHeight = 50; ///< the node tool strip (Resolve 21 at 1920x1080)
+constexpr int kNodesTitleHeight = 24;
 
 QAction* registryAction(const AppContext& ctx, const QString& id)
 {
@@ -115,7 +124,24 @@ CompositingPage::CompositingPage(AppContext& ctx, QWidget* parent)
     na->setContentsMargins(0, 0, 0, 0);
     na->setSpacing(0);
     na->addWidget(m_toolBar);
-    na->addWidget(m_editor, 1);
+    // The node editor in a panel titled "Nodes" with a "..." menu, like Resolve's.
+    m_nodesFrame = new PanelFrame(tr("Nodes"));
+    m_nodesFrame->setObjectName(QStringLiteral("CompNodesFrame"));
+    m_nodesFrame->setTitleHeightOverride(kNodesTitleHeight);
+    m_nodesFrame->setContentWidget(m_editor);
+    auto* more = new QToolButton;
+    more->setObjectName(QStringLiteral("CompNodesMore"));
+    more->setIcon(icon(QStringLiteral("viewer_more")));
+    more->setToolTip(tr("More node options"));
+    more->setPopupMode(QToolButton::InstantPopup);
+    more->setAutoRaise(true);
+    more->setFocusPolicy(Qt::NoFocus);
+    auto* moreMenu = new QMenu(more);
+    moreMenu->addAction(m_renderSavers);
+    moreMenu->addAction(m_savePreset);
+    more->setMenu(moreMenu);
+    m_nodesFrame->addTitleBarWidget(more);
+    na->addWidget(m_nodesFrame, 1);
 
     // Spline and Keyframes (interface bar, off by default) sit beside the node editor like
     // Resolve's Fusion page; they show the animated parameters of the selected nodes.
@@ -211,6 +237,57 @@ void CompositingPage::saveMacro(quint64 group)
     dialog->open();
 }
 
+namespace {
+
+/// The icon of a node type's tool button: node_<type>.svg of the icon set (an effect node
+/// "fx:gaussian_blur" uses the icon of its effect id).
+QString toolIconName(const QString& type)
+{
+    static const QHash<QString, QString> kEffects {
+        {QStringLiteral("fx:gaussian_blur"), QStringLiteral("node_blur")},
+        {QStringLiteral("fx:chroma_key"), QStringLiteral("node_chroma_keyer")}};
+    const QString name = kEffects.value(type, QStringLiteral("node_") + type);
+    return hasIcon(name) ? name : QStringLiteral("node_generic");
+}
+
+/// The tool strip, in groups like Resolve's: generators, colour, composite, masks, keyers,
+/// particles, 3D. Types the registry does not have are left out.
+QList<QStringList> toolGroups()
+{
+    using namespace nodetypes;
+    const QString blur = NodeRegistry::effectNodeType(QStringLiteral("gaussian_blur"));
+    const QString chroma = NodeRegistry::effectNodeType(QLatin1String(fxid::ChromaKey));
+    QList<QStringList> groups {
+        {Background, FastNoise, Text, Paint},
+        {ColorCorrector, ColorCurves, BrightnessContrast, blur},
+        {Merge, Dissolve, Transform, Crop, CornerPositioner},
+        {RectangleMask, EllipseMask, PolygonMask, BSplineMask},
+        {LumaKeyer, DeltaKeyer, chroma},
+        {PEmitter, PMerge, PRender},
+        {ImagePlane3D, Shape3D, Text3D, Merge3D, Camera3D, SpotLight, Renderer3D},
+    };
+    const QStringList standard = compadapter::toolbarTypes();
+    for (QStringList& g : groups) {
+        g.erase(std::remove_if(g.begin(), g.end(),
+                    [](const QString& t) { return compadapter::nodeType(t) == nullptr; }),
+            g.end());
+    }
+    // Every type of the standard strip stays reachable even if a group above missed it.
+    for (const QString& t : standard) {
+        bool found = false;
+        for (const QStringList& g : groups)
+            found = found || g.contains(t);
+        if (!found)
+            groups[2].append(t);
+    }
+    groups.erase(std::remove_if(groups.begin(), groups.end(),
+                     [](const QStringList& g) { return g.isEmpty(); }),
+        groups.end());
+    return groups;
+}
+
+} // namespace
+
 QWidget* CompositingPage::buildToolBar()
 {
     // A QToolBar: the buttons that do not fit move, in order, into its "»" menu, so they never
@@ -223,45 +300,61 @@ QWidget* CompositingPage::buildToolBar()
     // However many tools there are, the row takes the width it is given (extra buttons fold
     // into "»") and never widens the panels beside the node editor.
     bar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-    bar->layout()->setContentsMargins(
-        metrics::kSpaceM, metrics::kSpaceXs, metrics::kSpaceM, metrics::kSpaceXs);
-    bar->layout()->setSpacing(metrics::kSpaceXs);
-    for (const QString& type : compadapter::toolbarTypes()) {
-        const compadapter::NodeTypeInfo* info = compadapter::nodeType(type);
-        auto* b = new QToolButton(bar);
-        b->setObjectName(QStringLiteral("CompTool:") + type);
-        b->setText(info->name);
-        b->setToolTip(tr("Add %1 after the selected node").arg(info->name));
-        b->setAutoRaise(true);
-        b->setFocusPolicy(Qt::NoFocus);
-        connect(b, &QToolButton::clicked, this, [this, type] {
-            m_session->addNode(type);
-            m_editor->setFocus();
-        });
-        bar->addWidget(b);
+    // Resolve's strip: 50 px tall (with its bottom line), the icons centred in 40 px cells.
+    bar->setFixedHeight(kToolStripHeight);
+    bar->setIconSize(QSize(24, 24));
+    bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    bar->layout()->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceM, 16); // (the bar offsets its items 8 px down)
+    bar->setContentsMargins(0, 0, 0, 0);
+    // The icons are drawn in a muted grey (Resolve's strip), not in full text colour.
+    const QColor iconColor = mixColors(bar->palette().color(QPalette::Window),
+        bar->palette().color(QPalette::WindowText), 0.62);
+    bar->layout()->setSpacing(0);
+    auto spacer = [bar] {
+        auto* w = new QWidget(bar);
+        w->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        return w;
+    };
+    bar->addWidget(spacer());
+    bool firstGroup = true;
+    for (const QStringList& group : toolGroups()) {
+        if (!firstGroup)
+            bar->addSeparator();
+        firstGroup = false;
+        for (const QString& type : group) {
+            const compadapter::NodeTypeInfo* info = compadapter::nodeType(type);
+            auto* b = new QToolButton(bar);
+            b->setObjectName(QStringLiteral("CompTool:") + type);
+            b->setText(info->name);
+            b->setIcon(icon(toolIconName(type), iconColor));
+            b->setIconSize(QSize(24, 24));
+            b->setFixedSize(40, 34);
+            b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+            b->setToolTip(tr("Add %1 after the selected node").arg(info->name));
+            b->setAutoRaise(true);
+            b->setFocusPolicy(Qt::NoFocus);
+            connect(b, &QToolButton::clicked, this, [this, type] {
+                m_session->addNode(type);
+                m_editor->setFocus();
+            });
+            bar->addWidget(b);
+        }
     }
-    bar->addSeparator();
-    m_renderSavers = new QToolButton(bar);
+    bar->addWidget(spacer());
+    // Render Savers and Save Transition Preset live in the Nodes title bar's "..." menu.
+    m_renderSavers = new QAction(tr("Render Savers"), this);
     m_renderSavers->setObjectName(QStringLiteral("CompRenderSavers"));
-    m_renderSavers->setText(tr("Render Savers"));
     m_renderSavers->setToolTip(
         tr("Renders every frame of the open composition and writes the pictures of its Saver nodes to their image files. Playing and scrubbing never write files"));
-    m_renderSavers->setAutoRaise(true);
-    m_renderSavers->setFocusPolicy(Qt::NoFocus);
-    connect(m_renderSavers, &QToolButton::clicked, this, [this] { renderSavers(); });
-    bar->addWidget(m_renderSavers);
-    m_savePreset = new QToolButton(bar);
+    connect(m_renderSavers, &QAction::triggered, this, [this] { renderSavers(); });
+    m_savePreset = new QAction(tr("Save Transition Preset"), this);
     m_savePreset->setObjectName(QStringLiteral("CompSaveTransitionPreset"));
-    m_savePreset->setText(tr("Save Transition Preset"));
     m_savePreset->setToolTip(
         tr("Saves the open transition's node graph in the Effects Library, Video Transitions, User Presets, where it drags onto cuts like any transition"));
-    m_savePreset->setAutoRaise(true);
-    m_savePreset->setFocusPolicy(Qt::NoFocus);
     m_savePreset->setEnabled(false);
-    connect(m_savePreset, &QToolButton::clicked, this, [this] { saveTransitionPreset(); });
+    connect(m_savePreset, &QAction::triggered, this, [this] { saveTransitionPreset(); });
     connect(m_session, &CompSession::clipChanged, this,
         [this] { m_savePreset->setEnabled(m_session->transition() != 0); });
-    bar->addWidget(m_savePreset);
     return bar;
 }
 

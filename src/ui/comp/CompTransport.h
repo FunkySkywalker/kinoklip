@@ -62,6 +62,8 @@ public:
     [[nodiscard]] QString positionText() const;
     /// Plays the clip range from the playhead (from the clip start if outside).
     void play();
+    /// Plays the clip range backwards from the playhead (from the clip end if at the start).
+    void playReverse();
     /// Pauses.
     void stop();
     /// Loop (back to the first frame), Ping-pong (reverse at both ends) or Once (stop at the
@@ -97,7 +99,10 @@ private:
     bool m_audioOn = true;
     QToolButton* m_loopButton = nullptr;
     CompLoopMode m_loop = CompLoopMode::Loop;
-    QLabel* m_position = nullptr;
+    QLabel* m_position = nullptr; ///< hidden: the full "Frame n / timecode" text
+    QLabel* m_frameField = nullptr;
+    QLabel* m_startField = nullptr;
+    QLabel* m_endField = nullptr;
     bool m_playing = false;
 };
 

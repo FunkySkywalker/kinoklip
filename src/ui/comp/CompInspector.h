@@ -16,6 +16,7 @@ class QLabel;
 class QMenu;
 class QVBoxLayout;
 class QScrollArea;
+class QTabBar;
 class QToolButton;
 
 namespace kk {
@@ -127,6 +128,8 @@ private:
     QLabel* m_name = nullptr;
     QCheckBox* m_enable = nullptr;
     QToolButton* m_reset = nullptr;
+    QToolButton* m_lock = nullptr;
+    QTabBar* m_tabs = nullptr; ///< Tools | Modifiers
     ParamGroupBox* m_group = nullptr;
     ParamGroupBox* m_settings = nullptr; ///< Settings > Common Controls
     QComboBox* m_source = nullptr; ///< sourcePicker()
