@@ -5,6 +5,8 @@
 #include "core/GradeMath.h"
 #include "ui/color/ColorFrameSource.h"
 #include "ui/color/ColorSession.h"
+#include "ui/color/ColorWidgets.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/TextFit.h"
 #include "ui/common/VimRowOps.h"
 #include "ui/inspector/ValueField.h"
@@ -15,6 +17,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDirIterator>
+#include <QFrame>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
@@ -243,12 +246,22 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
 {
     markVimForm(this);
     setObjectName(QStringLiteral("QualifierPanel"));
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 2, 6, 4);
-    layout->setSpacing(3);
+    // Resolve: the picker row and the HSL ranges on the left, Matte Finesse in a 205 px column
+    // at the right.
+    auto* outer = new QHBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+    auto* leftColumn = new QWidget(this);
+    auto* layout = new QVBoxLayout(leftColumn);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    outer->addWidget(leftColumn, 1);
 
     // ---- Tool row ----
-    auto* tools = new QHBoxLayout;
+    auto* toolBar = new HairlineBar(false, true, leftColumn);
+    toolBar->setFixedHeight(36);
+    auto* tools = new QHBoxLayout(toolBar);
+    tools->setContentsMargins(10, 0, 10, 0);
     tools->setSpacing(2);
     m_picks = new QButtonGroup(this);
     m_picks->setExclusive(false);
@@ -306,16 +319,16 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
         &QualifierPanel::highlightModeChanged);
     tools->addWidget(m_highlight);
     tools->addWidget(m_highlightMode);
-    layout->addLayout(tools);
+    layout->addWidget(toolBar);
 
     // ---- The ranges: HSL (Luma shows the Lum row only), RGB, 3D ----
     m_ranges = new QStackedWidget(this);
     m_ranges->setObjectName(QStringLiteral("QualifierRanges"));
     auto* hslBox = new QWidget(m_ranges);
     auto* grid = new QGridLayout(hslBox);
-    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setContentsMargins(12, 10, 14, 8);
     grid->setHorizontalSpacing(6);
-    grid->setVerticalSpacing(3);
+    grid->setVerticalSpacing(2);
     const QString names[] = {tr("Hue"), tr("Sat"), tr("Lum")};
     const QString fieldNames[3][3]
         = {{QStringLiteral("hueCenter"), QStringLiteral("hueWidth"), QStringLiteral("hueSoft")},
@@ -326,23 +339,26 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
     for (int c = 0; c < 3; ++c) {
         m_use[c] = new QCheckBox(names[c], hslBox);
         m_use[c]->setObjectName(QStringLiteral("QualifierUse_") + names[c]);
-        grid->addWidget(m_use[c], c, 0);
+        grid->addWidget(m_use[c], 3 * c, 0, 1, 8, Qt::AlignLeft);
         m_rowWidgets[c].append(m_use[c]);
         m_bars[c] = new QualifierRangeBar(QualifierRangeBar::Channel(c), hslBox);
-        grid->addWidget(m_bars[c], c, 1);
+        grid->addWidget(m_bars[c], 3 * c + 1, 0, 1, 8);
         m_rowWidgets[c].append(m_bars[c]);
         for (int k = 0; k < 3; ++k) {
             auto* label = new QLabel(fieldLabels[c][k], hslBox);
             ValueField* f = makeField(hslBox, 0.0, 1.0, 0.002, 3);
             f->setObjectName(QStringLiteral("Qualifier_") + fieldNames[c][k]);
-            grid->addWidget(label, c, 2 + k * 2, Qt::AlignRight | Qt::AlignVCenter);
-            grid->addWidget(f, c, 3 + k * 2);
+            f->setCompact(true);
+            f->setFixedSize(46, 20);
+            grid->addWidget(label, 3 * c + 2, 1 + k * 2, Qt::AlignRight | Qt::AlignVCenter);
+            grid->addWidget(f, 3 * c + 2, 2 + k * 2);
             m_rowWidgets[c].append(label);
             m_rowWidgets[c].append(f);
             m_fields.append({fieldNames[c][k], f});
         }
     }
-    grid->setColumnStretch(1, 1);
+    grid->setColumnStretch(0, 1);
+    grid->setColumnStretch(7, 1);
     grid->setHorizontalSpacing(8);
     m_ranges->addWidget(hslBox);
 
@@ -401,14 +417,25 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
     layout->addWidget(m_ranges);
 
     // ---- Matte Finesse: cleans the picture of the qualifier's key ----
-    auto* finesse = new QGridLayout;
-    finesse->setHorizontalSpacing(8);
-    finesse->setVerticalSpacing(3);
-    auto* finesseTitle = new QLabel(tr("Matte Finesse"), this);
+    auto* divider = new QFrame(this);
+    divider->setFixedWidth(1);
+    divider->setAutoFillBackground(true);
+    QPalette dp = divider->palette();
+    dp.setColor(QPalette::Window, style::mix(dp.color(QPalette::Window), Qt::black, 0.78));
+    divider->setPalette(dp);
+    outer->addWidget(divider);
+    auto* finesseBox = new QWidget(this);
+    finesseBox->setFixedWidth(205);
+    auto* finesse = new QVBoxLayout(finesseBox);
+    finesse->setContentsMargins(14, 10, 14, 8);
+    finesse->setSpacing(5);
+    outer->addWidget(finesseBox);
+    auto* finesseTitle = new QLabel(tr("Matte Finesse"), finesseBox);
     finesseTitle->setObjectName(QStringLiteral("QualifierFinesseTitle"));
     const QFont bold = uifonts::font(uifonts::Role::Emphasis, finesseTitle->font());
     finesseTitle->setFont(bold);
-    finesse->addWidget(finesseTitle, 0, 0, 2, 1, Qt::AlignTop);
+    finesse->addWidget(finesseTitle);
+    finesse->addSpacing(4);
     struct FinesseSpec
     {
         const char* key;
@@ -429,17 +456,26 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
         {"denoise", tr("Denoise"), tr("Smooths grain and noise in the matte"), 0.0}};
     for (int i = 0; i < 6; ++i) {
         const FinesseSpec& spec = finesseSpecs[i];
-        auto* label = new QLabel(spec.label, this);
+        auto* label = new QLabel(spec.label, finesseBox);
         label->setToolTip(spec.tip);
-        ValueField* f = makeField(this, spec.lo, 1.0, 0.01, 2);
+        QPalette lp = label->palette();
+        lp.setColor(QPalette::WindowText,
+            style::mix(lp.color(QPalette::Window), lp.color(QPalette::WindowText), 0.55));
+        label->setPalette(lp);
+        ValueField* f = makeField(finesseBox, spec.lo, 1.0, 0.01, 2);
+        f->setCompact(true);
+        f->setFixedSize(46, 20);
         f->setObjectName(QStringLiteral("Qualifier_") + QLatin1String(spec.key));
         f->setToolTip(spec.tip);
-        finesse->addWidget(label, i / 3, 1 + (i % 3) * 2, Qt::AlignRight | Qt::AlignVCenter);
-        finesse->addWidget(f, i / 3, 2 + (i % 3) * 2);
+        auto* row = new QHBoxLayout;
+        row->setContentsMargins(0, 0, 0, 0);
+        row->addWidget(label);
+        row->addStretch(1);
+        row->addWidget(f);
+        finesse->addLayout(row);
         m_fields.append({QLatin1String(spec.key), f});
     }
-    finesse->setColumnStretch(7, 1);
-    layout->addLayout(finesse);
+    finesse->addStretch(1);
     layout->addStretch(1);
 
     // ---- Wiring ----

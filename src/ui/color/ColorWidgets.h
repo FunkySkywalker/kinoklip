@@ -24,6 +24,20 @@ namespace kk {
 class ColorSession;
 class ValueField;
 
+/// A flat panel row with a hairline at its top and / or bottom, a shade lighter than the panel
+/// (Resolve's adjustment rows of the Primaries and the Qualifier).
+class HairlineBar : public QWidget
+{
+public:
+    HairlineBar(bool top, bool bottom, QWidget* parent = nullptr);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    bool m_top, m_bottom;
+};
+
 /// One colour wheel: a hue disc with a balance puck (drag to tint) and a master strip below
 /// it (drag left / right). Values are the deltas of the wheel's R, G, B and Y parameters from
 /// neutral: the puck adds a luma-neutral colour offset (moving towards a hue adds that hue and

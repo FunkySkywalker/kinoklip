@@ -114,36 +114,6 @@ QColor channelColour(int channel)
 }
 
 
-/// A flat panel row with a hairline at its top and / or bottom (Resolve's adjustment rows).
-class HairlineBar : public QWidget
-{
-public:
-    HairlineBar(bool top, bool bottom, QWidget* parent)
-        : QWidget(parent)
-        , m_top(top)
-        , m_bottom(bottom)
-    {
-        setObjectName(QStringLiteral("ColorAdjustRow"));
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter p(this);
-        const QColor window = palette().color(QPalette::Window);
-        p.fillRect(rect(), style::mix(window, Qt::white, 0.033)); // a shade lighter than the wheels
-        const QColor line = style::mix(window, Qt::black, 0.78);
-        p.setPen(line);
-        if (m_top)
-            p.drawLine(0, 0, width(), 0);
-        if (m_bottom)
-            p.drawLine(0, height() - 1, width(), height() - 1);
-    }
-
-private:
-    bool m_top, m_bottom;
-};
-
 /// A value well (20 px high) with Resolve's 3 px gradient bar under it.
 class UnderlinedField : public QWidget
 {
@@ -232,6 +202,28 @@ QToolButton* modeButton(const QString& text, QWidget* parent)
 }
 
 } // namespace
+
+// ---- HairlineBar ----
+
+HairlineBar::HairlineBar(bool top, bool bottom, QWidget* parent)
+    : QWidget(parent)
+    , m_top(top)
+    , m_bottom(bottom)
+{
+    setObjectName(QStringLiteral("ColorAdjustRow"));
+}
+
+void HairlineBar::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    const QColor window = palette().color(QPalette::Window);
+    p.fillRect(rect(), style::mix(window, Qt::white, 0.033)); // a shade lighter than the panel
+    p.setPen(style::mix(window, Qt::black, 0.78));
+    if (m_top)
+        p.drawLine(0, 0, width(), 0);
+    if (m_bottom)
+        p.drawLine(0, height() - 1, width(), height() - 1);
+}
 
 // ---- ColorWheel ----
 
