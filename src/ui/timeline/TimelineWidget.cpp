@@ -47,7 +47,9 @@ using namespace timelinemetrics;
 
 namespace {
 constexpr double kZoomStep = 1.5; ///< Ctrl+= / Ctrl+- factor
-constexpr double kWheelZoomPerDegree = 1.0035; ///< Ctrl+wheel: factor per 1/8 degree
+constexpr double kWheelZoomPerDegree = 1.0013; ///< wheel time zoom: factor per 1/8 degree (about 17 % a notch)
+constexpr double kWheelHeightPerDegree = 1.000794; ///< wheel track height: about 10 % a notch
+constexpr double kWheelMaxDelta = 360; ///< one event never moves more than 3 notches
 constexpr double kExtraScrollFraction = 0.5; ///< scrollable room after the last clip (views)
 constexpr double kFollowMargin = 0.1; ///< page-scroll keeps this fraction left of the playhead
 constexpr int64_t kEmptyTimelineFrames = 250; ///< zoom-to-fit range of an empty timeline
@@ -545,7 +547,7 @@ void TimelineWidget::wheelEvent(QWheelEvent* event)
         const double anchor = behaviour.zoomAnchor == ZoomAnchor::Cursor && pointerX >= m_layout.headerWidth()
             ? pointerX
             : zoomAnchorX();
-        zoomBy(std::pow(kWheelZoomPerDegree, anyDelta), anchor);
+        wheelZoomAt(anyDelta, anchor);
     };
     QScrollBar* h = horizontalScrollBar();
     QScrollBar* v = verticalScrollBar();
@@ -556,7 +558,10 @@ void TimelineWidget::wheelEvent(QWheelEvent* event)
         if (mods & Qt::AltModifier) {
             wheelZoom();
         } else if (mods & Qt::ShiftModifier) {
-            setTrackHeightScale(m_layout.heightScale() * std::pow(kWheelZoomPerDegree, anyDelta));
+            setTrackHeightScaleAt(
+                m_layout.heightScale()
+                    * std::pow(kWheelHeightPerDegree, std::clamp<double>(anyDelta, -kWheelMaxDelta, kWheelMaxDelta)),
+                event->position().y());
         } else if ((mods & Qt::ControlModifier) || angle.x() != 0) {
             // Ctrl+wheel and horizontal touchpad swipes scroll time.
             h->setValue(
@@ -589,8 +594,42 @@ void TimelineWidget::wheelEvent(QWheelEvent* event)
 
 void TimelineWidget::setTrackHeightScale(double scale)
 {
+    setTrackHeightScaleAt(scale, -1);
+}
+
+void TimelineWidget::setTrackHeightScaleAt(double scale, double anchorY)
+{
+    const TimelineData& data = m_ctx.project->timeline()->data();
+    m_layout.setViewSize(viewport()->size());
+    const double current = m_layout.heightScale();
+    // Growing stops where a row would fill half of the track area (a row already taller, e.g.
+    // after the window shrank, is never shrunk by a zoom in).
+    if (scale > current)
+        scale = std::min(scale, std::max(m_layout.maxHeightScaleFor(data), current));
+    scale = std::clamp(scale, TimelineLayout::kMinHeightScale, TimelineLayout::kMaxHeightScale);
+    // The content point under the anchor, as (row, fraction of the row).
+    const double ruler = timelinemetrics::rulerHeight();
+    const double ay = anchorY < ruler ? ruler : anchorY;
+    const double contentY = ay - ruler - m_layout.verticalOffset() + m_layout.scrollY();
+    const auto& oldRows = m_layout.rows();
+    quint64 anchorTrack = 0;
+    double fraction = 0;
+    for (const TimelineRow& row : oldRows) {
+        anchorTrack = row.trackId;
+        fraction = (contentY - row.top) / std::max(1, row.height);
+        if (contentY < row.top + row.height)
+            break; // else: past the last row (or in a gap): extrapolate from the nearest above
+    }
+    const int oldOffset = m_layout.verticalOffset();
     m_layout.setHeightScale(scale);
-    m_layout.rebuild(m_ctx.project->timeline()->data());
+    m_layout.rebuild(data);
+    for (const TimelineRow& row : m_layout.rows()) {
+        if (row.trackId == anchorTrack) {
+            const double newContentY = row.top + fraction * row.height;
+            m_layout.setScrollY(int(std::lround(newContentY - (ay - ruler - oldOffset))));
+            break;
+        }
+    }
     updateScrollBars();
     viewport()->update();
 }
@@ -609,6 +648,32 @@ double TimelineWidget::zoomAnchorX() const
 void TimelineWidget::zoomBy(double factor, double anchorX)
 {
     setPixelsPerFrame(m_layout.pixelsPerFrame() * factor, anchorX);
+}
+
+void TimelineWidget::wheelZoomAt(double delta, double anchorX)
+{
+    const int64_t duration = m_ctx.project->timeline()->data().duration();
+    const double current = m_layout.pixelsPerFrame();
+    double target = current * std::pow(kWheelZoomPerDegree, std::clamp(delta, -kWheelMaxDelta, kWheelMaxDelta));
+    if (target < current) {
+        // Zooming out stops at fit (it already has a margin at the right).
+        const double fit = m_layout.fitPixelsPerFrame(duration > 0 ? duration : kEmptyTimelineFrames);
+        target = std::max(target, std::min(current, fit));
+    }
+    m_layout.setViewSize(viewport()->size());
+    m_layout.setPixelsPerFrame(target, anchorX);
+    if (m_options.centredPlayhead) {
+        centreOnPlayhead();
+        return;
+    }
+    // Never look at empty time far past the end (the same room updateScrollBars() allows).
+    const int trackWidth = m_layout.trackAreaWidth();
+    const double maxX = std::max(
+        0.0, duration * m_layout.pixelsPerFrame() + trackWidth * kExtraScrollFraction - trackWidth);
+    if (m_layout.scrollX() > maxX)
+        m_layout.setScrollX(maxX);
+    updateScrollBars();
+    viewport()->update();
 }
 
 void TimelineWidget::setPixelsPerFrame(double pixelsPerFrame, double anchorX)

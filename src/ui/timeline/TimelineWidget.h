@@ -197,6 +197,11 @@ public slots:
     /// Adds the Track Height submenu (Small / Medium / Large, spec 12.10) for track @p ref, or
     /// for every track with @p allTracks (the Timeline View Options menu).
     void addTrackHeightMenu(QMenu& menu, TrackRef ref, bool allTracks);
+    /// Same, keeping the point of the track area at view y @p anchorY (the track under it, and
+    /// the place inside it) where it is; anchorY < 0 anchors at the top of the first visible
+    /// track. Stops at half the visible track area per row; the vertical scroll never shows
+    /// space past the last track.
+    void setTrackHeightScaleAt(double scale, double anchorY);
     [[nodiscard]] double trackHeightScale() const { return m_layout.heightScale(); }
     void zoomIn();
     void zoomOut();
@@ -507,6 +512,9 @@ private:
     void onAnimationSettingsChanged();
     void updateScrollBars();
     void zoomBy(double factor, double anchorX);
+    /// Wheel zoom by @p delta eighths of a degree around view x @p anchorX: gentle exact
+    /// steps, stops at fit, keeps the scroll inside the content.
+    void wheelZoomAt(double delta, double anchorX);
     [[nodiscard]] double zoomAnchorX() const;
 
     AppContext& m_ctx;

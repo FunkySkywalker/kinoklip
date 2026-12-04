@@ -187,6 +187,9 @@ public:
     /// effect on the next rebuild().
     void setHeightScale(double scale);
     [[nodiscard]] double heightScale() const { return m_heightScale; }
+    /// Largest height scale at which no row is taller than half of the row area (never below
+    /// 1, never above kMaxHeightScale); the wheel and menu track-height zoom stop there.
+    [[nodiscard]] double maxHeightScaleFor(const TimelineData& data) const;
     /// Extra height factor of the audio rows only (compact audio, Cut page); takes effect on
     /// the next rebuild().
     void setAudioHeightScale(double scale) { m_audioHeightScale = std::clamp(scale, 0.1, 3.0); }

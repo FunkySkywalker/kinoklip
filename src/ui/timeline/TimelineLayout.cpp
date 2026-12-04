@@ -14,6 +14,24 @@ void TimelineLayout::setHeightScale(double scale)
     m_heightScale = std::clamp(scale, kMinHeightScale, kMaxHeightScale);
 }
 
+double TimelineLayout::maxHeightScaleFor(const TimelineData& data) const
+{
+    const double half = rowAreaHeight() / 2.0;
+    double limit = kMaxHeightScale;
+    auto consider = [&](const TrackData& t, double typeScale) {
+        const int lane = m_laneHeights.value(t.id, 0) + m_automationHeights.value(t.id, 0);
+        const double base = std::max(1.0, std::round(trackHeight(t) * typeScale));
+        limit = std::min(limit, (half - lane) / base);
+    };
+    for (const TrackData& t : data.subtitleTracks)
+        consider(t, m_videoHeightScale);
+    for (const TrackData& t : data.videoTracks)
+        consider(t, m_videoHeightScale);
+    for (const TrackData& t : data.audioTracks)
+        consider(t, m_audioHeightScale);
+    return std::clamp(limit, 1.0, kMaxHeightScale);
+}
+
 void TimelineLayout::rebuild(const TimelineData& data)
 {
     // Scaled row height; at least the smallest track height so the header buttons fit.

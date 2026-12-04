@@ -38,7 +38,7 @@ namespace kk {
 using namespace timelinemetrics;
 
 namespace {
-constexpr double kWheelZoomPerDegree = 1.0035; ///< like TimelineWidget
+constexpr double kWheelZoomPerDegree = 1.0013; ///< like TimelineWidget
 constexpr double kExtraScrollFraction = 0.5; ///< scrollable room after the last clip
 constexpr int64_t kEmptyTimelineFrames = 250; ///< fit range of an empty timeline
 constexpr int kInactiveShadeAlpha = 40; ///< dims the inactive timeline a little (scheme shadow)
@@ -195,8 +195,16 @@ void StackedTimelineView::wheelEvent(QWheelEvent* event)
     const int delta = angle.y() != 0 ? angle.y() : angle.x();
     if (event->modifiers() & (Qt::AltModifier | Qt::ControlModifier)) {
         const double anchor = std::max(event->position().x(), double(defaultHeaderWidth()));
-        m_layout.setPixelsPerFrame(
-            m_layout.pixelsPerFrame() * std::pow(kWheelZoomPerDegree, delta), anchor);
+        const double current = m_layout.pixelsPerFrame();
+        const int64_t duration = m_data ? m_data->duration() : 0;
+        double target = current * std::pow(kWheelZoomPerDegree, std::clamp(delta, -360, 360));
+        if (target < current && duration > 0) // zooming out stops at fit
+            target = std::max(target, std::min(current, m_layout.fitPixelsPerFrame(duration)));
+        m_layout.setViewSize(viewport()->size());
+        m_layout.setPixelsPerFrame(target, anchor);
+        const int trackWidth = m_layout.trackAreaWidth();
+        m_layout.setScrollX(std::min(m_layout.scrollX(),
+            std::max(0.0, duration * m_layout.pixelsPerFrame() + trackWidth * kExtraScrollFraction - trackWidth)));
         updateScrollBars();
         viewport()->update();
         event->accept();
