@@ -52,6 +52,9 @@ public:
     [[nodiscard]] quint64 shownNode() const { return m_node; }
     /// The parameter group (nullptr without a node).
     [[nodiscard]] ParamGroupBox* group() const { return m_group; }
+    /// The collapsible parameter sections in order (group() is the first), empty when the node
+    /// has no sections; a node type's open / closed states are kept for the session.
+    [[nodiscard]] QVector<ParamGroupBox*> sections() const { return m_sections; }
     /// The Settings (Common Controls) section, or nullptr (masks, MediaOut).
     [[nodiscard]] ParamGroupBox* settings() const { return m_settings; }
     /// MediaIn nodes: the Source picker (the clip's own picture or a media pool item), else
@@ -131,6 +134,7 @@ private:
     QToolButton* m_lock = nullptr;
     QTabBar* m_tabs = nullptr; ///< Tools | Modifiers
     ParamGroupBox* m_group = nullptr;
+    QVector<ParamGroupBox*> m_sections; ///< the node's parameter sections (m_group is the first)
     ParamGroupBox* m_settings = nullptr; ///< Settings > Common Controls
     QComboBox* m_source = nullptr; ///< sourcePicker()
     void fillSourcePicker(const CompNode& node);

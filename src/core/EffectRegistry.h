@@ -80,6 +80,10 @@ struct ParamDescriptor
     /// What the control does (translated, optional): the Inspector shows it as the tooltip of
     /// the label and the editor. Nodes of the Compositing page fill it (spec 123).
     QString tooltip;
+    /// Inspector section (translated, optional): parameters with the same section are shown in
+    /// one collapsible group of the Compositing page's Inspector, in order of first appearance.
+    /// Empty: the node's main group.
+    QString section;
     /// Choice only: parameters a choice value sets (key -> value), by choice value. Choosing the
     /// value writes them into the parameter set in the same edit (one undo step), so the
     /// controls show them. Choice values not listed set nothing (e.g. "Custom").

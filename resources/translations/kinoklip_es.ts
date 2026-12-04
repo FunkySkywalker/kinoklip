@@ -26256,6 +26256,10 @@ Importar archivos con %1 o soltarlos aquí.</translation>
 <context>
     <name>kk::NodeRegistry</name>
     <message>
+        <source>Animation</source>
+        <translation>Animación</translation>
+    </message>
+    <message>
         <source>Blend</source>
         <translation>Fusión</translation>
     </message>

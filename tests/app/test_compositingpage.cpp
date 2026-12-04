@@ -1208,6 +1208,58 @@ private slots:
         QVERIFY(!modifiers::first(f.comp().node(a)->params, nodekeys::Size, ModifierKind::Expression));
     }
 
+    void inspectorGroupsParametersInCollapsibleSections()
+    {
+        // Issue 22 (spec 225.2): the Text node's many parameters sit in collapsible sections.
+        Fixture f;
+        f.project.timeline()->setPlayhead(20);
+        f.showPage();
+        f.session()->setSelection({f.nodeNamed(QStringLiteral("MediaIn1"))});
+        f.session()->addNode(nodetypes::Text);
+        const quint64 tx = f.nodeOfType(nodetypes::Text);
+        QVERIFY(tx);
+        f.session()->setSelection({tx});
+        CompInspector* inspector = f.page()->inspector();
+        QCOMPARE(inspector->shownNode(), tx);
+        const QVector<ParamGroupBox*> sections = inspector->sections();
+        QVERIFY(sections.size() >= 4);
+        QCOMPARE(sections.first(), inspector->group());
+        QStringList titles;
+        for (ParamGroupBox* box : sections) {
+            QVERIFY(!box->rows().isEmpty());
+            titles << box->title();
+        }
+        QVERIFY(titles.contains(QStringLiteral("Text")));
+        QVERIFY(titles.contains(QStringLiteral("Layout")));
+        QVERIFY(titles.contains(QStringLiteral("Transform")));
+        // The text itself and the layout choice are in different sections.
+        auto sectionOf = [&](const QString& key) -> ParamGroupBox* {
+            for (ParamGroupBox* box : sections)
+                for (ParamRow* row : box->rows())
+                    if (row->ref().key == key)
+                        return box;
+            return nullptr;
+        };
+        ParamGroupBox* textBox = sectionOf(nodekeys::Text);
+        ParamGroupBox* layoutBox = sectionOf(nodekeys::LayoutType);
+        QVERIFY(textBox && layoutBox && textBox != layoutBox);
+        // Collapsing hides the rows; the state is kept when the node is shown again.
+        QVERIFY(layoutBox->rows().first()->vimWidgets().first()->isVisibleTo(layoutBox));
+        layoutBox->findChild<QToolButton*>()->click(); // the chevron
+        QVERIFY(layoutBox->isCollapsed());
+        QVERIFY(!layoutBox->rows().first()->vimWidgets().first()->isVisibleTo(layoutBox));
+        QVERIFY(!textBox->isCollapsed());
+        f.session()->setSelection({});
+        f.session()->setSelection({tx});
+        QVERIFY(inspector->sections().size() >= 4);
+        ParamGroupBox* again = nullptr;
+        for (ParamGroupBox* box : inspector->sections())
+            if (box->title() == QStringLiteral("Layout"))
+                again = box;
+        QVERIFY(again && again->isCollapsed());
+        again->findChild<QToolButton*>()->click(); // open again for the other tests
+    }
+
     void groupsCollapseMoveAndUngroup()
     {
         // Spec 120.1 / 120.2: Ctrl+G groups the selected nodes; a collapsed group is one tile (its
