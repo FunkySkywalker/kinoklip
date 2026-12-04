@@ -842,6 +842,21 @@ void MediaPoolPanel::setMediaPageLook(bool on)
     applyPageLook();
 }
 
+void MediaPoolPanel::setCutPageLook(bool on)
+{
+    m_cutLook = on;
+    if (!on)
+        return;
+    setMediaPageLook(true);
+    m_binsAuto = false;
+    m_bins->hide();
+    m_binsButton->setChecked(false);
+    if (m_splitter)
+        m_splitter->widget(0)->hide(); // the "Bins" header with the list
+    applyThumbnailStep(nearestThumbnailStep(105), false);
+    setTitleHeightOverride(30);
+}
+
 void MediaPoolPanel::applyPageLook()
 {
     if (!m_pageLook || !style::kinoklipActive())
@@ -1174,6 +1189,10 @@ void MediaPoolPanel::setBinsVisible(bool visible)
     m_binsAuto = false;
     m_bins->setVisible(visible);
     m_binsButton->setChecked(visible);
+    if (m_cutLook && m_splitter) {
+        m_splitter->widget(0)->setVisible(visible);
+        return; // the Edit page's choice stays as it was
+    }
     if (m_ctx.actions && m_ctx.actions->contains(QStringLiteral("view.show_bin_list")))
         m_ctx.actions->action(QStringLiteral("view.show_bin_list"))->setChecked(visible);
     QSettings().setValue(QLatin1String(kBinsVisibleKey), visible);

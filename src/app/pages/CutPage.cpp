@@ -32,12 +32,14 @@ namespace kk {
 namespace {
 
 // Default sizes for a 1920x1080 window (splitters scale them).
-constexpr int kMediaPoolWidth = 560;
-constexpr int kViewerWidth = 1360;
-constexpr int kTopRowHeight = 560;
-constexpr int kTimelinesHeight = 400;
-constexpr int kOverviewHeight = 110;
-constexpr int kLowerHeight = 290;
+// Measured on Resolve 21: pool and viewer 960 px each, the top row 489 px (with the 44 px
+// row under it), the overview timeline 112 px, the lower timeline 375 px.
+constexpr int kMediaPoolWidth = 960;
+constexpr int kViewerWidth = 960;
+constexpr int kTopRowHeight = 489;
+constexpr int kTimelinesHeight = 487;
+constexpr int kOverviewHeight = 112;
+constexpr int kLowerHeight = 375;
 constexpr double kCompactAudio = 0.55; ///< audio row height factor of the lower timeline
 
 QAction* registryAction(const AppContext& ctx, const char* id)
@@ -57,6 +59,7 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
     m_mediaPool = new MediaPoolPanel(ctx);
     m_mediaPool->setObjectName(QStringLiteral("CutMediaPool"));
     m_mediaPool->setStripViewAvailable(true);
+    m_mediaPool->setCutPageLook(true);
     m_viewer = new CutViewer(ctx);
     setPanelInfo(m_viewer, tr("Cut Viewer"),
         tr("The single large viewer, showing one source clip, all source clips as one tape, or the "
@@ -84,8 +87,16 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
     m_editor = new CutEditor(ctx, controller, this);
     m_review = new FastReview(ctx, this);
 
+    // The media pool with the 44 px edit row under it; the viewer with its transport row.
+    auto* poolColumn = new QWidget;
+    auto* poolLayout = new QVBoxLayout(poolColumn);
+    poolLayout->setContentsMargins(0, 0, 0, 0);
+    poolLayout->setSpacing(0);
+    poolLayout->addWidget(m_mediaPool, 1);
+    poolLayout->addWidget(m_toolBar);
+
     m_topRow = new PanelSplitter(Qt::Horizontal);
-    m_topRow->addWidget(m_mediaPool);
+    m_topRow->addWidget(poolColumn);
     m_topRow->addWidget(m_viewer);
     m_topRow->setStretchFactor(1, 1);
     m_topRow->setSizes({kMediaPoolWidth, kViewerWidth});
@@ -96,16 +107,9 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
     m_timelines->setStretchFactor(1, 1);
     m_timelines->setSizes({kOverviewHeight, kLowerHeight});
 
-    auto* bottom = new QWidget;
-    auto* bottomLayout = new QVBoxLayout(bottom);
-    bottomLayout->setContentsMargins(0, 0, 0, 0);
-    bottomLayout->setSpacing(0);
-    bottomLayout->addWidget(m_toolBar);
-    bottomLayout->addWidget(m_timelines, 1);
-
     m_main = new PanelSplitter(Qt::Vertical);
     m_main->addWidget(m_topRow);
-    m_main->addWidget(bottom);
+    m_main->addWidget(m_timelines);
     m_main->setStretchFactor(0, 1);
     m_main->setSizes({kTopRowHeight, kTimelinesHeight});
 
