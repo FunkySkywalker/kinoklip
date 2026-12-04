@@ -217,7 +217,14 @@ void PanelFrame::setTitleBarVisible(bool visible)
 {
     m_titleBar->setVisible(visible);
     if (m_toolRow)
-        m_toolRow->setVisible(visible);
+        m_toolRow->setVisible(visible && !m_toolRowHidden);
+}
+
+void PanelFrame::setToolRowVisible(bool visible)
+{
+    m_toolRowHidden = !visible;
+    if (m_toolRow)
+        m_toolRow->setVisible(visible && m_titleBar->isVisibleTo(this));
 }
 
 void PanelFrame::setToolRowContent(QWidget* widget)
@@ -242,7 +249,7 @@ void PanelFrame::addToolRowWidget(QWidget* widget, bool right)
         m_toolRowLayout->setSpacing(metrics::kSpaceS);
         m_toolRowLayout->addStretch(1);
         static_cast<QVBoxLayout*>(layout())->insertWidget(0, m_toolRow);
-        m_toolRow->setVisible(m_titleBar->isVisibleTo(this));
+        m_toolRow->setVisible(m_titleBar->isVisibleTo(this) && !m_toolRowHidden);
     }
     widget->setParent(m_toolRow);
     // Left widgets go before the stretch, right widgets after it.

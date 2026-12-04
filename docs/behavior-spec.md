@@ -3751,3 +3751,16 @@ All sizes are device pixels at 100 % scaling; "line" is the 1 px near-black line
 | 220.7 | Inspector: a Tools / Modifiers tab row (Modifiers is greyed while the node has none and scrolls to the first modifier section), then the node row with the enable box, the name, a lock button and Reset. | Done |
 | 220.8 | Play backwards plays the clip range at rate -1 (Loop wraps to the last frame, Once stops at the first). | Done |
 | 220.9 | Open: the Controls / Settings tab icons of the Inspector, the Default / LUT / grid display lists of the viewer header, the Fusion-style Inspector row look (right-aligned labels, slider and value well) which the shared parameter rows still draw the Edit page's way. | Open |
+
+## 221. Page consistency after the shared chrome merge (Resolve 21 measured, 1920x1080)
+
+| # | Requirement | Status |
+|---|---|---|
+| 221.1 | The shared panel title height stays 30 px (Edit page, Cut page). The Media page (browser, viewer, Embedded Audio, Metadata, and the media pool's own header), the Color page (Gallery, viewer, Nodes, Scopes) and the Compositing page (viewers, Nodes, Inspector) use 24 px headers (23 + 1 line) through PanelFrame::setTitleHeightOverride. | Done |
+| 221.2 | Media and Cut page viewers have one header row: ViewerPanel::mergeToolRowIntoTitle moves the zoom list, the proxy mark and the preview quality into the title bar and hides the tool row (24 px on the Media page, 30 px on the Cut page). The media pool hides its then empty tool row in the Media and Cut look (PanelFrame::setToolRowVisible). | Done |
+| 221.3 | The track header column is a per-view option (TimelineViewOptions::headerWidth, TimelineLayout::headerWidth): 0 = the shared 260 px of the Edit page; the Cut page's detail timeline 233 px (line at x = 232); the Audio page 231 px (line at x = 230), with the transport row's timecode and in / out boxes as wide. | Done |
+| 221.4 | Audio page: the transport row sits between hairlines at y = 256 and y = 293 (199 px meters row, 3 px handle, 36 px row); the timeline tool row is 51 px (294 - 344, line at 344), so the ruler (39 px) and the mixer title both start at y = 345; the 51 px strip above the mixer title stays as measured. | Done |
+| 221.5 | Color page top bar: Gallery, LUTs, Clips at the left, Timeline, Nodes, Lightbox at the right, no Scopes button (the Scopes panel stays in View > Panels and the Workspace menu). Open: Media Pool, Effects and the Quick Export button of Resolve's bar have no counterpart (no such panels or action on this page yet). | Done |
+| 221.6 | Scopes panel header (24 px): a plain "Scopes" title at the left, the flat type list (no frame) and the Settings button at the right; the trace is clipped to the graticule area. The floating Video Scopes window shows the same header without the title. | Done |
+| 221.7 | Panel titles (Role::PanelTitle) are bold: measured ink per text width of a Resolve 21 panel title is 1.55 times the Medium weight of the same size. | Done |
+| 221.8 | Open: the Audio page timecode column shows two of Resolve's three timecode rows; the Cut page's compact audio header row overlaps its lock button with the track chip at 233 px; the Media and Cut viewers keep their own control sets. | Open |

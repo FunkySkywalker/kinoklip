@@ -151,6 +151,9 @@ public:
     /// The Cut page's look (Resolve 21): 30 px header, no scrub bar (the overview timeline
     /// scrubs), a 44 px transport row.
     void setCutPageLook(bool on);
+    /// Media and Cut page look: one header row of @p titleHeight px. The zoom, the proxy mark and
+    /// the preview quality move from the tool row into the title bar and the tool row is hidden.
+    void mergeToolRowIntoTitle(int titleHeight);
 
     /// Makes this viewer the target of the global transport actions (ViewerTransport).
     void activate();
@@ -364,6 +367,8 @@ private:
     MulticamShown m_mc;
     QWidget* m_body = nullptr;
     ScrubBar* m_scrub = nullptr;
+    bool m_toolRowMerged = false;
+    int m_toolRowTitleHeight = 0;
     bool m_cutLook = false; ///< setCutPageLook()
     QWidget* m_transport = nullptr;
     QLabel* m_proxyLabel = nullptr; ///< "Proxy" indicator in the title bar

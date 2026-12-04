@@ -31,6 +31,8 @@ namespace kk {
 
 namespace {
 
+/// Track header column of the detail timeline (R21 Cut page: the line is at x = 232).
+constexpr int kLowerHeaderWidth = 233;
 // Default sizes for a 1920x1080 window (splitters scale them).
 // Measured on Resolve 21: pool and viewer 960 px each, the top row 489 px (with the 44 px
 // row under it), the overview timeline 112 px, the lower timeline 375 px.
@@ -77,6 +79,7 @@ CutPage::CutPage(AppContext& ctx, TimelineController* controller, QWidget* paren
     m_lower->setObjectName(QStringLiteral("CutLowerTimeline"));
     TimelineViewOptions options;
     options.centredPlayhead = true;
+    options.headerWidth = kLowerHeaderWidth;
     options.rippleEdgeTrims = true;
     options.audioHeightScale = kCompactAudio;
     options.keepsViewState = false; // the Edit page's view owns the per-timeline zoom
@@ -262,13 +265,13 @@ void CutPage::syncOverviewRange()
 void CutPage::applyDefaultZoom()
 {
     // The viewport's own width: the layout learns the new size only after resize events.
-    const int width = m_lower->viewport()->width() - timelinemetrics::kHeaderWidth;
+    const int width = m_lower->viewport()->width() - kLowerHeaderWidth;
     if (m_zoomApplied || width <= 0)
         return;
     m_zoomApplied = true;
     const double fps = m_ctx.project->timeline()->data().fps.toDouble();
     const double frames = kLowerTimelineSeconds * (fps > 0 ? fps : 25.0);
-    m_lower->setPixelsPerFrame(width / frames, timelinemetrics::kHeaderWidth);
+    m_lower->setPixelsPerFrame(width / frames, kLowerHeaderWidth);
     syncOverviewRange();
 }
 

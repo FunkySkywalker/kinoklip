@@ -41,10 +41,11 @@ namespace {
 // a 36 px transport row, then the timeline and the 272 px mixer panel that starts 51 px lower.
 constexpr int kViewerWidth = 355;
 constexpr int kMetersWidth = 900;
-constexpr int kTopRowHeight = 200;
+constexpr int kTopRowHeight = 199; ///< + the 3 px handle (line at y = 256) + the 36 px transport row
 constexpr int kBottomRowHeight = 780;
 constexpr int kTimelineWidth = 1648;
 constexpr int kMixerWidth = 272;
+constexpr int kHeaderWidth = AudioTransportRow::kHeaderColumnWidth; ///< R21 Audio page: line at x = 230
 constexpr int kMixerTopGap = 51; ///< empty strip above the mixer's title bar
 constexpr int kPanelTitleHeight = 24;
 constexpr int kAnalyzerWidth = 665;
@@ -94,6 +95,7 @@ AudioPage::AudioPage(AppContext& ctx, TimelineController* controller, QWidget* p
     options.rowsFromTop = true; // audio tracks from the top, under a thin strip of video
     options.audioPageHeaders = true;
     options.cornerTimecode = false;
+    options.headerWidth = kHeaderWidth;
     options.keepsViewState = false; // the Edit page's view owns the per-timeline zoom
     options.doubleClickOpensSource = false;
     options.headerMeter = [this](quint64 trackId) {
@@ -105,7 +107,7 @@ AudioPage::AudioPage(AppContext& ctx, TimelineController* controller, QWidget* p
     // The header meters repaint with the meters (only the header column).
     connect(m_meterModel, &MeterModel::changed, this, [this] {
         m_timeline->viewport()->update(
-            QRect(0, 0, timelinemetrics::kHeaderWidth, m_timeline->viewport()->height()));
+            QRect(0, 0, kHeaderWidth, m_timeline->viewport()->height()));
     });
 
     m_mixer = new MixerPanel(ctx, m_mixerController, m_meterModel);

@@ -104,7 +104,7 @@ QFont fontScaled(Role role, Choice which, const QFont& base, double scale)
         case Role::Body: pt = kBodyPt; break;
         case Role::SectionHeader: pt = kPanelPt; break;
         case Role::Emphasis: pt = kBodyPt; w = QFont::Bold; break;
-        case Role::PanelTitle: pt = kPanelPt; break;
+        case Role::PanelTitle: pt = kPanelPt; w = QFont::Bold; break; // R21 titles: ink 55 % heavier than Medium
         case Role::Heading: pt = kHeadingPt; w = QFont::DemiBold; break;
         case Role::Title: pt = kTitlePt; break;
         case Role::Small: pt = kSmallPt; break;

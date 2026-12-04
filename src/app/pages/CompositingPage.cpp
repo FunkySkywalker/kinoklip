@@ -176,6 +176,7 @@ CompositingPage::CompositingPage(AppContext& ctx, QWidget* parent)
     m_leftColumn->addWidget(m_mediaPool);
     m_leftColumn->addWidget(m_library);
     m_inspector = new CompInspector(ctx, m_session);
+    m_inspector->setTitleHeightOverride(kNodesTitleHeight); // R21: 24 px like the other headers
     m_columns = new PanelSplitter(Qt::Horizontal);
     m_columns->setObjectName(QStringLiteral("CompColumnsSplitter"));
     m_columns->addWidget(m_leftColumn);

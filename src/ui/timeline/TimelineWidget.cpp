@@ -84,7 +84,7 @@ TimelineWidget::TimelineWidget(AppContext& ctx, TimelineController* controller, 
     if (VoiceOverController* vo = ctx.voiceOver) {
         // The arm buttons and the input level of the armed track's header.
         auto repaint
-            = [this] { viewport()->update(0, 0, timelinemetrics::kHeaderWidth, height()); };
+            = [this] { viewport()->update(0, 0, m_layout.headerWidth(), height()); };
         connect(vo, &VoiceOverController::armedChanged, this, repaint);
         connect(vo, &VoiceOverController::levelChanged, this, repaint);
         connect(vo, &VoiceOverController::stateChanged, this, repaint);
@@ -194,7 +194,7 @@ void TimelineWidget::restoreViewState(quint64 uid)
         return;
     }
     m_fitOnFirstShow = false;
-    m_layout.setPixelsPerFrame(v.pixelsPerFrame, kHeaderWidth);
+    m_layout.setPixelsPerFrame(v.pixelsPerFrame, m_layout.headerWidth());
     m_layout.setScrollX(v.scrollX);
     m_layout.setScrollY(v.scrollY);
     updateScrollBars();
@@ -238,7 +238,7 @@ void TimelineWidget::onTimelineChanged()
             const double scroll = m_layout.scrollX();
             m_layout.setPixelsPerFrame(m_layout.pixelsPerFrame() * double(m_seenFps.num) * fps.den
                     / (double(m_seenFps.den) * fps.num),
-                timelinemetrics::kHeaderWidth);
+                m_layout.headerWidth());
             m_layout.setScrollX(scroll);
             m_anim.clear();
         }
@@ -328,6 +328,7 @@ void TimelineWidget::setViewOptions(const TimelineViewOptions& options)
     m_layout.setVideoHeightScale(options.videoHeightScale);
     m_layout.setRowsFromTop(options.rowsFromTop);
     m_layout.setAudioPageHeaders(options.audioPageHeaders);
+    m_layout.setHeaderWidth(options.headerWidth);
     m_layout.rebuild(m_ctx.project->timeline()->data());
     setHorizontalScrollBarPolicy(
         options.centredPlayhead ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAlwaysOn);
@@ -353,7 +354,7 @@ void TimelineWidget::ensurePlayheadVisible()
 {
     const double x = m_layout.frameToX(double(m_ctx.project->timeline()->playhead()));
     const int width = viewport()->width();
-    if (x >= kHeaderWidth && x <= width - 2)
+    if (x >= m_layout.headerWidth() && x <= width - 2)
         return;
     // Page scroll: the playhead lands near the left edge, so playback keeps running into the
     // view for almost a whole page before the next jump.
@@ -456,7 +457,7 @@ void TimelineWidget::resizeEvent(QResizeEvent* event)
 {
     QAbstractScrollArea::resizeEvent(event);
     m_layout.setViewSize(viewport()->size());
-    if (m_fitOnFirstShow && viewport()->width() > kHeaderWidth + 50) {
+    if (m_fitOnFirstShow && viewport()->width() > m_layout.headerWidth() + 50) {
         m_fitOnFirstShow = false;
         zoomToFit();
     }
@@ -497,7 +498,7 @@ void TimelineWidget::updateScrollBars()
 
 std::pair<double, double> TimelineWidget::visibleFrameRange() const
 {
-    return {m_layout.xToFrame(kHeaderWidth), m_layout.xToFrame(viewport()->width())};
+    return {m_layout.xToFrame(m_layout.headerWidth()), m_layout.xToFrame(viewport()->width())};
 }
 
 void TimelineWidget::scrollContentsBy(int, int)
@@ -508,7 +509,7 @@ void TimelineWidget::scrollContentsBy(int, int)
     m_layout.setScrollY(verticalScrollBar()->value());
     // Centred playhead: scrolling by hand (wheel) moves the playhead under the centre.
     if (m_options.centredPlayhead && m_drag.mode == DragMode::None) {
-        const double centre = kHeaderWidth + m_layout.trackAreaWidth() / 2.0;
+        const double centre = m_layout.headerWidth() + m_layout.trackAreaWidth() / 2.0;
         m_ctx.project->timeline()->setPlayhead(
             std::max<int64_t>(0, int64_t(std::floor(m_layout.xToFrame(centre)))));
     }
@@ -541,7 +542,7 @@ void TimelineWidget::wheelEvent(QWheelEvent* event)
     const bool resolve = behaviour.wheelScheme == WheelScheme::Resolve;
     const double pointerX = event->position().x();
     auto wheelZoom = [&] {
-        const double anchor = behaviour.zoomAnchor == ZoomAnchor::Cursor && pointerX >= kHeaderWidth
+        const double anchor = behaviour.zoomAnchor == ZoomAnchor::Cursor && pointerX >= m_layout.headerWidth()
             ? pointerX
             : zoomAnchorX();
         zoomBy(std::pow(kWheelZoomPerDegree, anyDelta), anchor);
@@ -600,9 +601,9 @@ double TimelineWidget::zoomAnchorX() const
 {
     // Zoom around the playhead when it is visible, otherwise around the view centre.
     const double x = m_layout.frameToX(double(m_ctx.project->timeline()->playhead()));
-    if (x >= kHeaderWidth && x <= viewport()->width())
+    if (x >= m_layout.headerWidth() && x <= viewport()->width())
         return x;
-    return kHeaderWidth + m_layout.trackAreaWidth() / 2.0;
+    return m_layout.headerWidth() + m_layout.trackAreaWidth() / 2.0;
 }
 
 void TimelineWidget::zoomBy(double factor, double anchorX)
@@ -636,7 +637,7 @@ void TimelineWidget::zoomToFit()
     m_layout.setViewSize(viewport()->size());
     const int64_t duration = m_ctx.project->timeline()->data().duration();
     m_layout.setPixelsPerFrame(
-        m_layout.fitPixelsPerFrame(duration > 0 ? duration : kEmptyTimelineFrames), kHeaderWidth);
+        m_layout.fitPixelsPerFrame(duration > 0 ? duration : kEmptyTimelineFrames), m_layout.headerWidth());
     m_layout.setScrollX(0);
     updateScrollBars();
     viewport()->update();
@@ -743,7 +744,7 @@ bool TimelineWidget::beginTrackRename(QPointF pos)
 void TimelineWidget::toggleZoomToFit()
 {
     if (m_beforeFit.fitted > 0.0 && m_layout.pixelsPerFrame() == m_beforeFit.fitted) {
-        m_layout.setPixelsPerFrame(m_beforeFit.pixelsPerFrame, kHeaderWidth);
+        m_layout.setPixelsPerFrame(m_beforeFit.pixelsPerFrame, m_layout.headerWidth());
         m_layout.setScrollX(m_beforeFit.scrollX);
         m_beforeFit = {};
         if (m_options.centredPlayhead)
