@@ -170,30 +170,34 @@ public:
         const QPalette& pal = option.palette;
         p->save();
         p->fillRect(poster, QColor(Qt::black));
+        // The 2 px frame is part of the 112 x 63 px tile; the picture sits inside it.
+        const QRect inner = poster.adjusted(2, 2, -2, -2);
         QImage image = media::MediaCache::instance().posterFrame(path, posterHeight() * 2);
         if (!image.isNull()) {
-            const QSize fit = image.size().scaled(poster.size(), Qt::KeepAspectRatio);
+            const QSize fit = image.size().scaled(inner.size(), Qt::KeepAspectRatio);
             QRect target(QPoint(), fit);
-            target.moveCenter(poster.center());
+            target.moveCenter(inner.center());
             p->setRenderHint(QPainter::SmoothPixmapTransform);
             p->drawImage(target, image);
         } else if (isAudioFile(path)) {
             // No picture: a dark tile with a waveform, in the positive colour.
-            p->fillRect(poster, pal.color(QPalette::Base).darker(115));
+            p->fillRect(inner, pal.color(QPalette::Base).darker(115));
             p->setPen(QPen(schemeColors().positive, 2));
-            const qreal mid = poster.center().y();
+            const qreal mid = inner.center().y();
             for (int x = poster.left() + 6; x < poster.right() - 6; x += 4) {
                 const qreal h = 4 + 5 * std::abs(std::sin(x * 0.45));
                 p->drawLine(QPointF(x, mid - h), QPointF(x, mid + h));
             }
         }
         // Frame: 2 px, the accent while the clip is in the pool, a dark line otherwise.
-        QColor frame = m_inPool && m_inPool(path) ? schemeColors().negative : pal.color(QPalette::Dark);
+        QColor frame = pal.color(QPalette::Dark);
+        if (m_inPool && m_inPool(path))
+            frame = style::kinoklipActive() ? QColor(0xfa, 0x5b, 0x4a) : schemeColors().negative;
         if (selected)
             frame = pal.color(QPalette::Highlight);
         p->setPen(QPen(frame, 2, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
         p->setBrush(Qt::NoBrush);
-        p->drawRoundedRect(QRectF(poster).adjusted(-1, -1, 1, 1), 2, 2);
+        p->drawRoundedRect(QRectF(poster).adjusted(1, 1, -1, -1), 2, 2);
         // Name.
         p->setFont(uifonts::font(uifonts::Role::Small));
         p->setPen(selected ? pal.color(QPalette::HighlightedText) : pal.color(QPalette::Text));
@@ -247,10 +251,19 @@ MediaBrowserPanel::MediaBrowserPanel(AppContext& ctx, QWidget* parent)
         b->setAutoRaise(true);
         b->setFocusPolicy(Qt::NoFocus);
         b->setFixedSize(20, 22);
+        b->setFont(uifonts::font(uifonts::Role::Title)); // 16 px: the chevrons read as arrows
     }
+    auto separator = [] {
+        auto* line = new QFrame;
+        line->setFrameShape(QFrame::VLine);
+        line->setFixedHeight(22);
+        return line;
+    };
     addTitleBarLeadingWidget(sidebar);
+    addTitleBarLeadingWidget(separator());
     addTitleBarLeadingWidget(m_back);
     addTitleBarLeadingWidget(m_forward);
+    addTitleBarLeadingWidget(separator());
 
     m_zoom = new QSlider(Qt::Horizontal);
     m_zoom->setObjectName(QStringLiteral("ClipBrowserZoom"));
@@ -286,6 +299,7 @@ MediaBrowserPanel::MediaBrowserPanel(AppContext& ctx, QWidget* parent)
             on ? Qt::DescendingOrder : Qt::AscendingOrder);
     });
     sort->setMenu(sortMenu);
+    addTitleBarWidget(separator());
     addTitleBarWidget(sort);
 
     m_gridButton = new QToolButton;

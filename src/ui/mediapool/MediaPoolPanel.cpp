@@ -807,7 +807,7 @@ void MediaPoolPanel::setMediaPageLook(bool on)
         auto* binsHeader = new QWidget;
         binsHeader->setFixedHeight(30);
         auto* binsLayout = new QHBoxLayout(binsHeader);
-        binsLayout->setContentsMargins(10, 0, 8, 0);
+        binsLayout->setContentsMargins(10, 0, 0, 0);
         binsLayout->setSpacing(8);
         auto* binsIcon = new QToolButton;
         binsIcon->setIcon(icon(QStringLiteral("folder")));
