@@ -69,6 +69,9 @@ struct TimelineViewOptions
     /// The playhead timecode in the ruler's top-left corner (the Audio page shows it in its
     /// transport row instead).
     bool cornerTimecode = true;
+    /// Nothing can be edited: no clip, header or marker gestures, no drops, no context menu.
+    /// The ruler still moves the playhead and the middle button pans (the Deliver page).
+    bool readOnly = false;
     /// Level (dBFS, left and right; mono: equal) of the audio track with the given id, for
     /// the header meters; empty = no meters.
     std::function<std::pair<float, float>(quint64 trackId)> headerMeter;

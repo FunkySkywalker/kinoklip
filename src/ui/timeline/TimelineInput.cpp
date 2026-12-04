@@ -92,6 +92,25 @@ void TimelineWidget::mousePressEvent(QMouseEvent* event)
     if (m_drag.mode != DragMode::None)
         return;
     const QPointF pos = event->position();
+    if (m_options.readOnly) {
+        // The ruler scrubs and the middle button pans; everything else is out of reach.
+        const TimelineData& view = m_ctx.project->timeline()->data();
+        m_drag = Drag {};
+        m_drag.pressPos = pos;
+        m_drag.lastPos = pos;
+        m_drag.modifiers = event->modifiers();
+        m_drag.hit = m_layout.hitTest(view, pos);
+        m_drag.scrollXAtPress = horizontalScrollBar()->value();
+        m_drag.scrollYAtPress = verticalScrollBar()->value();
+        if (event->button() == Qt::MiddleButton) {
+            m_drag.mode = DragMode::Pan;
+            viewport()->setCursor(Qt::ClosedHandCursor);
+        } else if (event->button() == Qt::LeftButton
+            && m_drag.hit.area == TimelineHit::Area::Ruler) {
+            pressRuler(pos);
+        }
+        return;
+    }
     // Keyframe / curve editor toggle buttons on animated clips (KeyframeLanes).
     if (event->button() == Qt::LeftButton && m_keyframeLanes->clickClipButton(pos))
         return;
@@ -365,6 +384,10 @@ void TimelineWidget::mouseReleaseEvent(QMouseEvent* event)
 
 void TimelineWidget::mouseDoubleClickEvent(QMouseEvent* event)
 {
+    if (m_options.readOnly) {
+        mousePressEvent(event);
+        return;
+    }
     // A double-click on a track name in a header renames the track in place (spec 12.15).
     if (event->button() == Qt::LeftButton && m_drag.mode == DragMode::None
         && beginTrackRename(event->position()))

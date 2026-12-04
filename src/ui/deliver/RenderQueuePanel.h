@@ -39,12 +39,14 @@ private:
     void addCard(quint64 id);
     void removeCard(quint64 id);
     void updateCard(quint64 id);
+    void selectCard(quint64 id);
     void updateButtons();
 
     RenderQueue* m_queue;
     QHash<quint64, RenderJobCard*> m_cards;
     QVBoxLayout* m_list = nullptr;
     QLabel* m_empty = nullptr;
+    static constexpr int kFooterHeight = 53; ///< the line over it and the Render All row
     QLabel* m_summary = nullptr; ///< result of the last run ("Render complete: 1 job rendered")
     QVector<quint64> m_runStarted; ///< jobs queued when the current run started
     /// The queue started / stopped: remembers the run's jobs, then shows the summary.

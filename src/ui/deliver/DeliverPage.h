@@ -25,7 +25,9 @@ class ExportPresets;
 class RenderQueue;
 class RenderFinishNotifier;
 class RenderQueuePanel;
-class RenderRangeBar;
+class TimelineController;
+class TimelineWidget;
+class DeliverClipStrip;
 class RenderSettingsPanel;
 class ViewerPanel;
 
@@ -40,7 +42,10 @@ class DeliverPage : public Page
     Q_OBJECT
 public:
     /// Builds the page.
-    DeliverPage(AppContext& ctx, QWidget* parent = nullptr);
+    /// @p controller drives the read-only timeline (the Edit page's, so the tool state is
+    /// shared); null = the page makes its own.
+    explicit DeliverPage(
+        AppContext& ctx, TimelineController* controller = nullptr, QWidget* parent = nullptr);
     ~DeliverPage() override;
 
     [[nodiscard]] QString pageId() const override { return QStringLiteral("deliver"); }
@@ -87,7 +92,6 @@ private:
     void schedulePreview();
     void renderPreview();
     void pollPreview();
-    void updateRange();
     /// Render range follows the timeline's In / Out marks as a Resolve user expects: when
     /// both marks are set (or move) the range becomes In/Out Range, when they are cleared it
     /// goes back to Entire Timeline. A manual choice stays until the marks change again.
@@ -117,11 +121,13 @@ private:
     RenderSettingsPanel* m_settingsPanel = nullptr;
     RenderQueuePanel* m_queuePanel = nullptr;
     RenderFinishNotifier* m_finishNotifier = nullptr;
-    RenderRangeBar* m_rangeBar = nullptr;
+    TimelineWidget* m_timeline = nullptr;
+    DeliverClipStrip* m_clipStrip = nullptr;
     QPair<qint64, qint64> m_seenMarks {-2, -2}; ///< marks followMarks() last reacted to
     ViewerPanel* m_viewer = nullptr;
     QSplitter* m_topRow = nullptr;
     QSplitter* m_main = nullptr;
+    QSplitter* m_outer = nullptr;
 
     std::unique_ptr<Compositor> m_previewCompositor;
     std::future<RenderedFramePtr> m_previewFuture;

@@ -26,7 +26,8 @@ Owned by the export work. Depends on `src/export` (settings, presets, render que
 | `RenderPresetRow.*` | the preset tiles (icon over a two-line name, elided with a tooltip), scrolled with arrow buttons instead of a scroll bar |
 | `RenderQueuePanel.*` | one card per job (status, progress bar, fps, ETA, edit - loads the job into Render Settings with Update Job, spec 45.1 -, cancel, reveal output folder, remove), Render All / Stop / Clear Finished |
 | `RenderFinishNotifier.*` | the "render finished" system notification (spec 45.5, our own, like HandBrake's): one per queue run, "Render complete" / "Render finished with errors: 1 of 3 failed", Open Folder and Play buttons, none after a user Stop or with the Preferences option off (45.6); taskbar flash when the window is inactive. Sends through `platform/DesktopNotifications` |
-| `RenderRangeBar.*` | mini timeline (clips per track, range, playhead; click/drag seeks) |
+| `DeliverBars.*` | the strips of the Resolve 21 arrangement: in / out / duration row over the picture, the clip thumbnail strip, the bar above the timeline (Render range box, zoom) |
+| `DeliverWidgets.*` | painted pieces: bands with hairlines, outline pill buttons, the three-part tab strip, the preset button |
 
 Behaviour notes:
 * Jobs snapshot the timeline when they are queued; the user can keep editing (other pages)
@@ -52,6 +53,6 @@ Behaviour notes:
   `RenderSettingsPanel` (read it in `settings()`, write it in `setSettings()`, show/hide it
   in `updateVisibility()`), and consume it in `src/export`.
 * New preset: data only — `resources/export/presets.json` (see `src/export/readme.md`).
-* Keep the constructor `DeliverPage(AppContext&, QWidget*)` — `MainWindow` creates it.
+* `MainWindow` creates `DeliverPage(AppContext&, TimelineController*)` (the Edit page's controller; the timeline here is read-only).
 * When `AppContext::playback` becomes non-null, the preview compositor is not used; the
   playback engine is expected to feed the viewer.

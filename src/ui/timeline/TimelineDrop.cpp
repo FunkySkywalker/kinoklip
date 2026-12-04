@@ -534,7 +534,7 @@ bool TimelineWidget::executeDrop(const DropPlan& plan)
 
 void TimelineWidget::dragEnterEvent(QDragEnterEvent* event)
 {
-    if (!hasTimelineFormat(event->mimeData())) {
+    if (m_options.readOnly || !hasTimelineFormat(event->mimeData())) {
         event->ignore();
         return;
     }
