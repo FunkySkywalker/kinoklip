@@ -1077,7 +1077,7 @@ void TimelineWidget::streamlinedClipMenu(QMenu& menu, const TimelineHit& hit)
 
 void TimelineWidget::contextMenuEvent(QContextMenuEvent* event)
 {
-    if (m_drag.mode != DragMode::None)
+    if (m_drag.mode != DragMode::None || m_options.readOnly)
         return;
     // Retime controls: the speed point menu on a point, the speed menu on a segment.
     quint64 retimeClip = 0;

@@ -73,6 +73,9 @@ struct TimelineViewOptions
     /// The Edit page needs the shared value; the Audio page and the Cut page's detail timeline
     /// are narrower in Resolve 21.
     int headerWidth = 0;
+    /// Nothing can be edited: no clip, header or marker gestures, no drops, no context menu.
+    /// The ruler still moves the playhead and the middle button pans (the Deliver page).
+    bool readOnly = false;
     /// Level (dBFS, left and right; mono: equal) of the audio track with the given id, for
     /// the header meters; empty = no meters.
     std::function<std::pair<float, float>(quint64 trackId)> headerMeter;

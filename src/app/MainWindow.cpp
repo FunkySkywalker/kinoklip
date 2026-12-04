@@ -234,7 +234,7 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
     m_audioPage = new AudioPage(ctx, m_editPage->timeline()->controller());
     m_compositingPage = new CompositingPage(ctx);
     m_colorPage = new ColorPage(ctx);
-    m_deliverPage = new DeliverPage(ctx);
+    m_deliverPage = new DeliverPage(ctx, m_editPage->timeline()->controller());
     // The page bar in Resolve's order; pages not built yet are disabled placeholders.
     const QHash<QString, Page*> built {{QStringLiteral("media"), m_mediaPage},
         {QStringLiteral("cut"), m_cutPage}, {QStringLiteral("edit"), m_editPage},
