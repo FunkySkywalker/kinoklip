@@ -559,20 +559,21 @@ void GlRenderer::decodeQueued()
     std::latch done(n - 1);
     for (int i = 1; i < n; ++i) {
         DecodedClip* d = &m_decoded[size_t(i)];
-        m_decodeThreads.start([d, &done] {
-            decodeOne(*d);
+        const bool playback = m_playbackRequest;
+        m_decodeThreads.start([d, playback, &done] {
+            decodeOne(*d, playback);
             done.count_down();
         });
     }
-    decodeOne(m_decoded[0]);
+    decodeOne(m_decoded[0], m_playbackRequest);
     done.wait();
 }
 
-void GlRenderer::decodeOne(DecodedClip& d)
+void GlRenderer::decodeOne(DecodedClip& d, bool playback)
 {
     // Playback going backwards may use the reverse decode-ahead helper; an export (waitForAi)
     // needs every frame exact.
-    d.entry->decoder->setReverseAhead(m_playbackRequest && d.nextTimeUs < d.timeUs);
+    d.entry->decoder->setReverseAhead(playback && d.nextTimeUs < d.timeUs);
     d.frame = d.entry->decoder->decodeFrame(d.timeUs);
     d.frameB.reset();
     d.weightB = 0.0f;
@@ -1697,7 +1698,7 @@ bool GlRenderer::drawCompositionInput(const ClipData& owner, const CompNode& nod
         queueDecodeAt(clip, at.frame, at.frame + 1, *fc.timeline, *fc.nested, m_media, fc.depth);
         m_skipCompositionQueue = false;
         for (size_t i = before; i < m_decoded.size(); ++i)
-            decodeOne(m_decoded[i]);
+            decodeOne(m_decoded[i], m_playbackRequest);
     }
     ClipSource src;
     if (!resolveSource(*clip, compFrame, at, zoom, src, false))
