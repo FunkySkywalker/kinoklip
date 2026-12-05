@@ -612,5 +612,5 @@ made the cold start slower, so they were not used.
 `AppRun` therefore unpacks the bundle once, in the background and at low priority 20 s after the first
 start, into `~/.cache/kinoklip/appimage/<size>-<mtime>` (about 500 MB, only when 1 GB is free) and starts
 from that copy from then on (`KINOKLIP_CACHE_COPY=1` marks it). An updated AppImage has another size / time:
-its copy is made and the old one removed. It is off for now: `KINOKLIP_FAST_START=1` switches the copy on; the folder can be
+its copy is made and the old one removed. `KINOKLIP_NO_CACHE_COPY=1` switches the copy off; the folder can be
 deleted at any time.

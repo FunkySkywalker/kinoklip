@@ -80,9 +80,9 @@ log() {
 # unpacks the bundle once into ~/.cache/kinoklip/appimage/<size>-<mtime> (about 500 MB, low
 # priority, 20 s after the start); the following starts run from that copy. A new AppImage file
 # (an update) has another size / time: its copy is made and the old one removed. Nothing leaves
-# the computer. Off until the owner decides: KINOKLIP_FAST_START=1 switches it on; the folder can be deleted.
+# the computer. KINOKLIP_NO_CACHE_COPY=1 switches it off; the folder can be deleted at any time.
 if [ -n "${APPIMAGE:-}" ] && [ -f "$APPIMAGE" ] && [ -n "${HOME:-}" ] &&
-    [ "${KINOKLIP_FAST_START:-0}" = 1 ] && [ -z "${KINOKLIP_CACHE_COPY:-}" ]; then
+    [ "${KINOKLIP_NO_CACHE_COPY:-0}" != 1 ] && [ -z "${KINOKLIP_CACHE_COPY:-}" ]; then
     _cc_base="${XDG_CACHE_HOME:-$HOME/.cache}/kinoklip/appimage"
     _cc_id="$(stat -L -c '%s-%Y' "$APPIMAGE" 2>/dev/null)"
     if [ -n "$_cc_id" ]; then
