@@ -135,6 +135,7 @@ QToolButton* PageBar::switcherButton()
     m_switcher->setProperty("kkPageSwitcher", true);
     m_switcher->setToolTip(tr("Switch page"));
     m_switcherMenu = new QMenu(m_switcher);
+    m_switcherMenu->setProperty("kkIconChecked", true); // keep the page icon, mark the current page
     m_switcher->setMenu(m_switcherMenu);
     fillSwitcherMenu();
     updateSwitcher();
