@@ -78,7 +78,7 @@ private slots:
         ClipGrade g;
         const quint64 n = gradeops::initialize(g);
         g.node(n)->magic = {0x7123456789abcdefULL, true, true, 30.0};
-        const ClipGrade back = gradeFromJson(gradeToJson(g));
+        const ClipGrade back = serialization::gradeFromJson(serialization::gradeToJson(g));
         QCOMPARE(back.nodes[0].magic.id, quint64(0x7123456789abcdefULL));
         QVERIFY(back.nodes[0].magic.invert);
         QCOMPARE(back.nodes[0].magic.softness, 30.0);
@@ -87,7 +87,7 @@ private slots:
         // A node without one writes nothing.
         ClipGrade plain;
         gradeops::initialize(plain);
-        QVERIFY(!gradeToJson(plain)[QLatin1String("nodes")].toArray()[0].toObject().contains(
+        QVERIFY(!serialization::gradeToJson(plain)[QLatin1String("nodes")].toArray()[0].toObject().contains(
             QLatin1String("magicMask")));
     }
 

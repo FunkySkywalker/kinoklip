@@ -40,12 +40,20 @@ void warnLut(const QString& path, const QString& why)
 /// The Magic Mask's value (0..1) at grid pixel (@p px, @p py), inverted if the node says so.
 float magicKey(const PreparedGradeNode& n, float px, float py)
 {
+    // Bilinear with clamped edges, like the GPU's linear filtering (texel centres at +0.5).
     const QImage& m = *n.magic;
-    const double u = (double(px) - n.magicRect[0]) / n.magicRect[2];
-    const double v = (double(py) - n.magicRect[1]) / n.magicRect[3];
-    const int x = std::clamp(int(u * m.width()), 0, m.width() - 1);
-    const int y = std::clamp(int(v * m.height()), 0, m.height() - 1);
-    const float k = float(m.constScanLine(y)[x]) / 255.0f;
+    const double tx = (double(px) - n.magicRect[0]) / n.magicRect[2] * m.width() - 0.5;
+    const double ty = (double(py) - n.magicRect[1]) / n.magicRect[3] * m.height() - 0.5;
+    const double fx = std::floor(tx), fy = std::floor(ty);
+    const double ax = tx - fx, ay = ty - fy;
+    auto at = [&](double x, double y) {
+        const int ix = std::clamp(int(x), 0, m.width() - 1);
+        const int iy = std::clamp(int(y), 0, m.height() - 1);
+        return double(m.constScanLine(iy)[ix]);
+    };
+    const double v = (at(fx, fy) * (1 - ax) + at(fx + 1, fy) * ax) * (1 - ay)
+        + (at(fx, fy + 1) * (1 - ax) + at(fx + 1, fy + 1) * ax) * ay;
+    const float k = float(v / 255.0);
     return n.magicInvert ? 1.0f - k : k;
 }
 

@@ -214,7 +214,7 @@ Still to do:
 - [x] Color: Color Warper palette: Hue - Sat and Chroma - Luma pin grids (Low / Medium / High resolution; select, drag, nudge, reset pins; same maths on GPU and CPU, saved in the project, one undo step per drag) (spec 147)
 - [x] Color: HDR palette: Global, Shadow, Light, Highlight and Specular zones (wheel, exposure, saturation, range and falloff) and a Black Offset (keyframes, undo, same maths on GPU and CPU) (spec 147)
 - [ ] Color: Motion Effects palette: temporal and spatial Noise Reduction with Better / Faster modes
-- [ ] Color: Magic Mask palette: draw a stroke on a person or object and it follows (local open model, optional)
+- [x] Color: Magic Mask palette: draw a stroke on a person or object and it follows (local open model, optional) (spec 226)
 - [ ] Color: Color Match palette: Shot Match to another clip, and a colour chart
 - [ ] Color: Effects library on the Color page: drop video effects and OpenFX plugins onto Color nodes (requested on Discord)
 - [x] Color: Generate 3D LUT (CUBE) from a grade, in the clip strip's context menu with 17, 33 and 65 point cubes (spec 146; windows, qualifiers and blur are not part of a LUT)
@@ -425,7 +425,7 @@ when the owner asks for it.
 
 Everything Resolve Studio adds over the free Resolve, free in Kinoklip. AI items are optional, local and downloaded on demand.
 
-- [ ] Color: Magic Mask: point and stroke prompts on a person or object, a local SAM-2-class model follows it through the clip (forward and backward), edge refinement, usable as window, qualifier and Compositing mask (user request)
+- [x] Color: Magic Mask palette: point and box prompts on a person or object, a local MobileSAM model follows it through the clip (forward and backward), invert, edge softness, limits the node like a window (user request; spec 226). Open: the Compositing mask node, edge refinement, SAM 2 memory
 - [ ] Titles: automatic subtitles and audio transcription with whisper.cpp (language choice, subtitle track, optional AI) (user request)
 - [ ] Edit: text-based editing: cut the timeline by editing the transcript
 - [ ] Titles: animated subtitles (word by word highlight from word timestamps)

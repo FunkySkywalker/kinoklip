@@ -2549,6 +2549,29 @@ private slots:
         QCOMPARE(qGray(mask30->pixel(10 + 30 + 20, 80)), 255); // on the square at frame 30
         QCOMPARE(qGray(mask30->pixel(10 + 20, 80)), 0); // where it was at frame 0
 
+        // With KK_SCREENSHOT_DIR set the page is saved as a PNG for the look reviews (named by
+        // KK_SCREENSHOT_NAME; KK_SCREENSHOT_PALETTE=dark|light stands in for Breeze Dark / Light
+        // where the Breeze style is not installed).
+        if (const QByteArray dir = qgetenv("KK_SCREENSHOT_DIR"); !dir.isEmpty()) {
+            const QByteArray palette = qgetenv("KK_SCREENSHOT_PALETTE");
+            if (!palette.isEmpty()) {
+                QPalette p;
+                const bool dark = palette == "dark";
+                p.setColor(QPalette::Window, dark ? QColor(49, 54, 59) : QColor(239, 240, 241));
+                p.setColor(QPalette::WindowText, dark ? QColor(239, 240, 241) : QColor(35, 38, 41));
+                p.setColor(QPalette::Base, dark ? QColor(35, 38, 41) : Qt::white);
+                p.setColor(QPalette::Text, dark ? QColor(239, 240, 241) : QColor(35, 38, 41));
+                p.setColor(QPalette::Button, dark ? QColor(49, 54, 59) : QColor(239, 240, 241));
+                p.setColor(QPalette::ButtonText, dark ? QColor(239, 240, 241) : QColor(35, 38, 41));
+                qApp->setPalette(p);
+                QCoreApplication::processEvents();
+            }
+            QDir().mkpath(QString::fromLocal8Bit(dir));
+            const QString name = QString::fromLocal8Bit(qgetenv("KK_SCREENSHOT_NAME"));
+            f.window->grab().save(QString::fromLocal8Bit(dir) + QStringLiteral("/magicmask-")
+                + (name.isEmpty() ? QStringLiteral("default") : name) + QStringLiteral(".png"));
+        }
+
         // Invert and Softness are saved on the node, one undo step each.
         steps = f.steps();
         mm->invertBox()->click();

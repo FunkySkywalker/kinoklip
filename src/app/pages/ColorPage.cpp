@@ -478,7 +478,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     m_scopesFrame->setPanelKey(QStringLiteral("color_scopes"));
     const std::pair<QWidget*, const char*> helpContexts[] = {{m_primaries, "color_primaries"},
         {m_curves, "color_curves"}, {m_qualifier, "color_qualifier"}, {m_windows, "color_windows"},
-        {m_luts, "color_luts"}, {m_strip, "color_clips"}};
+        {m_luts, "color_luts"}, {m_strip, "color_clips"}, {m_magicMask, "color_magic_mask"}};
     for (const auto& [widget, key] : helpContexts)
         guide::setHelpContext(widget, QStringLiteral("panel:") + QLatin1String(key));
 

@@ -11,6 +11,7 @@
 // calls.
 #pragma once
 
+#include "magicmask/MaskPropagation.h"
 #include "magicmask/MaskSegmenter.h"
 #include "ui/color/ColorTracker.h"
 
