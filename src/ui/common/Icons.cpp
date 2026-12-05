@@ -430,7 +430,7 @@ QIcon icon(const QString& name)
         return themeIcon(themeName);
     // Only the Kinoklip set draws these two: without the Resolve look and without the theme icon
     // they stay empty rather than show Kinoklip art under another look.
-    if (!themeName.isEmpty() && !QFile::exists(iconPath(name)))
+    if (name == QLatin1String("panel_luts") || name == QLatin1String("panel_lightbox"))
         return {};
     return makeIcon(name, QColor());
 }
