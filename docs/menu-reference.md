@@ -1,4 +1,4 @@
-432 menu entries in 13 menus; 62 panels
+432 menu entries in 13 menus; 63 panels
 
 # Menu and panel reference
 
@@ -570,6 +570,7 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 | Keyframes | The keyframes of the grade's nodes and of the Sizing values; Static keys hold, Dynamic keys change smoothly to the next one. |
 | Log | Log wheels of the current node: Shadow, Midtone, Highlight and Offset with the Low and High Range of the zones. |
 | LUTs | Browser of .cube look-up tables; apply one to the current node. |
+| Magic Mask | Outline a person or object (Optional AI) and follow it through the clip; the mask limits the current node. |
 | Nodes | The node graph of the grade of the current clip. |
 | Primaries | Primary colour correction of the current node. |
 | Qualifier | Selects part of the picture by hue, saturation and luminance for the current node. |

@@ -31,6 +31,28 @@ constexpr int kButtonMinWidth = 112;
 constexpr int kIconsOnlyHeight = 30;
 constexpr int kVimOnlyHeight = 26;
 constexpr int kIconsOnlyButtonWidth = 56;
+/// The switcher in the menu bar: QMenuBar sizes its row from the corner widget's raw size hint
+/// (setFixedHeight does not reach it), so a style whose tool buttons are taller than the menu
+/// titles (Breeze) made the whole row taller. The hint is capped by the property kkMaxHeight.
+class SwitcherButton final : public QToolButton
+{
+public:
+    using QToolButton::QToolButton;
+    [[nodiscard]] QSize sizeHint() const override { return capped(QToolButton::sizeHint()); }
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        return capped(QToolButton::minimumSizeHint());
+    }
+
+private:
+    [[nodiscard]] QSize capped(QSize size) const
+    {
+        const int cap = property("kkMaxHeight").toInt();
+        if (cap > 0)
+            size.setHeight(std::min(size.height(), cap));
+        return size;
+    }
+};
 } // namespace
 
 PageBar::PageBar(QWidget* parent)
@@ -124,7 +146,7 @@ QToolButton* PageBar::switcherButton()
 {
     if (m_switcher)
         return m_switcher;
-    m_switcher = new QToolButton(this);
+    m_switcher = new SwitcherButton(this);
     m_switcher->setObjectName(QStringLiteral("PageSwitcher"));
     m_switcher->hide();
     m_switcher->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -172,7 +194,7 @@ void PageBar::updateSwitcher()
         return;
     m_switcher->setIcon(current->icon());
     m_switcher->setText(current->iconText());
-    m_switcher->setIconSize(QSize(16, 16));
+    m_switcher->setIconSize(QSize(14, 14));
 }
 
 void PageBar::addTrailingAction(QAction* action, const QString& iconName)

@@ -59,6 +59,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <algorithm>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDragEnterEvent>
@@ -489,8 +490,10 @@ void MainWindow::applyPageBarMode()
     QToolButton* switcher = m_pageBar->switcherButton();
     if (shown && inMenu) {
         if (menuBar()->cornerWidget(Qt::TopRightCorner) != switcher) {
-            // No taller than the menu titles, so the menu row keeps its height.
-            switcher->setFixedHeight(menuBar()->sizeHint().height() - 4);
+            // No taller than the menu titles in any style, so the menu row keeps its height.
+            const int cap = std::max(14, menuBar()->sizeHint().height() - 6);
+            switcher->setProperty("kkMaxHeight", cap);
+            switcher->setFixedHeight(cap);
             menuBar()->setCornerWidget(switcher, Qt::TopRightCorner);
         }
         switcher->show();
