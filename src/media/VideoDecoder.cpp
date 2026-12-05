@@ -75,7 +75,6 @@ bool firstTime(const QString& key)
 
 VideoDecoder::Impl::~Impl()
 {
-    stopAhead(); // the helper thread uses its own decoder only, but it must not outlive this one
     freeCodec();
 }
 

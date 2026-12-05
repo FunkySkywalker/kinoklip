@@ -107,15 +107,10 @@ decoded frames per request in the table below).
   is one fill or one slice-decoded extension; the cache holds at most two stretches and the
   stretch being decoded below it is a third. Frames at or below the playhead are never dropped, frames above
   it go first.
-* Decode-ahead runs on its own thread: `prefetchReverse()` (called by the renderer's decode-ahead
-  after every reverse frame) takes a finished stretch from the helper into the cache and, when fewer
-  than 1.25 stretches are left below the playhead, starts the helper on the stretch below the cache.
-  The helper is a second `VideoDecoder` of the same file (`Impl::ahead`), opened on first use, that
-  decodes the whole stretch at full speed (`extendReverse()` with a cancel flag); the next stretch
-  starts the moment the previous one is merged (`kickAhead()`), so it has as long as the merged one
-  lasts to be ready. A request below the cache waits for the helper instead of decoding itself
-  (`mergeAhead(true)`); `dropReverse()` cancels and joins it. Without the render pool's decode-ahead
-  (CPU renderer) the stretch is decoded when the cache runs out.
+* `prefetchReverse(budgetMs)` decodes the stretch below the cache in slices (the decoder keeps its
+  place between calls, `resumeTs`) when fewer than one stretch is left below the playhead; the GL
+  renderer calls it from its decode-ahead worker after every reverse frame (10 ms per call). Without
+  it (CPU renderer) the stretch is decoded when the cache runs out.
 * Dropped on: a forward request or a jump, a different file (`close()`), 3 s idle in
   `DecoderPool::collectIdle()`, and the pool's idle release. A cache decoded in catch-up mode
   (`setSkipNonReference`) only serves catch-up requests.

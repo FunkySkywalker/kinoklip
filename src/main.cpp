@@ -432,7 +432,7 @@ int main(int argc, char** argv)
     // ---- Interactive ----
     kk::MainWindowOptions windowOptions;
     windowOptions.restoreLayout = !options.resetLayout;
-    windowOptions.lazyPages = true; // Edit now, the other pages one per event-loop turn after the window shows
+    windowOptions.lazyPages = qEnvironmentVariableIntValue("KK_EAGER_PAGES") == 0; // KK_EAGER_PAGES=1: measurements // Edit now, the other pages one per event-loop turn after the window shows
     kk::startuptrace::mark("constructing main window");
     kk::MainWindow window(ctx, windowOptions);
     kk::startuptrace::mark("main window constructed");
