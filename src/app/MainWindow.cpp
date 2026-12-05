@@ -69,6 +69,8 @@
 #include <QFrame>
 #include <QHash>
 #include <QMenuBar>
+#include <QSignalBlocker>
+#include <QToolButton>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -309,6 +311,8 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
         m_vim = new VimController(m_ctx, m_editPage->timeline(), this, m_pageBar, target, this);
     };
     m_makeVim();
+    connectPageBarActions();
+    applyPageBarMode();
     startuptrace::mark("MainWindow: VimController done");
     // Resolve look switched in the running application (Settings > Look, Preferences): the pages
     // and bars are built again. Queued: the switch may come from a menu or the dialog that
@@ -361,6 +365,7 @@ void MainWindow::rebuildForLook()
     m_deliverPage = nullptr;
     m_deferredPages.clear();
     delete m_interfaceBar;
+    menuBar()->setCornerWidget(nullptr, Qt::TopRightCorner); // the switcher goes with the bar
     delete m_pageBar;
 
     // Build them for the new look.
@@ -375,6 +380,7 @@ void MainWindow::rebuildForLook()
     }
     if (m_makeVim)
         m_makeVim();
+    applyPageBarMode();
     {
         QSettings settings;
         for (const PageEntry& entry : std::as_const(m_pages)) {
@@ -398,6 +404,100 @@ void MainWindow::rebuildForLook()
     update();
     buildRemainingPagesSoon(); // with lazyPages: the pages the look switch left unbuilt
     emit looksRebuilt();
+}
+
+namespace {
+constexpr char kPageBarShown[] = "pageBar/shown";
+constexpr char kPageBarIconsOnly[] = "pageBar/iconsOnly";
+constexpr char kPageBarInMenuBar[] = "pageBar/inMenuBar";
+} // namespace
+
+bool MainWindow::menuBarSwitcherAvailable() const
+{
+    return !menuBar()->isNativeMenuBar();
+}
+
+void MainWindow::connectPageBarActions()
+{
+    ActionRegistry& actions = *m_ctx.actions;
+    const auto act = [&actions](const char* id) {
+        return actions.action(QLatin1String(id));
+    };
+    const auto choose = [this](const char* key, bool value) {
+        QSettings().setValue(QLatin1String(key), value);
+        applyPageBarMode();
+    };
+    connect(act("view.show_page_navigation"), &QAction::triggered, this, [this](bool on) {
+        QSettings().setValue(QLatin1String(kPageBarShown), on);
+        applyPageBarMode();
+    });
+    connect(act("view.page_bar_labels"), &QAction::triggered, this,
+        [choose] { choose(kPageBarIconsOnly, false); });
+    connect(act("view.page_bar_icons"), &QAction::triggered, this,
+        [choose] { choose(kPageBarIconsOnly, true); });
+    connect(act("view.page_bar_bottom"), &QAction::triggered, this,
+        [choose] { choose(kPageBarInMenuBar, false); });
+    connect(act("view.page_bar_menu"), &QAction::triggered, this,
+        [choose] { choose(kPageBarInMenuBar, true); });
+    if (QAction* vim = act("settings.vim_mode"))
+        connect(vim, &QAction::toggled, this, &MainWindow::applyPageBarMode);
+}
+
+void MainWindow::applyPageBarMode()
+{
+    if (!m_pageBar || !m_ctx.actions)
+        return;
+    const QSettings settings;
+    const bool shown = settings.value(QLatin1String(kPageBarShown), true).toBool();
+    const bool iconsOnly = settings.value(QLatin1String(kPageBarIconsOnly), false).toBool();
+    const bool wantMenu = settings.value(QLatin1String(kPageBarInMenuBar), false).toBool();
+    const bool inMenu = wantMenu && menuBarSwitcherAvailable();
+    ActionRegistry& actions = *m_ctx.actions;
+    const auto act = [&actions](const char* id) { return actions.action(QLatin1String(id)); };
+    const QAction* vim = act("settings.vim_mode");
+    const bool vimOn = vim && vim->isChecked();
+
+    // The checks of the Workspace actions follow the stored choice (a radio click on the
+    // current entry would otherwise uncheck it).
+    const auto check = [&act](const char* id, bool on) {
+        if (QAction* a = act(id)) {
+            const QSignalBlocker block(a);
+            a->setChecked(on);
+        }
+    };
+    check("view.show_page_navigation", shown);
+    check("view.page_bar_labels", !iconsOnly);
+    check("view.page_bar_icons", iconsOnly);
+    check("view.page_bar_bottom", !wantMenu);
+    check("view.page_bar_menu", wantMenu);
+    if (QAction* menuAction = act("view.page_bar_menu")) {
+        menuAction->setEnabled(menuBarSwitcherAvailable());
+        menuAction->setToolTip(menuBarSwitcherAvailable()
+                ? QString()
+                : tr("Not available with the desktop's global menu bar."));
+    }
+
+    m_pageBar->setContextActions({act("view.page_bar_labels"), act("view.page_bar_icons"), nullptr,
+        act("view.page_bar_bottom"), act("view.page_bar_menu"), nullptr,
+        act("view.show_page_navigation")});
+    m_pageBar->setIconsOnly(iconsOnly);
+    const bool pages = shown && !inMenu;
+    m_pageBar->setPagesVisible(pages);
+    // Without the page buttons the bar is only there for the Vim mode line.
+    m_pageBar->setVisible(pages || vimOn);
+
+    QToolButton* switcher = m_pageBar->switcherButton();
+    if (shown && inMenu) {
+        if (menuBar()->cornerWidget(Qt::TopRightCorner) != switcher)
+            menuBar()->setCornerWidget(switcher, Qt::TopRightCorner);
+        switcher->show();
+    } else {
+        if (menuBar()->cornerWidget(Qt::TopRightCorner) == switcher) {
+            menuBar()->setCornerWidget(nullptr, Qt::TopRightCorner);
+            switcher->setParent(m_pageBar); // back to the bar, which deletes it
+        }
+        switcher->hide();
+    }
 }
 
 void MainWindow::applyLocalControlPreference()

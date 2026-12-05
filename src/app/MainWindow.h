@@ -121,7 +121,16 @@ public:
     /// A window that is already open is raised and returned.
     WelcomeDialog* showWelcome();
 
-    /// The arrangement of the menu bar in use (Preferences > UI Settings > Menu layout).
+    /// The page bar (Workspace > Show Page Navigation, Page Bar; the switcher button of the
+    /// menu-bar placement belongs to it).
+    [[nodiscard]] PageBar* pageBar() const { return m_pageBar; }
+    /// True when the page switcher can sit in the menu bar: not with a global (native) menu bar,
+    /// which has no room for widgets.
+    [[nodiscard]] bool menuBarSwitcherAvailable() const;
+    /// Applies the stored page navigation settings (shown, icons only, placement) to the bars.
+    void applyPageBarMode();
+
+ (Preferences > UI Settings > Menu layout).
     [[nodiscard]] menulayout::Layout menuLayout() const { return m_menuLayout; }
     /// Rebuilds the menu bar in @p layout at once, without touching the stored preference
     /// (the menu reference writes both). Shortcuts and check states live in the actions, so
@@ -183,6 +192,8 @@ private:
     void updateMenuMnemonics();
     void buildInterfaceBar();
     void connectAppActions();
+    /// Connects the Workspace actions of the page bar once; applyPageBarMode() does the rest.
+    void connectPageBarActions();
     void connectPanelToggles();
     void syncPanelToggles();
     void updateTitle();
