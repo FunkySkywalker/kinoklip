@@ -31,6 +31,17 @@ rows about your area), docs/clean-room.md.
 7. No emojis in code, docs or commits. No ALL-CAPS file names. Never generate icon art.
 8. One task at a time. If the task is unclear or bigger than expected, stop and report
    instead of guessing.
+9. **Check both looks (owner rule, 2026-12-05).** After implementing any feature or fix that
+   touches the interface, run it and check that it works and looks right in **both** looks:
+   - the Resolve look on (Kinoklip style, Kinoklip colour scheme and icons), and
+   - the Resolve look off with the Breeze widget style, in **both** Breeze Dark and Breeze Light.
+   Look at real screenshots of the new or changed UI in all three (the Breeze style plugin ships
+   in the CI AppImage; locally Fusion with the Breeze icon theme is only a stand-in, say so).
+   Check: icons visible and the right size, text not clipped, colours readable (no hard-coded
+   dark colours under Breeze Light), hover/pressed/focus states, nothing from one look leaking
+   into the other, and the live look switch (Workspace > Look > Resolve look) leaves the feature
+   working. Tests that measure sizes run in both modes (`KK_RESOLVE_LOOK=0` and `=1`).
+   Mention the check and its screenshots in the report.
 
 ## How to work
 
