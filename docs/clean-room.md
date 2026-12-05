@@ -39,6 +39,10 @@ Breaking them is the most serious mistake a contributor can make here.
    those screenshots as a layout and colour reference, as with public screenshots above, and never
    touch Resolve itself. (Resolve was once installed on the development machine before this rule;
    it was removed on the owner's request without being inspected, see status.md.)
+   Since 2026-12-05 (owner decision) a separate benchmark agent may also run Resolve, as an
+   ordinary user through its interface, only to time an export of the same test media that
+   Kinoklip exports; it reads no files of Resolve, writes no code and passes on nothing but the
+   timings and the settings used. Published comparisons name the versions, settings and hardware.
 3. **Never commit screenshots of Resolve** or other proprietary software. Screenshots in the
    repository show only Kinoklip, with media we generated ourselves or media that is openly
    licensed.
