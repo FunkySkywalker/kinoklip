@@ -151,7 +151,7 @@ private:
     void decodeQueued();
     /// Decodes @p d (worker thread): its frame, and for Frame Blend / Optical Flow the next
     /// source frame when the source time lies between two frames.
-    static void decodeOne(DecodedClip& d);
+    static void decodeOne(DecodedClip& d, bool playback);
     /// Starts decoding the next frame of every clip that plays forward (worker threads).
     void startDecodeAhead();
     const DecodedClip* decoded(const ClipData* clip, int64_t timeUs) const;
@@ -297,6 +297,7 @@ private:
     QThreadPool m_decodeThreads; ///< parallel decoding of the clips visible in one frame
     std::deque<DecodedClip> m_decoded; ///< per-frame scratch (capacity reused)
     bool m_skipCompositionQueue = false; ///< queueDecodeAt() leaves the clip's composition alone
+    bool m_playbackRequest = false; ///< the frame being rendered is for playback / the viewer (not final)
     qint64 m_uploadNs = 0; ///< plane upload time of the current frame (statistics)
     /// Per-frame scratch of the track walk, one list per nesting depth (a nested timeline is
     /// composited while its parent's list is still in use).

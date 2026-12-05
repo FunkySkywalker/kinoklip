@@ -107,10 +107,19 @@ decoded frames per request in the table below).
   is one fill or one slice-decoded extension; the cache holds at most two stretches and the
   stretch being decoded below it is a third. Frames at or below the playhead are never dropped, frames above
   it go first.
-* `prefetchReverse(budgetMs)` decodes the stretch below the cache in slices (the decoder keeps its
-  place between calls, `resumeTs`) when fewer than one stretch is left below the playhead; the GL
-  renderer calls it from its decode-ahead worker after every reverse frame (10 ms per call). Without
-  it (CPU renderer) the stretch is decoded when the cache runs out.
+* Decode-ahead runs on its own thread: `prefetchReverse()` (the renderer's decode-ahead, after every
+  reverse frame) takes a finished stretch from the helper into the cache and, when fewer than 1.25
+  stretches are left below the playhead, starts the helper on the stretch below the cache. The
+  helper is a second `VideoDecoder` of the same file (`Impl::ahead`) that decodes the whole stretch
+  at full speed (`extendReverse()` with a cancel flag); the next stretch starts the moment the
+  previous one is merged (`kickAhead()`). The render thread never waits for it: a request below the
+  cache while the helper runs is answered with the lowest cached frame (the nearest one), the
+  stretch is there a few frames later. Only playback starts the helper (an export calls no
+  `prefetchReverse()`), so exports stay frame-exact. `dropReverse()` cancels and joins it.
+  The renderer tells the decoder it is playing backwards (`setReverseAhead()`, never for an export:
+  `RenderRequest::waitForAi` marks those); then the first stretch of a walk is decoded by the helper
+  too and the current frame stays on screen until it is ready. The step of the first backward request
+  already sizes that stretch (stride detection needs one step instead of two).
 * Dropped on: a forward request or a jump, a different file (`close()`), 3 s idle in
   `DecoderPool::collectIdle()`, and the pool's idle release. A cache decoded in catch-up mode
   (`setSkipNonReference`) only serves catch-up requests.

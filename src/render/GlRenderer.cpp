@@ -559,17 +559,21 @@ void GlRenderer::decodeQueued()
     std::latch done(n - 1);
     for (int i = 1; i < n; ++i) {
         DecodedClip* d = &m_decoded[size_t(i)];
-        m_decodeThreads.start([d, &done] {
-            decodeOne(*d);
+        const bool playback = m_playbackRequest;
+        m_decodeThreads.start([d, playback, &done] {
+            decodeOne(*d, playback);
             done.count_down();
         });
     }
-    decodeOne(m_decoded[0]);
+    decodeOne(m_decoded[0], m_playbackRequest);
     done.wait();
 }
 
-void GlRenderer::decodeOne(DecodedClip& d)
+void GlRenderer::decodeOne(DecodedClip& d, bool playback)
 {
+    // Playback going backwards may use the reverse decode-ahead helper; an export (waitForAi)
+    // needs every frame exact.
+    d.entry->decoder->setReverseAhead(playback && d.nextTimeUs < d.timeUs);
     d.frame = d.entry->decoder->decodeFrame(d.timeUs);
     d.frameB.reset();
     d.weightB = 0.0f;
@@ -609,6 +613,8 @@ void GlRenderer::startDecodeAhead()
         if (step < 0 && lastStep < 0) {
             // Reverse play: the frame is in the decoder's reverse cache; use the time before the
             // next request to decode the stretch below the cache in slices (spec 143).
+            if (!m_playbackRequest)
+                continue; // an export decodes every frame itself
             auto done = std::make_shared<std::promise<void>>();
             entry->ahead = done->get_future();
             media::VideoDecoder* decoder = entry->decoder.get();
@@ -646,6 +652,7 @@ void GlRenderer::render(RenderJob& job)
     QElapsedTimer timer;
     timer.start();
     const RenderRequest& rq = job.request;
+    m_playbackRequest = rq.realtime; // only the playback scheduler: every other request is exact
     auto invalid = [&job] {
         auto frame = std::make_shared<RenderedFrame>();
         frame->frame = job.request.frame;
@@ -1691,7 +1698,7 @@ bool GlRenderer::drawCompositionInput(const ClipData& owner, const CompNode& nod
         queueDecodeAt(clip, at.frame, at.frame + 1, *fc.timeline, *fc.nested, m_media, fc.depth);
         m_skipCompositionQueue = false;
         for (size_t i = before; i < m_decoded.size(); ++i)
-            decodeOne(m_decoded[i]);
+            decodeOne(m_decoded[i], m_playbackRequest);
     }
     ClipSource src;
     if (!resolveSource(*clip, compFrame, at, zoom, src, false))

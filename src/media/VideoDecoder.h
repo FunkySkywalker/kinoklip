@@ -145,6 +145,11 @@ public:
     /// walking backwards and the cache is running low. Forward requests, seeks away and
     /// KINOKLIP_REVERSE_CACHE=off (diagnostics) leave the decoder as it was.
     void prefetchReverse(int budgetMs);
+    /// Playback going backwards (set by the renderer before each decodeFrame(); false for an
+    /// export, which needs every frame exact): the reverse cache may be filled by a helper
+    /// thread, the first stretch of a walk too, and until a stretch is ready the frame returned
+    /// may be the nearest cached one (or the current one) instead of the exact one.
+    void setReverseAhead(bool on);
     /// Frees the reverse cache (playback stopped, the decoder idles).
     void releaseReverseCache();
     /// Frames the reverse cache holds (tests, statistics).

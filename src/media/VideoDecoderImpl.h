@@ -12,7 +12,9 @@
 
 #include <QImage>
 
+#include <atomic>
 #include <mutex>
+#include <thread>
 #include <optional>
 #include <vector>
 
@@ -130,8 +132,27 @@ struct VideoDecoder::Impl
     /// then keeps only the frames that hold a requested time (so one stretch covers a whole GOP
     /// for the same memory and decodes it once instead of several times). 0 = keep every frame.
     int64_t strideTs = 0;
+    /// The caller is playback going backwards (VideoDecoder::setReverseAhead()): the helper
+    /// thread may decode, the first request of a walk included, and the frame shown meanwhile may
+    /// be the nearest cached one. Never set for an export.
+    bool reverseAhead = false;
     int64_t lastStepTs = 0; ///< the previous backward step between two requests
-    bool strideBlocked = false; ///< the walk missed a skipped frame: keep every frame until it ends
+    bool strideBlocked = false;
+    /// Reverse decode-ahead: a second decoder of the same file on its own thread decodes the
+    /// stretch below the cache while the requests are served from the cache (see
+    /// startAhead()). `thread` runs while `running`; `done` is set by the thread when it ends.
+    struct Ahead
+    {
+        std::unique_ptr<VideoDecoder> dec;
+        std::thread thread;
+        std::atomic<bool> cancel {false};
+        std::atomic<bool> done {false};
+        bool running = false;
+        bool ok = false;
+        bool initial = false; ///< the first stretch of a walk: the cache was empty when it started
+    };
+    Ahead ahead;
+    const std::atomic<bool>* cancel = nullptr; ///< extendReverse() gives up when this turns true ///< the walk missed a skipped frame: keep every frame until it ends
     QImage curImage; ///< `cur` converted for curImageMaxSize
     QSize curImageMaxSize;
     bool curImageValid = false;
@@ -242,6 +263,15 @@ struct VideoDecoder::Impl
     /// backwards; nullptr when the normal path must answer.
     std::shared_ptr<const VideoFrame> reverseFrame(int64_t ts);
     void dropReverse();
+    /// Starts decoding the stretch ending at @p target on the helper thread (no-op while one runs).
+    void startAhead(int64_t target, size_t limit, bool initial = false);
+    /// Takes a finished stretch from the helper into the cache; with @p wait also waits for a
+    /// running one. A cancelled or unusable result is dropped.
+    void mergeAhead(bool wait);
+    /// Starts the helper on the stretch below the cache when the cache is running low.
+    void kickAhead();
+    /// Cancels and joins the helper thread and discards its frames.
+    void stopAhead();
     std::shared_ptr<const VideoFrame> currentVideoFrame();
     QImage currentImage(QSize maxSize);
 };
