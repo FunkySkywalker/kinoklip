@@ -120,10 +120,13 @@ Colors colors(const QPalette& palette);
 
 /// True when the "Resolve look" setting is on (Preferences > Appearance, Settings menu): the
 /// Kinoklip widget style, colour scheme and icon set, and the Resolve 21 page layouts and
-/// metrics, all together. Read once from QSettings (prefs::kResolveLook, or the environment
-/// variable KK_RESOLVE_LOOK=0/1) on first use, so a change applies after a restart. Off is the
-/// look before the Resolve 21 pass: the user's own style, colours and icons.
+/// metrics, all together. The value at start comes from QSettings (prefs::kResolveLook) or the
+/// environment variable KK_RESOLVE_LOOK=0/1 (a start-up override for tests and screenshots);
+/// afterwards theme::setResolveLook() changes it live (the main window rebuilds its pages).
+/// Off is the look before the Resolve 21 pass: the user's own style, colours and icons.
 bool resolveLook();
+/// Sets the value of the running session (use theme::setResolveLook(), which also applies it).
+void setResolveLook(bool on);
 /// Overrides resolveLook() for this process (tests, screenshots); -1 goes back to the setting.
 void setResolveLookOverride(int on);
 

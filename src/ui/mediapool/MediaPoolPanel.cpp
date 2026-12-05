@@ -539,7 +539,7 @@ void MediaPoolPanel::buildToolbar(QWidget* host)
     // Sort menu (Resolve's media pool sorts the thumbnail view too, not only the list).
     auto* sortButton = new QToolButton(host);
     sortButton->setObjectName(QStringLiteral("MediaPoolSort"));
-    sortButton->setIcon(QIcon::fromTheme(QStringLiteral("view-sort")));
+    sortButton->setIcon(themeIcon(QStringLiteral("view-sort")));
     sortButton->setToolTip(tr("Sort media"));
     sortButton->setAutoRaise(true);
     sortButton->setPopupMode(QToolButton::InstantPopup);

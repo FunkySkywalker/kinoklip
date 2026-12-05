@@ -93,18 +93,28 @@ Colors colors(const QPalette& p)
 
 namespace {
 int s_resolveOverride = -1;
+int s_resolveLive = -1; ///< set by setResolveLook(): the value of the running session
 }
 
 bool resolveLook()
 {
     if (s_resolveOverride >= 0)
         return s_resolveOverride != 0;
-    static const bool value = [] {
+    if (s_resolveLive >= 0)
+        return s_resolveLive != 0;
+    // The first value of a session: the environment variable (tests, screenshots) wins over the
+    // setting. Later changes go through setResolveLook().
+    static const bool initial = [] {
         if (qEnvironmentVariableIsSet("KK_RESOLVE_LOOK"))
             return qEnvironmentVariableIntValue("KK_RESOLVE_LOOK") != 0;
         return QSettings().value(QLatin1String(prefs::kResolveLook), false).toBool();
     }();
-    return value;
+    return initial;
+}
+
+void setResolveLook(bool on)
+{
+    s_resolveLive = on ? 1 : 0;
 }
 
 void setResolveLookOverride(int on)

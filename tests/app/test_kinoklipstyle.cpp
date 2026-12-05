@@ -106,33 +106,51 @@ private slots:
         QCOMPARE(s->pixelMetric(QStyle::PM_IndicatorWidth, &opt, &toggle), tk::kToggleWidth);
     }
 
+    void active_and_chrome_sizes_follow_the_style_data()
+    {
+        QTest::addColumn<bool>("resolveLook");
+        QTest::newRow("resolve look off") << false;
+        QTest::newRow("resolve look on") << true;
+    }
+
     void active_and_chrome_sizes_follow_the_style()
     {
+        QFETCH(bool, resolveLook);
+        tk::setResolveLookOverride(resolveLook ? 1 : 0);
+        QApplication::setStyle(new KinoklipStyle);
         QVERIFY(tk::kinoklipActive());
+        const int titleHeight = resolveLook ? tk::kPanelTitleHeight : tk::kPanelTitleHeightClassic;
+        const int barHeight = resolveLook ? tk::kPageBarHeight : tk::kPageBarHeightClassic;
+        QCOMPARE(tk::panelTitleHeight(), titleHeight);
+        QCOMPARE(tk::pageBarHeight(), barHeight);
         PanelFrame panel(QStringLiteral("Inspector"));
-        QCOMPARE(panel.findChild<QWidget*>(QStringLiteral("PanelTitleBar"))->maximumHeight(), tk::kPanelTitleHeight);
+        QCOMPARE(panel.findChild<QWidget*>(QStringLiteral("PanelTitleBar"))->maximumHeight(), titleHeight);
         PageBar bar;
         QAction page(QStringLiteral("Edit"));
         page.setCheckable(true);
         bar.addPageAction(&page);
-        QCOMPARE(bar.maximumHeight(), tk::kPageBarHeight);
+        QCOMPARE(bar.maximumHeight(), barHeight);
         // Another style: the bar and the title bar go back to the old sizes.
         QApplication::setStyle(QStringLiteral("Fusion"));
         QVERIFY(!tk::kinoklipActive());
         QVERIFY(bar.maximumHeight() != tk::kPageBarHeight);
         QApplication::setStyle(new KinoklipStyle);
-        QCOMPARE(bar.maximumHeight(), tk::kPageBarHeight);
-        // R21's page bar: 48 px high (47 + line), 100 px buttons 2 px apart, 12 px labels, the app name
-        // at the left, project buttons at the right.
-        QCOMPARE(tk::kPageBarHeight, 48);
+        QCOMPARE(bar.maximumHeight(), barHeight);
         auto* button = bar.findChild<QToolButton*>();
         QVERIFY(button);
-        QCOMPARE(button->maximumWidth(), tk::kPageButtonWidth);
-        QCOMPARE(button->font(), uifonts::font(uifonts::Role::Body, QFont()));
-        QVERIFY(bar.findChild<QWidget*>(QStringLiteral("PageBarBrand")));
+        QCOMPARE(button->maximumWidth(), tk::pageButtonWidth());
+        QCOMPARE(button->font(),
+            uifonts::font(resolveLook ? uifonts::Role::Body : uifonts::Role::Tiny, QFont()));
+        if (resolveLook) {
+            // R21's page bar: 48 px high (47 + line), 100 px buttons 2 px apart, 12 px labels, the
+            // app name at the left, project buttons at the right.
+            QCOMPARE(tk::kPageBarHeight, 48);
+            QVERIFY(bar.findChild<QWidget*>(QStringLiteral("PageBarBrand")));
+        }
         QAction settings(QStringLiteral("Project Settings…"));
         bar.addTrailingAction(&settings, QStringLiteral("project_settings"));
         QCOMPARE(bar.findChildren<QToolButton*>().size(), 2);
+        tk::setResolveLookOverride(-1);
     }
 
     void tab_buttons_draw_an_underline_when_checked()
