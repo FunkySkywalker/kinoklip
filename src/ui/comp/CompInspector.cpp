@@ -18,6 +18,7 @@
 #include "ui/common/StyleTokens.h"
 #include "ui/common/VimRowOps.h"
 #include "ui/comp/CompAdapter.h"
+#include "ui/comp/CompPointsBox.h"
 #include "ui/comp/CompSession.h"
 #include "ui/comp/TrackerPanel.h"
 #include "ui/inspector/InspectorGlyphs.h"
@@ -293,6 +294,8 @@ void CompInspector::rebuild()
                 if (box != m_group)
                     l->addWidget(box);
             }
+            if (n->type == nodetypes::PolygonMask || n->type == nodetypes::BSplineMask)
+                l->addWidget(new CompPointsBox(m_session, n->id));
             buildGroupSection(l, *n);
             buildModifiers(l, *n);
             const QVector<ParamDescriptor> common

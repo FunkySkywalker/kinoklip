@@ -413,6 +413,43 @@ private slots:
         QCOMPARE(alphaAt(img, 180, 20), 0);
     }
 
+    void shallowEdgeIsAntialiased_data()
+    {
+        QTest::addColumn<bool>("useGpu");
+        QTest::newRow("gpu") << true;
+        QTest::newRow("cpu") << false;
+    }
+    void shallowEdgeIsAntialiased()
+    {
+        // A polygon whose top side climbs only 6 px over 300 px: a binary raster shows 6 long
+        // one-pixel steps. Antialiased, the alpha sum of each column tracks the exact edge
+        // height (coverage), and many intermediate alpha values appear along the edge.
+        QFETCH(bool, useGpu);
+        if (useGpu && !m_gpu->isGpu())
+            QSKIP("no OpenGL");
+        Compositor& c = useGpu ? *m_gpu : *m_cpu;
+        TimelineData tl = solidTimeline();
+        theClip(tl).masks.append(pathMask(
+            tl, MaskShape::Polygon, {{-150, -20}, {150, -14}, {150, 60}, {-150, 60}}));
+        const QImage img = c.renderImage(snap(tl), 0);
+        QVERIFY(!img.isNull());
+        double worst = 0;
+        QSet<int> levels;
+        for (int x = 20; x < 300; ++x) {
+            double sum = 0;
+            for (int y = 0; y < kH; ++y) {
+                const int a = alphaAt(img, x, y);
+                sum += a / 255.0;
+                if (a > 10 && a < 245)
+                    levels.insert(a / 8);
+            }
+            const double edgeY = 90.0 - 20.0 + 6.0 * ((x + 0.5 - 160.0) + 150.0) / 300.0;
+            worst = std::max(worst, std::abs(sum - (150.0 - edgeY)));
+        }
+        QVERIFY2(worst < 0.12, QByteArray::number(worst));
+        QVERIFY2(levels.size() >= 12, QByteArray::number(levels.size()));
+    }
+
     void cpuFallback()
     {
         TimelineData tl = solidTimeline();

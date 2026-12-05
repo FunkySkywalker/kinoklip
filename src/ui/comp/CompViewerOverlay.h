@@ -52,6 +52,15 @@ public:
     void setSnapSource(SnapSource source) { m_snapSource = std::move(source); }
     /// The Bezier point last pressed (-1 = none); Delete removes it.
     [[nodiscard]] int selectedPoint() const { return m_selPoint; }
+    /// Polygon / B-Spline nodes: starts drawing a new shape. Each click puts a point (Shift
+    /// aligns the side with the previous point to horizontal, vertical or 45 degrees), a click on
+    /// the first point or Enter closes the shape (one undo step), Backspace takes the last point
+    /// back, Escape cancels. False if the node has no such shape or is locked.
+    bool beginDrawing();
+    /// True while a shape is being drawn.
+    [[nodiscard]] bool isDrawing() const { return m_drawing; }
+    /// The points drawn so far (mask-local px, y down).
+    [[nodiscard]] QVector<QPointF> drawnPoints() const { return m_drawPoints; }
     /// The Point Follower: point @p index of the current node's path follows the track of node
     /// @p sourceId (a Tracker or Planar Tracker) from the comp frame on, one undo step.
     bool followPoint(int index, quint64 sourceId);
@@ -134,6 +143,16 @@ private:
     /// Edits the current node's path at the comp frame as one gesture.
     void editPath(const QString& label, const std::function<void(CompNode&, int64_t)>& edit);
 
+    /// Mask-local position (the shape's own px, y down) of widget position @p widget.
+    [[nodiscard]] std::optional<QPointF> toLocal(const State& s, QPointF widget) const;
+    /// Nearest side of the straight-sided shape (Polygon / B-Spline cage) to @p pos within the
+    /// pick radius: its index (the side after that point) and the fraction along it, or -1.
+    [[nodiscard]] int sideAt(const State& s, QPointF pos, double* t) const;
+    void setSelectedPoint(int index);
+    void drawClick(QPointF pos, bool shift);
+    void finishDrawing();
+    void stopDrawing();
+
     QPointer<CompSession> m_session;
     ViewerSurface* m_surface;
     int m_viewerIndex = 0;
@@ -142,6 +161,10 @@ private:
     QPointF m_pressPos;
     std::optional<State> m_pressState;
     int m_selPoint = -1;
+    bool m_shiftDown = false; ///< Shift was held at the latest mouse event of a drag
+    bool m_drawing = false;
+    quint64 m_drawNode = 0; ///< the node being drawn
+    QVector<QPointF> m_drawPoints;
     bool m_altDown = false; ///< Alt was held at the latest mouse event of a drag
     void paintAppend(QPointF pos, double pressure);
     bool m_painting = false;

@@ -444,7 +444,30 @@ private:
                 painter.restore();
                 return;
             }
-            painter.setClipPath(*matte, Qt::IntersectClip);
+            // Qt clip paths are not antialiased, so the picture is drawn into a layer first and
+            // the matte multiplies it as an antialiased fill (smooth edges at Soft Edge 0).
+            QImage layer(painter.device()->width(), painter.device()->height(),
+                QImage::Format_ARGB32_Premultiplied);
+            layer.fill(Qt::transparent);
+            {
+                QPainter lp(&layer);
+                lp.setRenderHint(QPainter::SmoothPixmapTransform);
+                lp.setRenderHint(QPainter::Antialiasing);
+                lp.setTransform(toOutput);
+                lp.setClipRect(cropRect);
+                if (solid.isValid())
+                    lp.fillRect(pictureRect, solid);
+                else
+                    lp.drawImage(pictureRect, picture);
+                lp.setClipping(false);
+                lp.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+                lp.fillPath(*matte, Qt::white);
+            }
+            painter.setClipping(false);
+            painter.resetTransform();
+            painter.drawImage(0, 0, layer);
+            painter.restore();
+            return;
         }
         if (solid.isValid())
             painter.fillRect(pictureRect, solid);

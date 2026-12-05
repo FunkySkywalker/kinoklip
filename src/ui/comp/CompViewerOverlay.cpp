@@ -8,6 +8,7 @@
 #include "compositing/RotoAssist.h"
 #include "compositing/tracking/TrackFollow.h"
 #include "compositing/tracking/TrackLink.h"
+#include "core/CompOps.h"
 #include "core/Mask.h"
 #include "core/NodeRegistry.h"
 #include "render/CompMath.h"
@@ -17,6 +18,7 @@
 
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QGuiApplication>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
@@ -103,6 +105,18 @@ CompViewerOverlay::CompViewerOverlay(CompSession* session, ViewerSurface* surfac
     connect(session, &CompSession::selectionChanged, this, &CompViewerOverlay::refresh);
     connect(session, &CompSession::compositionChanged, this, &CompViewerOverlay::refresh);
     connect(session, &CompSession::viewersChanged, this, &CompViewerOverlay::refresh);
+    connect(session, &CompSession::pointSelectionChanged, this, [this] {
+        m_selPoint = m_session ? m_session->pointSelection() : -1;
+        update();
+    });
+    connect(session, &CompSession::drawPolygonRequested, this, [this](quint64 node) {
+        if (m_session && m_session->viewerNode(m_viewerIndex) == node)
+            beginDrawing();
+    });
+    connect(session, &CompSession::drawPolygonEnded, this, [this] {
+        if (m_drawing)
+            stopDrawing();
+    });
     refresh();
     show();
 }
@@ -205,10 +219,12 @@ bool CompViewerOverlay::hasControls() const
 
 void CompViewerOverlay::refresh()
 {
+    if (m_drawing && (!m_session || m_session->currentNode() != m_drawNode))
+        stopDrawing();
     const bool on = hasControls();
     setAttribute(Qt::WA_TransparentForMouseEvents, !on);
     const std::optional<State> st = state();
-    setMouseTracking(st && st->keys.kind == compadapter::ViewerControl::Paint);
+    setMouseTracking(m_drawing || (st && st->keys.kind == compadapter::ViewerControl::Paint));
     update();
 }
 
@@ -243,6 +259,45 @@ QPointF CompViewerOverlay::tangentToWidget(const State& s, int index, bool out) 
     const MaskPoint& pt = s.bez[index];
     return pointToWidget(s, out ? QPointF(pt.x + pt.outX, pt.y + pt.outY)
                                 : QPointF(pt.x + pt.inX, pt.y + pt.inY));
+}
+
+std::optional<QPointF> CompViewerOverlay::toLocal(const State& s, QPointF widget) const
+{
+    const double k = s.size * pixelScale();
+    if (k <= 0)
+        return std::nullopt;
+    return rotation(s.angleDeg).inverted().map(widget - toWidget(s.centre)) / k;
+}
+
+int CompViewerOverlay::sideAt(const State& s, QPointF pos, double* t) const
+{
+    const qsizetype n = s.points.size();
+    int best = -1;
+    double bestDist = 6.0;
+    for (qsizetype i = 0; n > 2 && i < n; ++i) {
+        const QPointF a = pointToWidget(s, s.points[i]);
+        const QPointF b = pointToWidget(s, s.points[(i + 1) % n]);
+        const QPointF ab = b - a;
+        const double len2 = ab.x() * ab.x() + ab.y() * ab.y();
+        const double u = len2 > 1e-9
+            ? std::clamp(((pos.x() - a.x()) * ab.x() + (pos.y() - a.y()) * ab.y()) / len2, 0.0, 1.0)
+            : 0.0;
+        const double d = length(a + ab * u - pos);
+        if (d < bestDist) {
+            bestDist = d;
+            best = int(i);
+            if (t)
+                *t = u;
+        }
+    }
+    return best;
+}
+
+void CompViewerOverlay::setSelectedPoint(int index)
+{
+    m_selPoint = index;
+    if (m_session)
+        m_session->setPointSelection(index);
 }
 
 int CompViewerOverlay::segmentAt(const State& s, QPointF pos, double* t) const
@@ -392,6 +447,13 @@ CompViewerOverlay::Handle CompViewerOverlay::handleAt(QPointF pos, int* pointInd
                     *pointIndex = i;
                 return Handle::Point;
             }
+        }
+        // A side of the shape: pressing there puts a new point on it.
+        const int side = sideAt(*s, pos, nullptr);
+        if (side >= 0) {
+            if (pointIndex)
+                *pointIndex = side;
+            return Handle::Segment;
         }
         return Handle::None;
     }
@@ -601,7 +663,54 @@ void CompViewerOverlay::paintEvent(QPaintEvent*)
             handle(corner);
         return;
     }
+    if (m_drawing && s->keys.kind == compadapter::ViewerControl::Polygon) {
+        // The shape being drawn: its points joined, a line on to the pointer; the first point
+        // is ringed once the pointer is near it (a click there closes the shape).
+        QPainterPath old;
+        for (int i = 0; i < s->points.size(); ++i) {
+            const QPointF w = pointToWidget(*s, s->points[i]);
+            i == 0 ? old.moveTo(w) : old.lineTo(w);
+        }
+        old.closeSubpath();
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(QColor(255, 255, 255, 70), 1.0, Qt::DashLine));
+        p.drawPath(old);
+        QPainterPath drawn;
+        for (int i = 0; i < m_drawPoints.size(); ++i) {
+            const QPointF w = pointToWidget(*s, m_drawPoints[i]);
+            i == 0 ? drawn.moveTo(w) : drawn.lineTo(w);
+        }
+        if (!m_drawPoints.isEmpty() && m_hovering) {
+            QPointF to = m_hover;
+            if (QGuiApplication::keyboardModifiers().testFlag(Qt::ShiftModifier)) {
+                if (const auto local = toLocal(*s, m_hover))
+                    to = pointToWidget(*s, compops::constrainToAngles(m_drawPoints.last(), *local));
+            }
+            drawn.lineTo(to);
+        }
+        stroke(drawn);
+        for (const QPointF& pt : m_drawPoints)
+            handle(pointToWidget(*s, pt));
+        if (m_drawPoints.size() > 2 && m_hovering
+            && length(pointToWidget(*s, m_drawPoints[0]) - m_hover) <= kHandleHitPx) {
+            p.setPen(QPen(QColor(255, 255, 255), 1.5));
+            p.setBrush(Qt::NoBrush);
+            p.drawEllipse(pointToWidget(*s, m_drawPoints[0]), kHandleSizePx, kHandleSizePx);
+        }
+        return;
+    }
     if (s->keys.kind == compadapter::ViewerControl::Polygon) {
+        // The selected point is drawn filled white.
+        const auto polyHandle = [&](int i) {
+            if (s->locked)
+                return;
+            const QPointF c = pointToWidget(*s, s->points[i]);
+            const QRectF r(c - QPointF(kHandleSizePx / 2, kHandleSizePx / 2),
+                QSizeF(kHandleSizePx, kHandleSizePx));
+            p.setPen(QPen(QColor(0, 0, 0, 160), 1.0));
+            p.setBrush(i == m_selPoint ? QColor(255, 255, 255) : sc.selection);
+            p.drawRect(r);
+        };
         QPainterPath path;
         for (int i = 0; i < s->points.size(); ++i) {
             const QPointF w = pointToWidget(*s, s->points[i]);
@@ -637,13 +746,13 @@ void CompViewerOverlay::paintEvent(QPaintEvent*)
             }
             curve.closeSubpath();
             stroke(curve);
-            for (const QPointF& pt : s->points)
-                handle(pointToWidget(*s, pt));
+            for (int i = 0; i < s->points.size(); ++i)
+                polyHandle(i);
             return;
         }
         stroke(path);
-        for (const QPointF& pt : s->points)
-            handle(pointToWidget(*s, pt));
+        for (int i = 0; i < s->points.size(); ++i)
+            polyHandle(i);
         return;
     }
     const QPointF c = toWidget(s->centre);
@@ -732,6 +841,15 @@ void CompViewerOverlay::mousePressEvent(QMouseEvent* event)
         }
         return;
     }
+    if (m_drawing) {
+        if (event->button() == Qt::LeftButton)
+            drawClick(event->position(), event->modifiers().testFlag(Qt::ShiftModifier));
+        else if (event->button() == Qt::RightButton)
+            finishDrawing();
+        setFocus(Qt::MouseFocusReason);
+        event->accept();
+        return;
+    }
     int point = -1;
     const Handle h
         = event->button() == Qt::LeftButton ? handleAt(event->position(), &point) : Handle::None;
@@ -746,15 +864,42 @@ void CompViewerOverlay::mousePressEvent(QMouseEvent* event)
     m_dragPoint = point;
     m_pressPos = event->position();
     m_pressState = state();
+    m_shiftDown = event->modifiers().testFlag(Qt::ShiftModifier);
+    m_altDown = event->modifiers().testFlag(Qt::AltModifier);
     if (h == Handle::Point || h == Handle::TanIn || h == Handle::TanOut) {
-        m_selPoint = point;
+        setSelectedPoint(point);
         update();
     }
     m_snapImage = QImage();
     if (h == Handle::Point && m_pressState && m_pressState->roto && m_snapSource)
         m_snapImage = m_snapSource();
     const CompNode* n = m_session->composition().node(m_session->currentNode());
-    m_session->beginGesture(tr("%1 %2").arg(tr(labels[int(h)]), n ? n->name : QString()));
+    const bool addPoint = h == Handle::Segment && m_pressState
+        && m_pressState->keys.kind == compadapter::ViewerControl::Polygon;
+    m_session->beginGesture(tr("%1 %2").arg(
+        addPoint ? tr("Add Point") : tr(labels[int(h)]), n ? n->name : QString()));
+    if (addPoint) {
+        // A press on a side puts a point there; the drag then moves it.
+        double t = 0.5;
+        const int side = sideAt(*m_pressState, event->position(), &t);
+        int added = -1;
+        const quint64 id = m_session->currentNode();
+        m_session->modifyLive([&](Composition& comp) {
+            if (CompNode* node = comp.node(id))
+                added = compops::insertPolygonPoint(*node, side, t);
+        });
+        if (added < 0) {
+            m_session->cancelGesture();
+            m_drag = Handle::None;
+            m_pressState.reset();
+            return;
+        }
+        m_drag = Handle::Point;
+        m_dragPoint = added;
+        m_pressState = state();
+        setSelectedPoint(added);
+        update();
+    }
     setFocus(Qt::MouseFocusReason);
 }
 
@@ -771,6 +916,7 @@ void CompViewerOverlay::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     m_altDown = event->modifiers().testFlag(Qt::AltModifier);
+    m_shiftDown = event->modifiers().testFlag(Qt::ShiftModifier);
     if (m_drag != Handle::None)
         applyDrag(event->position());
 }
@@ -891,9 +1037,15 @@ void CompViewerOverlay::applyDrag(QPointF pos)
             }
             break;
         }
-        if (m_dragPoint >= 0 && m_dragPoint < s0.points.size() && k > 0)
-            movedPoint
-                = std::make_pair(m_dragPoint, rotation(s0.angleDeg).inverted().map(pos - c) / k);
+        if (m_dragPoint >= 0 && m_dragPoint < s0.points.size() && k > 0) {
+            QPointF local = rotation(s0.angleDeg).inverted().map(pos - c) / k;
+            if (m_shiftDown && s0.points.size() > 1) {
+                // Shift: the side from the previous point stays horizontal, vertical or at 45.
+                const qsizetype n = s0.points.size();
+                local = compops::constrainToAngles(s0.points[(m_dragPoint + n - 1) % n], local);
+            }
+            movedPoint = std::make_pair(m_dragPoint, local);
+        }
         break;
     }
     case Handle::TanIn:
@@ -986,7 +1138,7 @@ void CompViewerOverlay::mouseDoubleClickEvent(QMouseEvent* event)
     const Handle h = handleAt(event->position(), &index);
     if (h == Handle::Point) {
         // Smooth <-> corner: a smooth point gets Catmull-Rom tangents, a corner none.
-        m_selPoint = index;
+        setSelectedPoint(index);
         editPath(tr("Smooth Point"), [&](CompNode& n, int64_t frame) {
             MaskPath path = n.path.at(double(frame));
             if (index >= path.size())
@@ -1033,7 +1185,7 @@ void CompViewerOverlay::mouseDoubleClickEvent(QMouseEvent* event)
                 }
             }
             n.path = m.path;
-            m_selPoint = int(at);
+            setSelectedPoint(int(at));
             (void)frame;
         });
     } else {
@@ -1068,7 +1220,7 @@ void CompViewerOverlay::contextMenuEvent(QContextMenuEvent* event)
         event->ignore();
         return;
     }
-    m_selPoint = index;
+    setSelectedPoint(index);
     update();
     QMenu menu(this);
     QAction* smooth = menu.addAction(s->bez[index].smooth
@@ -1140,6 +1292,7 @@ void CompViewerOverlay::mouseReleaseEvent(QMouseEvent* event)
         return;
     }
     m_altDown = event->modifiers().testFlag(Qt::AltModifier);
+    m_shiftDown = event->modifiers().testFlag(Qt::ShiftModifier);
     applyDrag(event->position());
     m_drag = Handle::None;
     m_pressState.reset();
@@ -1148,7 +1301,39 @@ void CompViewerOverlay::mouseReleaseEvent(QMouseEvent* event)
 }
 
 void CompViewerOverlay::keyPressEvent(QKeyEvent* event)
-{
+{    if (m_drawing) {
+        if (event->key() == Qt::Key_Escape) {
+            stopDrawing();
+            if (m_session)
+                m_session->endDrawPolygon();
+        } else if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+            finishDrawing();
+        } else if (event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete) {
+            if (!m_drawPoints.isEmpty())
+                m_drawPoints.removeLast();
+            update();
+        } else {
+            QWidget::keyPressEvent(event);
+            return;
+        }
+        event->accept();
+        return;
+    }
+    if ((event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) && m_session
+        && m_drag == Handle::None && m_selPoint >= 0) {
+        const std::optional<State> s = state();
+        if (s && s->keys.kind == compadapter::ViewerControl::Polygon && !s->locked
+            && m_selPoint < s->points.size()) {
+            const int index = m_selPoint;
+            if (s->points.size() > 3) {
+                editPath(tr("Delete Point"),
+                    [index](CompNode& n, int64_t) { (void)compops::removePolygonPoint(n, index); });
+                setSelectedPoint(-1);
+            }
+            event->accept();
+            return;
+        }
+    }
     if ((event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) && m_session
         && m_drag == Handle::None && m_selPoint >= 0) {
         const std::optional<State> s = state();
@@ -1162,7 +1347,7 @@ void CompViewerOverlay::keyPressEvent(QKeyEvent* event)
                 removePathPoint(m, index);
                 n.path = m.path;
             });
-            m_selPoint = -1;
+            setSelectedPoint(-1);
             event->accept();
             return;
         }
@@ -1288,6 +1473,68 @@ void CompViewerOverlay::paintEnd(QPointF pos, double pressure)
     paintAppend(pos, pressure);
     m_painting = false;
     m_session->endGesture();
+}
+
+bool CompViewerOverlay::beginDrawing()
+{
+    const std::optional<State> s = state();
+    if (!s || s->keys.kind != compadapter::ViewerControl::Polygon || s->locked || m_drawing
+        || m_drag != Handle::None)
+        return false;
+    m_drawing = true;
+    m_drawNode = m_session->currentNode();
+    m_drawPoints.clear();
+    setSelectedPoint(-1);
+    refresh();
+    setFocus(Qt::OtherFocusReason);
+    return true;
+}
+
+void CompViewerOverlay::drawClick(QPointF pos, bool shift)
+{
+    const std::optional<State> s = state();
+    if (!s)
+        return;
+    if (m_drawPoints.size() > 2
+        && length(pointToWidget(*s, m_drawPoints[0]) - pos) <= kHandleHitPx) {
+        finishDrawing();
+        return;
+    }
+    std::optional<QPointF> local = toLocal(*s, pos);
+    if (!local)
+        return;
+    if (shift && !m_drawPoints.isEmpty())
+        local = compops::constrainToAngles(m_drawPoints.last(), *local);
+    m_drawPoints.append(*local);
+    update();
+}
+
+void CompViewerOverlay::finishDrawing()
+{
+    if (!m_drawing || !m_session)
+        return;
+    if (m_drawPoints.size() < 3) {
+        update(); // not a shape yet: keep drawing
+        return;
+    }
+    const quint64 id = m_session->currentNode();
+    const QVector<QPointF> points = m_drawPoints;
+    m_session->edit(tr("Draw Polygon"), [id, points](Composition& c) {
+        CompNode* n = c.node(id);
+        if (!n || n->locked)
+            return false;
+        compops::setPolygonPoints(*n, points);
+        return true;
+    });
+    stopDrawing();
+    m_session->endDrawPolygon();
+}
+
+void CompViewerOverlay::stopDrawing()
+{
+    m_drawing = false;
+    m_drawPoints.clear();
+    refresh();
 }
 
 } // namespace kk
