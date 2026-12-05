@@ -3894,6 +3894,38 @@ Probablemente el sistema cerró el programa porque el equipo se quedó sin memor
 <context>
     <name>kk::AiModelDialog</name>
     <message>
+        <source>AI tool: Magic Mask</source>
+        <translation>Herramienta de IA: Magic Mask</translation>
+    </message>
+    <message>
+        <source>Delete the downloaded Magic Mask models to free their disk space.</source>
+        <translation>Eliminar los modelos de Magic Mask descargados para liberar espacio en disco.</translation>
+    </message>
+    <message>
+        <source>Download Magic Mask Models...</source>
+        <translation>Descargar modelos de Magic Mask...</translation>
+    </message>
+    <message>
+        <source>Download the two MobileSAM files Magic Mask needs. They are only downloaded when you ask.</source>
+        <translation>Descargar los dos archivos de MobileSAM que necesita Magic Mask. Solo se descargan cuando usted lo pide.</translation>
+    </message>
+    <message>
+        <source>Outlines a person or object that you click on and follows it through the clip, with a model that runs on this computer (two files).</source>
+        <translation>Perfila una persona u objeto sobre el que hace clic y lo sigue a lo largo del clip, con un modelo que se ejecuta en este equipo (dos archivos).</translation>
+    </message>
+    <message>
+        <source>Remove Magic Mask Models</source>
+        <translation>Eliminar modelos de Magic Mask</translation>
+    </message>
+    <message>
+        <source>Remove Models</source>
+        <translation>Eliminar modelos</translation>
+    </message>
+    <message>
+        <source>Remove the downloaded Magic Mask models? Magic Mask stops working until they are downloaded again.</source>
+        <translation>¿Eliminar los modelos de Magic Mask descargados? Magic Mask dejará de funcionar hasta que se descarguen de nuevo.</translation>
+    </message>
+    <message>
         <source>AI Models</source>
         <translation>Modelos de IA</translation>
     </message>
