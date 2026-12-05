@@ -493,9 +493,9 @@ private slots:
 
         f.showPage();
         ColorFrameSource* frames = f.page()->frames();
-        QSignalSpy thumbs(frames, &ColorFrameSource::thumbnailChanged);
         frames->refreshThumbnails();
-        QVERIFY(waitFor([&] { return !thumbs.isEmpty(); }));
+        // Thumbnails arrive one clip at a time; wait for this clip's own.
+        QVERIFY(waitFor([&] { return !frames->thumbnail(f.clips[0]).isNull(); }));
         const QImage t = frames->thumbnail(f.clips[0]);
         QVERIFY(!t.isNull());
         const QColor c = t.pixelColor(t.width() / 2, t.height() / 2);
