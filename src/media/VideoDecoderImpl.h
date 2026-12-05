@@ -228,6 +228,8 @@ struct VideoDecoder::Impl
     bool noteRequest(int64_t ts);
     /// The cached frame answering @p ts, or nullptr.
     std::shared_ptr<const VideoFrame> reverseAt(int64_t ts) const;
+    /// reverseAt(), also for a request a tick or two before a frame's start (sped-up walks).
+    std::shared_ptr<const VideoFrame> reverseAtRounded(int64_t ts) const;
     /// Decodes the stretch ending at @p target and puts it below the cache; false if it failed.
     /// With @p budgetMs > 0 gives up when the time is used (call again to continue).
     enum class Extend { Failed, Done, Paused };

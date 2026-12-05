@@ -12,6 +12,7 @@
 - [plugins/](plugins/installing-plugins.md): install and write plugins (effects, transitions, presets, scripts); [writing-plugins.md](plugins/writing-plugins.md) is the reference an AI assistant can write plugins from
 - [roadmap.md](roadmap.md): what is planned and what is not, as one checklist
 - [effects-library-status.md](effects-library-status.md): every entry of the usual Effects library and whether Kinoklip has it
+- [how-its-made.md](how-its-made.md): how Kinoklip is made (AI use)
 - [legal.md](legal.md): trademarks, clean-room rules, codec patents and the warranty
 
 ## For contributors

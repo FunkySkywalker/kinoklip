@@ -105,6 +105,26 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseAt(int64_t ts) cons
     return ts < it->endTs ? it->video : nullptr;
 }
 
+std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseAtRounded(int64_t ts) const
+{
+    if (auto hit = reverseAt(ts)) {
+        return hit;
+    }
+    if (strideTs <= 0) {
+        return nullptr;
+    }
+    // A sped-up walk: a request that rounds to a tick or two before the start of a frame asks for
+    // that frame; the frame before it was skipped. Only requests within 1/16 frame of its start.
+    const int64_t margin = std::max<int64_t>(1, frameStepTs / 16);
+    auto it = std::upper_bound(rev.begin(), rev.end(), ts + margin,
+        [](int64_t value, const CachedFrame& f) { return value < f.ts; });
+    if (it == rev.begin()) {
+        return nullptr;
+    }
+    --it;
+    return it->ts > ts ? it->video : nullptr;
+}
+
 void VideoDecoder::Impl::dropReverse()
 {
     std::vector<CachedFrame>().swap(rev);
@@ -213,7 +233,7 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
     if (!reverseEnabled() || stopCheck) {
         return nullptr;
     }
-    if (auto hit = reverseAt(ts)) {
+    if (auto hit = reverseAtRounded(ts)) {
         noteRequest(ts);
         return hit;
     }
@@ -254,7 +274,7 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
         backSteps = 0;
         return nullptr;
     }
-    return reverseAt(ts);
+    return reverseAtRounded(ts);
 }
 
 void VideoDecoder::prefetchReverse(int budgetMs)

@@ -1,82 +1,60 @@
 <p align="center"><img src="docs/images/logo/kinoklip-icon.png" width="128" height="128" alt="Kinoklip icon"></p>
 <p align="center"><img src="docs/images/logo/kinoklip-text-horizontal.png" width="480" height="104" alt="Kino Klip"></p>
 
-<p align="center"><b>A free, open-source video editor for Linux that works like DaVinci Resolve.</b></p>
+<p align="center">A free, open-source video editor for Linux that works like DaVinci Resolve.</p>
 
-<h3 align="center">
-<a href="https://github.com/SeniorMatt/kinoklip/releases/latest">Download</a> &nbsp;·&nbsp;
-<a href="docs/guide/readme.md">Guide</a> &nbsp;·&nbsp;
-<a href="https://seniormatt.github.io/kinoklip/">Website</a> &nbsp;·&nbsp;
-<a href="https://discord.gg/pCeHnvDn3x">Discord</a> &nbsp;·&nbsp;
+<p align="center">
+<a href="https://github.com/SeniorMatt/kinoklip/releases/latest">Download</a> ·
+<a href="docs/guide/readme.md">Guide</a> ·
+<a href="https://seniormatt.github.io/kinoklip/">Website</a> ·
+<a href="https://discord.gg/pCeHnvDn3x">Discord</a> ·
 <a href="https://ko-fi.com/seniormatthew">Support</a>
-</h3>
+</p>
 
-<a href="docs/images/readme/themes.png"><img src="docs/images/readme/themes.png" width="100%" alt="The Edit page of Kinoklip in the default Kinoklip look, which follows DaVinci Resolve, on the left and Breeze Dark on the right, divided by a diagonal line"></a>
+<a href="docs/images/readme/edit.png"><img src="docs/images/readme/edit.png" width="100%" alt="The Edit page of Kinoklip"></a>
 
-<p align="center"><a href="docs/images/readme/themes-closeup.png"><img src="docs/images/readme/themes-closeup.png" width="100%" alt="Close-up of the Inspector and the page bar in the Kinoklip look and in Breeze Dark. Kinoklip has flat tabs with a red underline, frameless buttons and a near-black current page with a red underline; Breeze has boxed tabs and buttons"></a></p>
-
-Kinoklip is a non-linear video editor written from scratch in C++20 with Qt 6 and FFmpeg. Its
-pages, layout, behaviour and default shortcuts follow DaVinci Resolve, and so does the default look (Kinoklip widget style and colour scheme). KDE Breeze (Breeze widget style with Breeze Dark or Breeze Light) is available too, and so is a GNOME look ("Libadwaita") when the optional Qt style plugin for it is installed.
-
-<p align="center"><img src="docs/images/readme/star.svg" height="16" alt="" valign="middle"> If you like Kinoklip, give it a star. It helps a lot!</p>
+Kinoklip is a video editor written in C++ with Qt 6 and FFmpeg. The pages, the layout and the
+shortcuts follow DaVinci Resolve, so if you know Resolve you already know how to use it. You can
+switch the Resolve look off and use KDE Breeze instead.
 
 ## Why Kinoklip?
 
-**On Windows or macOS:** use Resolve. Kinoklip isn't available there yet, and Resolve is the more
-complete and more mature editor, made by people paid to work on it full time. Its free version is
-excellent, and buying Studio supports the people who made the workflow Kinoklip copies.
+On Windows or macOS, use Resolve. Kinoklip isn't available there, and Resolve is the more complete
+editor, made by people paid to work on it full time. Its free version is excellent, and buying
+Studio supports the people who made the workflow Kinoklip copies.
 
-**On Linux,** Resolve runs, but its support is minimal: a short list of supported distributions,
-NVIDIA-first GPU support, and no H.264 or H.265 in the free version. Kinoklip gives you:
+On Linux, Resolve runs, but only on a few distributions, mostly on NVIDIA, and its free version
+has no H.264 or H.265. Kinoklip:
 
-- **Smooth editing on modest hardware.** GPU decoding (VA-API) on Intel and AMD, GPU compositing,
-  the next clip prepared before a cut. Keyframes, titles and animations play without lag on
-  integrated graphics.
-- **H.264, H.265 and AAC for free**, for import and export.
-- **Microphone recording that works** through PipeWire or PulseAudio, on Wayland and X11
-  ([how](docs/guide/record-a-voice-over.md)).
-- **Any GPU with OpenGL 3.3**: AMD, Intel and NVIDIA, integrated graphics included.
-- **The same layout and shortcuts as Resolve**, plus presets for Premiere Pro, Final Cut Pro, Vegas and others.
-- **An AppImage for every distribution, or a Flatpak**, on x86_64 and ARM64.
-- **Free and open source** (GPL-3.0).
-- **One file, one project.** A `.kinoklip` project holds the edit and every clip it uses, so you
-  can move it, copy it or send it anywhere ([how](docs/single-file-project.md)). Media Offline?
-  Not going to happen.
+- plays smoothly on modest hardware, with GPU decoding on Intel and AMD
+- imports and exports H.264, H.265 and AAC
+- runs on any GPU with OpenGL 3.3, integrated graphics included
+- records from your microphone through PipeWire or PulseAudio
+- comes with Resolve shortcuts, plus presets for Premiere Pro, Final Cut Pro, Vegas and others
+- keeps a whole project, media included, in one `.kinoklip` file you can move anywhere.
+  Media Offline? Not going to happen.
 
 ## Install
 
-**AppImage** (every distribution): download `Kinoklip-x86_64.AppImage` from the
-[latest release](https://github.com/SeniorMatt/kinoklip/releases/latest) (`Kinoklip-aarch64.AppImage` on ARM64)
-and open it with [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever), or make it executable
-and double-click it.
+Download `Kinoklip-x86_64.AppImage` (or `Kinoklip-aarch64.AppImage` on ARM64) from the
+[latest release](https://github.com/SeniorMatt/kinoklip/releases/latest), then open it with
+[Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) or make it executable and run it.
 
-**Flatpak** (signed repository, x86_64 and ARM64; not on Flathub):
+Flatpak:
 
 ```sh
 flatpak remote-add --user --if-not-exists kinoklip https://seniormatt.github.io/kinoklip-flatpak/kinoklip.flatpakrepo
 flatpak install --user kinoklip org.kinoklip.Kinoklip
 ```
 
-In Discover or GNOME Software, open the [repository file](https://seniormatt.github.io/kinoklip-flatpak/kinoklip.flatpakrepo)
-to add it as a source. On Nix: `nix run github:SeniorMatt/kinoklip`.
-
-Want to help test the next version? Get the
-[dev build](docs/install.md#dev-builds-help-with-testing): a dev AppImage, or the nightly Flatpak.
-
-More ways (NixOS, Arch Linux, building from source): [Installing Kinoklip](docs/install.md).
-
-## Status
-
-<!-- status:start -->
-![Status: 85.22% of the roadmap items are done, 97.27% of the effects library works](docs/images/status.svg)
-
-Green is done, grey is still to do. Details: [roadmap](docs/roadmap.md) and [effects library](docs/effects-library-status.md).
-<!-- status:end -->
+Nix: `nix run github:SeniorMatt/kinoklip`. Arch, NixOS, building from source and the
+[dev build](docs/install.md#dev-builds-help-with-testing) for testing the next version:
+[docs/install.md](docs/install.md).
 
 ## Screenshots
 
 <details>
-<summary>Show the screenshots</summary>
+<summary>All pages</summary>
 
 <table>
 <tr>
@@ -99,34 +77,22 @@ Green is done, grey is still to do. Details: [roadmap](docs/roadmap.md) and [eff
 
 </details>
 
-## Documentation
+## Status
 
-- [How to use Kinoklip](docs/guide/readme.md): short how-to guides
-- [Resolve keymap](docs/keymap-resolve-windows.md) and [keyboard presets](docs/keymaps/readme.md) (Vegas Pro, Premiere Pro, Final Cut Pro, Avid Media Composer, Kdenlive, Shotcut), and [Vim mode](docs/guide/edit-with-vim-keys.md)
-- [Menu reference](docs/menu-reference.md): every menu entry and panel
-- [Release notes](docs/releases/)
-- [Privacy](docs/privacy.md): Kinoklip collects and sends nothing about you
+<!-- status:start -->
+![Status: 85.22% of the roadmap items are done, 97.27% of the effects library works](docs/images/status.svg)
 
-For developers: [building](docs/building.md), [contributing](docs/contributing.md) and [all documents](docs/readme.md).
+Green is done, grey is still to do. Details: [roadmap](docs/roadmap.md) and [effects library](docs/effects-library-status.md).
+<!-- status:end -->
 
-## Community and support
+## Links
 
-- Questions, ideas and your edits: the [Discord server](https://discord.gg/pCeHnvDn3x).
-- Bugs: [GitHub issues](https://github.com/SeniorMatt/kinoklip/issues), so they don't get lost in chat.
-- Support the project: [ko-fi.com/seniormatthew](https://ko-fi.com/seniormatthew), it will be much appreciated.
+- [Guide](docs/guide/readme.md), [shortcuts](docs/keymap-resolve-windows.md), [menu reference](docs/menu-reference.md), [release notes](docs/releases/)
+- Questions and ideas: [Discord](https://discord.gg/pCeHnvDn3x). Bugs: [issues](https://github.com/SeniorMatt/kinoklip/issues)
+- Contributing: [building](docs/building.md), [contributing](docs/contributing.md), [all docs](docs/readme.md)
+- [Privacy](docs/privacy.md): Kinoklip collects and sends nothing
 
 ## License
 
-GPL-3.0-or-later, see [license.md](license.md). The Kinoklip name, icon and logos are not under the
-GPL: forks must replace them, see [logo-license.md](logo-license.md).
-
-Kinoklip is an independent project, not affiliated with Blackmagic Design, and is written clean-room
-without any Blackmagic code or assets. Trademarks, the clean-room rules, codec patents and the
-warranty: [legal notes](docs/legal.md).
-
-## AI disclosure
-
-This project was built with AI: almost all of the code, tests and documentation were written by
-AI, then checked and analysed by me, the project owner, who also directs and tests it. The icon
-was drawn by hand.
-**We aren't appreciating AI art here.**
+[GPL-3.0-or-later](license.md). The name and logo are not under the GPL ([logo licence](logo-license.md)).
+Kinoklip is not affiliated with Blackmagic Design; see the [legal notes](docs/legal.md).

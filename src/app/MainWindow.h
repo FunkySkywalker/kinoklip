@@ -7,6 +7,7 @@
 
 #include <functional>
 
+#include <QHash>
 #include <QMainWindow>
 #include <QPointer>
 #include <QVector>
@@ -49,6 +50,9 @@ struct MainWindowOptions
     bool restoreLayout = true; ///< restore geometry/splitters/panels from QSettings
     bool saveLayout = true; ///< save them again on close
     bool autosave = true; ///< run the AutosaveController
+    /// Build only the Edit page now; the others on first use or one per event-loop turn after
+    /// buildRemainingPagesSoon() (faster start). Every accessor and page() builds on demand.
+    bool lazyPages = false;
 };
 
 /// The application window.
@@ -75,15 +79,21 @@ public:
     /// Page with id @p pageId, or nullptr.
     [[nodiscard]] Page* page(const QString& pageId) const;
 
-    [[nodiscard]] MediaPage* mediaPage() const { return m_mediaPage; }
-    [[nodiscard]] CutPage* cutPage() const { return m_cutPage; }
-    [[nodiscard]] AudioPage* audioPage() const { return m_audioPage; }
+    [[nodiscard]] MediaPage* mediaPage() const;
+    [[nodiscard]] CutPage* cutPage() const;
+    [[nodiscard]] AudioPage* audioPage() const;
     [[nodiscard]] EditPage* editPage() const { return m_editPage; }
-    [[nodiscard]] CompositingPage* compositingPage() const { return m_compositingPage; }
-    [[nodiscard]] ColorPage* colorPage() const { return m_colorPage; }
+    [[nodiscard]] CompositingPage* compositingPage() const;
+    /// Builds every page that lazyPages left for later (one per event-loop turn).
+    void buildRemainingPagesSoon();
+    /// Builds them now.
+    void buildRemainingPages();
+    /// True while pages are still waiting to be built (lazyPages).
+    [[nodiscard]] bool hasUnbuiltPages() const { return !m_deferredPages.isEmpty(); }
+    [[nodiscard]] ColorPage* colorPage() const;
     /// The Video Scopes window (View > Video Scopes), created on first use; may be null.
     [[nodiscard]] ScopesWindow* scopesWindow() const { return m_scopesWindow; }
-    [[nodiscard]] DeliverPage* deliverPage() const { return m_deliverPage; }
+    [[nodiscard]] DeliverPage* deliverPage() const;
     [[nodiscard]] ProjectController* projectController() const { return m_projectController; }
     /// The local control server (Preferences > Local Control); never null, listens only while
     /// the preference is on.
@@ -150,6 +160,11 @@ private:
         QAction* action;
     };
 
+    /// Makes the page @p pageId (no-op if built or unknown); its button is in the bar already.
+    void buildPage(const QString& pageId);
+    /// Constructs the page object (and sets its member); the caller adds it with addPage().
+    Page* createPage(const QString& pageId);
+
     void buildMenus();
     /// Removes the menus of the menu bar (deleted later: this may run from one of them).
     void discardMenus();
@@ -189,6 +204,7 @@ private:
     menulayout::Layout m_menuLayout = menulayout::Layout::Resolve;
     QPointer<QMenu> m_pageMenu;
     QVector<PageEntry> m_pages;
+    QHash<QString, QString> m_deferredPages; ///< page id -> action id, pages not built yet
     MediaPage* m_mediaPage = nullptr;
     CutPage* m_cutPage = nullptr;
     AudioPage* m_audioPage = nullptr;
