@@ -459,9 +459,20 @@ private:
                     lp.fillRect(pictureRect, solid);
                 else
                     lp.drawImage(pictureRect, picture);
+                // Multiply by the matte as a whole image: a path fill alone would leave the
+                // pixels outside the path untouched.
+                QImage coverage(layer.size(), QImage::Format_ARGB32_Premultiplied);
+                coverage.fill(Qt::transparent);
+                {
+                    QPainter mp(&coverage);
+                    mp.setRenderHint(QPainter::Antialiasing);
+                    mp.setTransform(toOutput);
+                    mp.fillPath(*matte, Qt::white);
+                }
                 lp.setClipping(false);
+                lp.resetTransform();
                 lp.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-                lp.fillPath(*matte, Qt::white);
+                lp.drawImage(0, 0, coverage);
             }
             painter.setClipping(false);
             painter.resetTransform();
