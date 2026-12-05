@@ -421,6 +421,31 @@ when the owner asks for it.
 - [x] Platform: single AppImage for x86_64 Linux on X11 and Wayland (release notes)
 - [x] Platform: privacy by design, no telemetry or automatic crash reports (privacy.md)
 
+## Studio parity (owner request 2026-12-05; table in [studio-parity.md](studio-parity.md))
+
+Everything Resolve Studio adds over the free Resolve, free in Kinoklip. AI items are optional, local and downloaded on demand.
+
+- [ ] Color: Magic Mask: point and stroke prompts on a person or object, a local SAM-2-class model follows it through the clip (forward and backward), edge refinement, usable as window, qualifier and Compositing mask (user request)
+- [ ] Titles: automatic subtitles and audio transcription with whisper.cpp (language choice, subtitle track, optional AI) (user request)
+- [ ] Edit: text-based editing: cut the timeline by editing the transcript
+- [ ] Titles: animated subtitles (word by word highlight from word timestamps)
+- [ ] Color: Motion Effects palette: temporal and spatial Noise Reduction (Better / Faster), see the Color line above (user request on the roadmap)
+- [ ] Color: effects and OpenFX plugins on Color nodes (user request)
+- [ ] Interface: pop-out panels for several monitors (user request)
+- [ ] Edit: Speed Warp: frame interpolation with a local RIFE model for retime (optional AI; Optical Flow exists)
+- [ ] Edit: Super Scale: Real-ESRGAN upscaling 2x to 4x (optional AI)
+- [ ] Cut: Scene Cut Detection: split a flattened clip into shots (FFmpeg scene score)
+- [ ] Color: Depth Map effect (Depth Anything V2 Small, optional AI) and CineFocus rack focus on top of it
+- [ ] Edit: Smart Reframe: re-crop to another aspect ratio following the subject
+- [ ] Audio: Music Remixer: fit a music track to a given length by rearranging bars
+- [ ] Edit: IntelliScript-style timeline from a script text, on top of transcription
+- [ ] Edit: Motion Deblur
+- [ ] Media: face grouping of clips in the Media Pool (optional AI)
+- [ ] Platform: multi-GPU rendering
+- [ ] Deliver: remote rendering on another computer through the command-line interface
+- [ ] Project: collaboration on one project (file-based merge through OpenTimelineIO)
+- [ ] Media: tutorials for newcomers: a start-here series in the guide and on the website (user request: "there is almost no tutorials for Kinoklip")
+
 ## Rename
 
 - Rename Kinoklip to **Wolfgang Montage** (after Johann Wolfgang von Goethe, who also wrote a theory of colours). Not started: it happens only when the owner says so. It covers the app name, the repository, the AppImage and desktop files, settings and project paths (with a migration for existing users), the docs and the website
