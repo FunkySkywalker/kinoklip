@@ -67,9 +67,24 @@ bool VideoDecoder::Impl::noteRequest(int64_t ts)
     if (lastRequestTs != AV_NOPTS_VALUE) {
         if (ts < lastRequestTs) {
             const int64_t step = av_rescale_q(kWalkStepUs, kMicrosecondsTb, stream->time_base);
-            backSteps = lastRequestTs - ts <= step ? backSteps + 1 : 0;
+            const int64_t delta = lastRequestTs - ts;
+            backSteps = delta <= step ? backSteps + 1 : 0;
+            // The same step twice in a row, at least two frames: a sped-up clip.
+            const int64_t tolerance = std::max<int64_t>(1, frameStepTs / 16);
+            if (backSteps >= 2 && !strideBlocked && delta >= frameStepTs + frameStepTs / 2
+                && std::abs(delta - lastStepTs) <= tolerance) {
+                strideTs = delta;
+            } else if (backSteps >= 2 && std::abs(delta - lastStepTs) > tolerance) {
+                strideTs = 0; // uneven steps: every frame may be asked for
+            }
+            lastStepTs = delta;
         } else if (ts > lastRequestTs) {
             backSteps = 0;
+        }
+        if (backSteps == 0) {
+            strideTs = 0;
+            lastStepTs = 0;
+            strideBlocked = false;
         }
     }
     lastRequestTs = ts;
@@ -99,10 +114,21 @@ void VideoDecoder::Impl::dropReverse()
     collecting = nullptr;
 }
 
-void VideoDecoder::Impl::collectCurrent(int64_t endTs)
+bool VideoDecoder::Impl::holdsRequestedTime(int64_t pts, int64_t endTs) const
+{
+    // The asked-for times are lastRequestTs - k * strideTs; is one of them in [pts, endTs)?
+    auto floorDiv = [](int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
+    return floorDiv(lastRequestTs - pts, strideTs) > floorDiv(lastRequestTs - endTs, strideTs);
+}
+
+void VideoDecoder::Impl::collectCurrent(int64_t endTs, bool force)
 {
     if (!collecting || !cur) {
         return;
+    }
+    if (!force && strideTs > 0 && lastRequestTs != AV_NOPTS_VALUE
+        && !holdsRequestedTime(cur.pts, endTs)) {
+        return; // nobody asks for this frame: no copy, no memory
     }
     std::shared_ptr<const VideoFrame> video = currentVideoFrame();
     if (video && video->dmabuf) {
@@ -140,7 +166,7 @@ VideoDecoder::Impl::Extend VideoDecoder::Impl::extendReverse(
     stopped = false;
     collecting = &revExt;
     collectCap = cap;
-    collectFromTs = target - int64_t(cap) * frameStepTs;
+    collectFromTs = target - int64_t(cap) * std::max(frameStepTs, strideTs);
 
     const bool ok = position(target, Accuracy::Exact);
     const bool paused = stopped;
@@ -154,7 +180,7 @@ VideoDecoder::Impl::Extend VideoDecoder::Impl::extendReverse(
     if (ok && collecting && cur) {
         const int64_t endTs = next ? next.pts : (eof ? std::numeric_limits<int64_t>::max() : -1);
         if (endTs >= 0) {
-            collectCurrent(endTs);
+            collectCurrent(endTs, true);
         }
     }
     const bool complete = ok && collecting == &revExt && !revExt.empty()
@@ -200,6 +226,13 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
     if (isCurrent(ts)) {
         return nullptr;
     }
+    if (strideTs > 0 && !rev.empty() && ts >= rev.front().ts) {
+        // The walk asked for a frame the stretch skipped (the steps are not as even as they
+        // looked): keep every frame from now on.
+        strideBlocked = true;
+        strideTs = 0;
+        dropReverse();
+    }
     if (!rev.empty() && revSkipNonReference && !skipNonReference) {
         dropReverse();
     }
@@ -208,8 +241,14 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
     if (!rev.empty() && (ts >= rev.front().ts || rev.front().ts - ts > gap)) {
         dropReverse();
     }
-    const Extend result = rev.empty() ? extendReverse(ts, limit, 0)
-                                      : extendReverse(rev.front().ts - 1, limit, 0);
+    Extend result = rev.empty() ? extendReverse(ts, limit, 0)
+                                : extendReverse(rev.front().ts - 1, limit, 0);
+    // A request several frames below the cache (a sped-up clip) can lie below the new stretch
+    // too when that one is short (a keyframe is close): go on with the next stretch.
+    for (int more = 0; result == Extend::Done && !rev.empty() && ts < rev.front().ts && more < 8;
+         ++more) {
+        result = extendReverse(rev.front().ts - 1, limit, 0);
+    }
     if (result != Extend::Done) {
         dropReverse();
         backSteps = 0;

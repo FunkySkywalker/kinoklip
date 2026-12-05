@@ -114,6 +114,14 @@ decoded frames per request in the table below).
 * Dropped on: a forward request or a jump, a different file (`close()`), 3 s idle in
   `DecoderPool::collectIdle()`, and the pool's idle release. A cache decoded in catch-up mode
   (`setSkipNonReference`) only serves catch-up requests.
+* Sped-up reversed clips (200 %, 400 %) ask for every 2nd / 4th frame at an even step. After two
+  equal steps of at least 1.5 frames the stretch keeps only the frames that hold a requested time
+  (`strideTs`, `holdsRequestedTime()`): no copy for the others, and one stretch of the same memory
+  spans 2 - 4 times more source frames, so a GOP is decoded about 2 times instead of 5 times per frame
+  shown. A request that falls in a skipped frame switches the walk back to keeping every frame; a
+  request several frames below a short stretch (a keyframe is close) extends again at once.
+  Decoder stepping back by 4 frames over 600 source frames (1080p H.264, GOP 250): 42 -> 17 ms per
+  request, 19.8 -> 9.1 frames decoded per request; by 2: 23 -> 13 ms, 9.9 -> 6.4.
 * `KINOKLIP_REVERSE_CACHE=off` brings the old behaviour back (measurements). Measured with
   `tests/playback/test_reverseplay.cpp` (1080p H.264, 60 fps, GOP 250, software decoding, xvfb +
   llvmpipe, a reversed clip over two GOPs played at 1x):
