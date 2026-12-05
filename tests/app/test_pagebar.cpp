@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page navigation (docs/behavior-spec.md section 82, GitHub issue 23): icons and labels or
+// The page navigation (docs/behavior-spec.md section 227, GitHub issue 23): icons and labels or
 // icons only, hidden altogether (Workspace > Show Page Navigation), or a drop-down switcher at
 // the right end of the menu bar. Each mode gives the pages the height of what it removes, the
 // page shortcuts and Vim mode keep working, the choice is stored and survives the Resolve look
