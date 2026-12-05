@@ -26,6 +26,10 @@ namespace kk::magicmask {
 /// Intersection over union of two masks of equal size (threshold 128); 0 if either is null.
 [[nodiscard]] double maskIou(const QImage& a, const QImage& b);
 
+/// The mask with a soft edge: @p softness 0..100 (0 returns the mask as it is). Blurs by scaling
+/// down and up (smooth), so it costs little on every frame.
+[[nodiscard]] QImage softenedMask(const QImage& mask, double softness);
+
 enum class Direction {
     Forward,
     Backward

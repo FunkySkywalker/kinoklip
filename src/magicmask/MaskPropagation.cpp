@@ -119,6 +119,19 @@ PromptSet promptsFromMask(const QImage& mask, int growPercent)
     return out;
 }
 
+QImage softenedMask(const QImage& mask, double softness)
+{
+    if (mask.isNull() || softness <= 0.0)
+        return mask;
+    // 100 = a 16th of the size: an edge about 3 % of the picture wide.
+    const double factor = 1.0 + std::clamp(softness, 0.0, 100.0) * 0.15;
+    const int w = std::max(2, int(mask.width() / factor)),
+              h = std::max(2, int(mask.height() / factor));
+    return mask.scaled(w, h, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+        .scaled(mask.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+        .convertToFormat(QImage::Format_Grayscale8);
+}
+
 QMap<int, QImage> propagate(MaskSegmenter& segmenter, const FrameSource& frames,
     const PromptSet& prompts, Direction direction, const PropagateOptions& o,
     const ProgressFn& progress)

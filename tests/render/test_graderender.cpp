@@ -9,6 +9,7 @@
 #include "core/GradeMath.h"
 #include "core/Sizing.h"
 #include "core/VideoEffectKeys.h"
+#include "magicmask/MagicMaskStore.h"
 #include "render/Compositor.h"
 #include "render/CubeLut.h"
 #include "render/GradeEval.h"
@@ -706,6 +707,59 @@ private slots:
             QVERIFY2(d <= 2, qPrintable(name));
             QVERIFY2(changed >= 10, qPrintable(name)); // the case really grades something
         }
+    }
+
+    /// Magic Mask (spec 226): the followed subject's matte limits the node; the GPU shader and the
+    /// CPU reference agree, also inverted and with a soft edge. The matte is deliberately a
+    /// different size from the picture and not symmetric, so a flipped or stretched lookup shows.
+    void magicMaskLimitsTheGrade()
+    {
+        if (!gpuReady())
+            QSKIP("no OpenGL");
+        auto& store = magicmask::MagicMaskStore::instance();
+        const quint64 id = magicmask::MagicMaskStore::newId();
+        QImage matte(32, 18, QImage::Format_Grayscale8);
+        matte.fill(0);
+        for (int y = 0; y < 9; ++y) // the top left quarter
+            for (int x = 0; x < 16; ++x)
+                matte.scanLine(y)[x] = 255;
+        store.put(id, 0, matte);
+        const QImage plain = render(*m_gpu, timelineWith({}));
+        for (const bool invert : {false, true}) {
+            for (const double softness : {0.0, 40.0}) {
+                ClipGrade g = primariesGrade({{gk::GainG, 1.6}, {gk::Saturation, 0.2}});
+                g.nodes[0].magic.id = id;
+                g.nodes[0].magic.invert = invert;
+                g.nodes[0].magic.softness = softness;
+                const QImage graded = render(*m_gpu, timelineWith(g));
+                QImage reference = plain.copy();
+                applyGrade(g, 0, reference);
+                QPoint at;
+                const int d = maxDiff(graded, reference, &at);
+                qInfo("magic invert %d softness %.0f: GPU vs CPU max diff %d at (%d, %d)",
+                    int(invert), softness, d, at.x(), at.y());
+                QVERIFY2(d <= 3, "GPU and CPU agree");
+                // Inside the subject (top left) the grade shows, outside it does not.
+                auto changedIn = [&](const QRect& r) {
+                    int worst = 0;
+                    for (int y = r.top(); y <= r.bottom(); ++y)
+                        for (int x = r.left(); x <= r.right(); ++x)
+                            worst = std::max(worst,
+                                std::abs(qGreen(graded.pixel(x, y)) - qGreen(plain.pixel(x, y))));
+                    return worst;
+                };
+                const int changedInside = changedIn(QRect(2, 2, 12, 10));
+                const int changedOutside = changedIn(QRect(kW - 14, kH - 12, 12, 10));
+                if (invert) {
+                    QVERIFY(changedOutside > 10);
+                    QVERIFY(changedInside <= 2);
+                } else {
+                    QVERIFY(changedInside > 10);
+                    QVERIFY(changedOutside <= 2);
+                }
+            }
+        }
+        store.remove(id);
     }
 
     /// The maths of the node types on single pixels of the CPU reference.

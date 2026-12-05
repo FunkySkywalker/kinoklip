@@ -24,6 +24,7 @@ constexpr int kUnitPoints = 4;
 constexpr int kUnitMatte = 5;
 constexpr int kUnitWarp = 6;
 constexpr int kUnitKeyIn = 7;
+constexpr int kUnitMagic = 8; // Magic Mask matte (spec 226)
 
 const std::string kCorrectorSource = std::string(R"(
 uniform sampler2D uInput;
@@ -37,6 +38,10 @@ uniform int uUseMatte;
 uniform sampler2D uKeyIn;  // the key input (when uUseKeyIn): R = key
 uniform int uUseKeyIn;
 uniform int uKeyInInvert;
+uniform sampler2D uMagic; // the Magic Mask (when uUseMagic): R = subject, row 0 = top
+uniform int uUseMagic;
+uniform int uMagicInvert;
+uniform vec4 uMagicRect;  // the picture's rectangle in pixels: x, y, width, height
 uniform int uMode;        // 0 = graded picture, 1 = the key (alpha for a Layer mixer), 2 = ungated,
                           // 3 = the raw qualifier matte
 uniform int uCorrects;
@@ -661,6 +666,10 @@ void main()
         float q = uUseMatte != 0 ? texelFetch(uMatte, ivec2(gl_FragCoord.xy), 0).r : qualifierKey(c);
         key *= q * windowsMatte(gl_FragCoord.xy);
     }
+    if (uUseMagic != 0) {
+        float m = texture(uMagic, (gl_FragCoord.xy - uMagicRect.xy) / uMagicRect.zw).r;
+        key *= uMagicInvert != 0 ? 1.0 - m : m;
+    }
     if (uUseKeyIn != 0) {
         float k = texelFetch(uKeyIn, ivec2(gl_FragCoord.xy), 0).r;
         key *= uKeyInInvert != 0 ? 1.0 - k : k;
@@ -1043,6 +1052,9 @@ bool GlGrade::initialize(GlKit& kit, QString* why)
     m_u.useMatte = u("uUseMatte");
     m_u.useKeyIn = u("uUseKeyIn");
     m_u.keyInInvert = u("uKeyInInvert");
+    m_u.useMagic = u("uUseMagic");
+    m_u.magicInvert = u("uMagicInvert");
+    m_u.magicRect = u("uMagicRect");
     m_u.winCount = u("uWinCount");
     m_u.winShape = u("uWinShape");
     m_u.winInvert = u("uWinInvert");
@@ -1059,6 +1071,7 @@ bool GlGrade::initialize(GlKit& kit, QString* why)
     gl->glUniform1i(u("uMatte"), kUnitMatte);
     gl->glUniform1i(u("uWarp"), kUnitWarp);
     gl->glUniform1i(u("uKeyIn"), kUnitKeyIn);
+    gl->glUniform1i(u("uMagic"), kUnitMagic);
 
     m_parallelCount = m_parallel.uniform(gl, "uCount");
     gl->glUseProgram(m_parallel.id);
@@ -1133,6 +1146,11 @@ bool GlGrade::initialize(GlKit& kit, QString* why)
     m_lut3d = makeTexture(gl, GL_TEXTURE_3D);
     m_lut1d = makeTexture(gl, GL_TEXTURE_2D);
     m_pointsTex = makeTexture(gl, GL_TEXTURE_2D);
+    m_magicTex = makeTexture(gl, GL_TEXTURE_2D);
+    gl->glBindTexture(GL_TEXTURE_2D, m_magicTex);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    gl->glBindTexture(GL_TEXTURE_2D, 0);
     m_warpTex = makeTexture(gl, GL_TEXTURE_2D);
     gl->glBindTexture(GL_TEXTURE_2D, m_warpTex);
     gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RG32F, kWarpTexWidth, kWarpTexHeight, 0, GL_RG, GL_FLOAT,
@@ -1158,13 +1176,29 @@ void GlGrade::destroy(GlKit& kit)
     m_matteMorph.destroy(gl);
     m_matteMedian.destroy(gl);
     m_matteRatio.destroy(gl);
-    for (GLuint* tex : {&m_curveTex, &m_lut3d, &m_lut1d, &m_pointsTex, &m_warpTex}) {
+    for (GLuint* tex : {&m_curveTex, &m_lut3d, &m_lut1d, &m_pointsTex, &m_warpTex, &m_magicTex}) {
         if (*tex)
             gl->glDeleteTextures(1, tex);
         *tex = 0;
     }
     m_uploadedLut.reset();
+    m_uploadedMagic.reset();
     m_pointsCapacity = 0;
+}
+
+void GlGrade::uploadMagic(GlFunctions* gl, const std::shared_ptr<const QImage>& mask)
+{
+    if (m_uploadedMagic == mask)
+        return;
+    gl->glBindTexture(GL_TEXTURE_2D, m_magicTex);
+    gl->glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    gl->glPixelStorei(GL_UNPACK_ROW_LENGTH, GLint(mask->bytesPerLine()));
+    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, mask->width(), mask->height(), 0, GL_RED,
+        GL_UNSIGNED_BYTE, mask->constBits());
+    gl->glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    gl->glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    gl->glBindTexture(GL_TEXTURE_2D, 0);
+    m_uploadedMagic = mask;
 }
 
 void GlGrade::uploadCurves(GlFunctions* gl, const CurveTables& tables)
@@ -1244,6 +1278,8 @@ void GlGrade::drawCorrector(GlKit& kit, const PreparedGradeNode& n, GLuint input
         uploadWarp(gl, *n.warp);
     if (n.lut && (mode == 0 || mode == 2))
         uploadLut(gl, n.lut);
+    if (n.magic && (mode == 0 || mode == 1))
+        uploadMagic(gl, n.magic);
     gl->glUseProgram(m_corrector.id);
     kit.setFullscreen(m_corrector);
     gl->glUniform1i(m_u.mode, mode);
@@ -1370,6 +1406,12 @@ void GlGrade::drawCorrector(GlKit& kit, const PreparedGradeNode& n, GLuint input
     gl->glUniform1i(m_u.useKeyIn, keyIn ? 1 : 0);
     gl->glUniform1i(m_u.keyInInvert, n.keyInInvert ? 1 : 0);
     kit.bindTexture(kUnitKeyIn, keyIn ? keyIn : input);
+    const bool magic = n.magic && (mode == 0 || mode == 1);
+    gl->glUniform1i(m_u.useMagic, magic ? 1 : 0);
+    gl->glUniform1i(m_u.magicInvert, n.magicInvert ? 1 : 0);
+    gl->glUniform4f(m_u.magicRect, float(n.magicRect[0]), float(n.magicRect[1]),
+        float(n.magicRect[2]), float(n.magicRect[3]));
+    kit.bindTexture(kUnitMagic, magic ? m_magicTex : input);
     kit.setBlendOver(false);
     kit.drawQuad();
     gl->glActiveTexture(GL_TEXTURE0 + kUnitLut3d);

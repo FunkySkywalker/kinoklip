@@ -3,6 +3,8 @@
 // reference of render/GlGrade.cpp; keep both in step).
 #include "render/GradeEval.h"
 
+#include "magicmask/MagicMaskStore.h"
+#include "magicmask/MaskPropagation.h"
 #include "render/RenderLog.h"
 
 #include <QSet>
@@ -33,6 +35,18 @@ void warnLut(const QString& path, const QString& why)
         return;
     warned.insert(path);
     qCWarning(lcRender) << "grade LUT" << path << "skipped:" << why;
+}
+
+/// The Magic Mask's value (0..1) at grid pixel (@p px, @p py), inverted if the node says so.
+float magicKey(const PreparedGradeNode& n, float px, float py)
+{
+    const QImage& m = *n.magic;
+    const double u = (double(px) - n.magicRect[0]) / n.magicRect[2];
+    const double v = (double(py) - n.magicRect[1]) / n.magicRect[3];
+    const int x = std::clamp(int(u * m.width()), 0, m.width() - 1);
+    const int y = std::clamp(int(v * m.height()), 0, m.height() - 1);
+    const float k = float(m.constScanLine(y)[x]) / 255.0f;
+    return n.magicInvert ? 1.0f - k : k;
 }
 
 } // namespace
@@ -81,8 +95,9 @@ PreparedGrade prepareGrade(const ClipGrade& grade, int64_t frame, const PictureG
         } else if (n.type == GradeNodeType::AlphaOutput) {
             p.inputs = {-1};
         } else {
-            const int maxInputs
-                = n.hasVariableInputs() ? kMaxMixerInputs : (n.type == GradeNodeType::Combiner ? 3 : 1);
+            const int maxInputs = n.hasVariableInputs()
+                ? kMaxMixerInputs
+                : (n.type == GradeNodeType::Combiner ? 3 : 1);
             for (int k = 0; k < n.inputs.size(); ++k) {
                 if (int(p.inputs.size()) >= maxInputs)
                     break;
@@ -129,7 +144,22 @@ PreparedGrade prepareGrade(const ClipGrade& grade, int64_t frame, const PictureG
                 p.blurs = p.mix > 0.0f && p.blur.active();
                 p.qualifier = n.qualifier;
                 p.windows = evaluateWindows(n, frame, geometry);
-                p.keyed = n.qualifier.enabled || !p.windows.empty();
+                if (n.magic.active()) {
+                    // Spec 226: the followed subject's matte at this frame (held at the ends).
+                    if (const auto mask
+                        = magicmask::MagicMaskStore::instance().get(n.magic.id, frame)) {
+                        p.magic = n.magic.softness > 0.0
+                            ? std::make_shared<const QImage>(
+                                  magicmask::softenedMask(*mask, n.magic.softness))
+                            : mask;
+                        p.magicInvert = n.magic.invert;
+                        p.magicRect[0] = geometry.originX;
+                        p.magicRect[1] = geometry.originY;
+                        p.magicRect[2] = geometry.width;
+                        p.magicRect[3] = geometry.height;
+                    }
+                }
+                p.keyed = n.qualifier.enabled || !p.windows.empty() || p.magic;
                 p.finesse = MatteFinesse::at(n.qualifier, geometry.height);
                 p.finesses = n.qualifier.enabled && p.finesse.active();
             }
@@ -156,8 +186,8 @@ PreparedGrade prepareGrade(const ClipGrade& grade, int64_t frame, const PictureG
             for (const int in : p.inputs)
                 out.nodes[size_t(in)].keyNeeded = true;
         } else if (p.keyIn >= 0) {
-            const bool reads = p.type == GradeNodeType::AlphaOutput || p.corrects || p.keyNeeded
-                || p.blurs;
+            const bool reads
+                = p.type == GradeNodeType::AlphaOutput || p.corrects || p.keyNeeded || p.blurs;
             if (reads)
                 out.nodes[size_t(p.keyIn)].keyNeeded = true;
         }
@@ -166,10 +196,11 @@ PreparedGrade prepareGrade(const ClipGrade& grade, int64_t frame, const PictureG
     for (PreparedGradeNode& p : out.nodes)
         p.finesses = p.finesses && (p.corrects || p.keyNeeded || p.blurs);
     out.output = grade.output == 0 ? -1 : refOf(grade.output, 0);
-    out.identity
-        = std::all_of(out.nodes.cbegin(), out.nodes.cend(), [](const PreparedGradeNode& p) {
-              return p.type == GradeNodeType::Corrector && !p.corrects && !p.blurs;
-          }) && out.alpha < 0;
+    out.identity = std::all_of(out.nodes.cbegin(), out.nodes.cend(),
+                       [](const PreparedGradeNode& p) {
+                           return p.type == GradeNodeType::Corrector && !p.corrects && !p.blurs;
+                       })
+        && out.alpha < 0;
     // Mixers over identity correctors still mix identical pictures, except a Layer mixer
     // whose upper input is bypassed (alpha 0: the lower input shows) - also identical. So the
     // test above (every node a non-correcting corrector) stays conservative: any mixer renders.
@@ -267,6 +298,8 @@ void evalNode(const PreparedGrade& g, size_t i, const float rgb[3], float px, fl
             if (n.keyed) {
                 key *= qualifierKey(n.qualifier, in);
                 key *= windowsMatte(n.windows, px, py);
+                if (n.magic)
+                    key *= magicKey(n, px, py);
             }
             if (n.keyIn >= 0)
                 key *= keyInputValue(scratch[size_t(n.keyIn) * 4 + 3], n.keyInInvert);
@@ -351,8 +384,9 @@ void evalNode(const PreparedGrade& g, size_t i, const float rgb[3], float px, fl
         break;
     case GradeNodeType::AlphaOutput:
         o[0] = o[1] = o[2] = 0.0f;
-        o[3] = n.keyIn >= 0 ? std::clamp(keyInputValue(scratch[size_t(n.keyIn) * 4 + 3], n.keyInInvert), 0.0f, 1.0f)
-                            : 1.0f;
+        o[3] = n.keyIn >= 0
+            ? std::clamp(keyInputValue(scratch[size_t(n.keyIn) * 4 + 3], n.keyInInvert), 0.0f, 1.0f)
+            : 1.0f;
         break;
     case GradeNodeType::Compound:
         o[0] = o[1] = o[2] = 0.0f; // never prepared: references resolve to the inner output
@@ -452,8 +486,8 @@ void gaussianBlurRgba(const std::vector<float>& src, std::vector<float>& dst, in
     });
 }
 
-void applyBlurStage(const BlurStage& stage, std::vector<float>& rgb,
-    const std::vector<float>& alpha, int w, int h)
+void applyBlurStage(
+    const BlurStage& stage, std::vector<float>& rgb, const std::vector<float>& alpha, int w, int h)
 {
     if (!stage.active())
         return;
@@ -548,6 +582,8 @@ void applyGradeBlurred(const PreparedGrade& g, QImage& image)
                         if (n.keyed) {
                             k *= n.finesses ? matte[p] : qualifierKey(n.qualifier, in);
                             k *= windowsMatte(n.windows, float(x) + 0.5f, float(y) + 0.5f);
+                            if (n.magic)
+                                k *= magicKey(n, float(x) + 0.5f, float(y) + 0.5f);
                         }
                         if (n.keyIn >= 0)
                             k *= keyInputValue(out[size_t(n.keyIn)][p * 4 + 3], n.keyInInvert);

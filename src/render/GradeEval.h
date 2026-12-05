@@ -61,6 +61,12 @@ struct PreparedGradeNode
     GradeQualifier qualifier;
     std::vector<grademath::WindowValues> windows;
     float mix = 1.0f;
+    /// Magic Mask of the node at this frame (Grayscale8, 255 = subject; null = none): multiplies
+    /// the key like a window. `magicRect` is the picture's rectangle in grid pixels (x, y,
+    /// width, height) that the mask covers; outside it the mask's edge pixels continue.
+    std::shared_ptr<const QImage> magic;
+    bool magicInvert = false;
+    double magicRect[4] = {0, 0, 1, 1};
     /// The Blur palette of the node (radii in pixels of the prepared grid), applied after the
     /// colour corrections to the whole picture and then limited by the key like them.
     grademath::BlurValues blur;
@@ -117,8 +123,8 @@ void gradePixel(const PreparedGrade& grade, float rgb[3], float px, float py,
 /// Gaussian blur of the premultiplied RGBA float image @p src (width @p w, height @p h, four
 /// floats per pixel, edges clamped) into @p dst: separable, @p sigmaH / @p sigmaV pixels (0 =
 /// none along that axis). The GPU blur pass runs the same kernel (grademath::blurKernel()).
-void gaussianBlurRgba(
-    const std::vector<float>& src, std::vector<float>& dst, int w, int h, float sigmaH, float sigmaV);
+void gaussianBlurRgba(const std::vector<float>& src, std::vector<float>& dst, int w, int h,
+    float sigmaH, float sigmaV);
 
 /// Applies blur @p stage to straight colour @p rgb (w x h x 3 floats, in place); @p alpha (w x h,
 /// 0..1) weights the blur so transparent pixels do not leak into the picture.
