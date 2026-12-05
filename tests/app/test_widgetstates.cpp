@@ -30,6 +30,7 @@
 #include <QStyleOptionToolButton>
 #include <QTabBar>
 #include <QTest>
+#include <QToolBar>
 #include <QToolButton>
 
 using namespace kk;
@@ -240,8 +241,8 @@ private slots:
         const QImage tool = toolButton(selected, QStyle::State_On);
         const QImage on = toolButton(toggle, QStyle::State_On);
         QVERIFY(nearest(normal, c.toolIcon) <= 3);
-        QVERIFY(nearest(hover, c.toolIconHover) <= 3);
-                        QVERIFY(nearest(tool, c.hot) <= 3);
+        QVERIFY(nearest(hover, QColor(208, 208, 209)) <= 3); // loose glyph (panel header, viewer)
+        QVERIFY(nearest(tool, c.hot) <= 3);
         QVERIFY(nearest(on, c.toolIconOn) <= 3);
         // no plate behind the glyph on hover
         QCOMPARE(hover.pixelColor(1, 1), QColor(0x21, 0x21, 0x26));
@@ -269,6 +270,81 @@ private slots:
         opt.initFrom(&spin);
         opt.buttonSymbols = QAbstractSpinBox::UpDownArrows;
         QVERIFY(spin.style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxUp, &spin).isEmpty());
+    }
+
+    void pressed_glyph_dims_and_red_is_kept_with_the_scheme_highlight()
+    {
+        // Measured from the Resolve 21 state shots: tool bar glyph #858585 rest, #dcdcdd hovered,
+        // #909092 held down; red (#e64b3d) for the selected tool even when the scheme's highlight is grey.
+        QPalette violet = resolvePalette();
+        violet.setColor(QPalette::Highlight, QColor(70, 68, 80));
+        tk::setResolveLookOverride(1);
+        const tk::Colors c = tk::colors(violet);
+        QCOMPARE(c.hot, QColor(230, 75, 61));
+        QVERIFY(std::abs(c.toolIcon.red() - 0x85) <= 6);
+        tk::setResolveLookOverride(-1);
+        QToolButton rest;
+        rest.setIcon(glyph());
+        rest.setAutoRaise(true);
+        rest.setToolButtonStyle(Qt::ToolButtonIconOnly);
+        QVERIFY(nearest(toolButton(rest, QStyle::State_Sunken), QColor(0x90, 0x90, 0x92)) <= 3);
+        QToolBar bar;
+        auto* inBar = new QToolButton(&bar);
+        inBar->setIcon(glyph());
+        inBar->setAutoRaise(true);
+        inBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        QVERIFY(nearest(toolButton(*inBar, QStyle::State_MouseOver), QColor(0xdc, 0xdc, 0xdd)) <= 3);
+    }
+
+    QImage pushButton(QStyle::State state, bool isDefault)
+    {
+        QPushButton button;
+        QImage image = canvas(QSize(80, 24), QColor(0x28, 0x28, 0x2e));
+        QPainter p(&image);
+        QStyleOptionButton opt;
+        opt.initFrom(&button);
+        opt.rect = image.rect();
+        opt.state = QStyle::State_Enabled | state;
+        opt.features = isDefault ? QStyleOptionButton::DefaultButton : QStyleOptionButton::None;
+        button.style()->drawPrimitive(QStyle::PE_PanelButtonCommand, &opt, &p, &button);
+        return image;
+    }
+
+    void push_button_outline_is_grey_then_light_then_white_when_held()
+    {
+        // Resolve 21: rest #43474d, hover #ababab, pressed a #17181a fill in a white outline; the
+        // default button keeps its red outline.
+        const int y = 12;
+        QCOMPARE(pushButton(QStyle::State_None, false).pixelColor(40, 0).rgb(), QColor(0x43, 0x47, 0x4d).rgb());
+        QCOMPARE(pushButton(QStyle::State_MouseOver, false).pixelColor(40, 0).rgb(), QColor(0xab, 0xab, 0xab).rgb());
+        const QImage down = pushButton(QStyle::State_Sunken, false);
+        QCOMPARE(down.pixelColor(40, 0).rgb(), QColor(Qt::white).rgb());
+        QCOMPARE(down.pixelColor(40, y).rgb(), QColor(0x17, 0x18, 0x1a).rgb());
+        QCOMPARE(pushButton(QStyle::State_None, true).pixelColor(40, 0).rgb(), QColor(230, 75, 61).rgb());
+        QCOMPARE(pushButton(QStyle::State_MouseOver, true).pixelColor(40, 0).rgb(), QColor(230, 75, 61).rgb());
+    }
+
+    void hovered_page_keeps_a_dim_label_and_gets_a_grey_line()
+    {
+        tk::setResolveLookOverride(1);
+        QToolButton page;
+        page.setProperty("kkPage", true);
+        page.setCheckable(true);
+        page.setIcon(glyph());
+        page.setText(QStringLiteral("Cut"));
+        QImage image = canvas(QSize(100, 48), QColor(0x17, 0x18, 0x1a));
+        QPainter p(&image);
+        QStyleOptionToolButton opt;
+        opt.initFrom(&page);
+        opt.rect = image.rect();
+        opt.state = QStyle::State_Enabled | QStyle::State_AutoRaise | QStyle::State_MouseOver;
+        opt.icon = page.icon();
+        opt.iconSize = QSize(24, 24);
+        opt.text = page.text();
+        opt.toolButtonStyle = Qt::ToolButtonTextUnderIcon;
+        page.style()->drawComplexControl(QStyle::CC_ToolButton, &opt, &p, &page);
+        tk::setResolveLookOverride(-1);
+        QCOMPARE(image.pixelColor(50, 47).rgb(), QColor(0x92, 0x92, 0x92).rgb());
     }
 
     void gallery()

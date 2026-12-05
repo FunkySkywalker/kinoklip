@@ -69,10 +69,13 @@ signals:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void leaveEvent(QEvent* event) override;
     bool event(QEvent* event) override;
 
 private:
     [[nodiscard]] int indexAt(int x) const;
+    int m_hover = -1; ///< tab under the mouse (Resolve look: its label turns bright)
 
     QStringList m_names;
     QList<bool> m_enabled;

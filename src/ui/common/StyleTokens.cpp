@@ -57,7 +57,7 @@ Colors colors(const QPalette& p)
     c.mark = schemeColors().focus.isValid() ? schemeColors().focus : c.accent;
     c.bar = c.dark ? mix(c.window, black, 0.43) : mix(c.window, black, 0.1);
     c.barLine = c.dark ? mix(c.window, black, 0.78) : mix(c.window, black, 0.25);
-    c.pageActive = c.dark ? mix(c.window, black, 0.85) : mix(c.window, white, 0.5);
+    c.pageActive = c.dark ? black : mix(c.window, white, 0.5);
     c.faderCap = mix(c.window, c.text, c.dark ? 0.62 : 0.3);
     c.faderCapLine = mix(c.faderCap, black, 0.65);
     c.faderGroove = c.groove;
@@ -69,10 +69,12 @@ Colors colors(const QPalette& p)
     c.nodeFill = c.dark ? mix(c.window, black, 0.28) : mix(c.window, white, 0.5);
     {
         const bool redish = c.accent.hslHue() < 20 || c.accent.hslHue() > 340;
-        c.hot = (c.dark && redish) ? QColor(230, 75, 61) : c.accent;
+        // The Resolve look is always red: the Kinoklip scheme's Highlight is a grey-violet (selection
+        // rows), while the focus decoration (c.mark) is the red.
+        c.hot = (c.dark && (redish || resolveLook())) ? QColor(230, 75, 61) : c.accent;
         c.field = c.dark ? mix(c.window, black, 0.22) : c.well;
         c.fieldBorder = c.dark ? mix(c.window, black, 0.82) : c.border;
-        c.toolIcon = c.dark ? QColor(125, 125, 125) : mix(c.window, c.text, 0.6);
+        c.toolIcon = c.dark ? QColor(132, 132, 132) : mix(c.window, c.text, 0.6);
         c.toolIconHover = c.dark ? QColor(220, 220, 221) : c.text;
         c.toolIconOn = c.dark ? white : black;
         c.menuHighlight = c.dark ? c.field : mix(c.window, black, 0.08);

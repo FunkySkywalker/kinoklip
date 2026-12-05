@@ -2,6 +2,8 @@
 // ValueField implementation: self-painted value, drag scrubbing, inline text editing.
 #include "ui/inspector/ValueField.h"
 
+#include "ui/common/StyleTokens.h"
+
 #include <QApplication>
 #include <QDoubleValidator>
 #include <QKeyEvent>
@@ -139,11 +141,21 @@ void ValueField::paintEvent(QPaintEvent*)
         const QColor window = pal.color(QPalette::Window);
         background = window.lightness() < 128 ? QColor::fromRgbF(window.redF() * 0.78, window.greenF() * 0.78, window.blueF() * 0.78)
                                               : window.darker(110);
-        if (underMouse() || m_scrubbing)
+        // R21: a value well does not change on hover; focused it gets the red outline.
+        if ((underMouse() && !style::resolveLook()) || m_scrubbing)
             background = background.lighter(125);
         if (!hasFocus())
             border = window.lightness() < 128 ? QColor::fromRgbF(window.redF() * 0.2, window.greenF() * 0.2, window.blueF() * 0.2)
                                               : window.darker(150);
+    }
+    if (style::resolveLook() && pal.color(QPalette::Window).lightness() < 128) {
+        // R21 (measured): a value well is the style's field colour in a near-black outline, the same
+        // at rest and on hover; focused, the outline is red.
+        const style::Colors c = style::colors(pal);
+        background = c.field;
+        border = hasFocus() ? c.hot : c.fieldBorder;
+        if (m_scrubbing)
+            background = background.lighter(125);
     }
     if (!isEnabled())
         background = pal.color(QPalette::Window);

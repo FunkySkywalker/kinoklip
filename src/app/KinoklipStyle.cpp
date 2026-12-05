@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QComboBox>
+#include <QToolBar>
 #include <QFontMetrics>
 #include <QIcon>
 #include <QPixmap>
@@ -143,7 +144,7 @@ bool selectedToolButton(const QWidget* w)
 }
 
 /// Brightness of a toolbar glyph for the state flags (the colours of Resolve's tool bar).
-QColor glyphColor(const tk::Colors& c, bool enabled, bool hover, bool pressed, bool isOn, bool selectedTool)
+QColor glyphColor(const tk::Colors& c, bool enabled, bool hover, bool pressed, bool isOn, bool selectedTool, bool inToolBar = true)
 {
     if (!enabled)
         return tk::mix(c.window, c.toolIcon, 0.5);
@@ -151,6 +152,10 @@ QColor glyphColor(const tk::Colors& c, bool enabled, bool hover, bool pressed, b
         return c.hot;
     if (isOn)
         return c.toolIconOn;
+    if (pressed && c.dark)
+        return QColor(144, 144, 146); // R21: held down, a glyph dims back to #909092 (hover is #dcdcdd)
+    if (hover && c.dark && !inToolBar)
+        return QColor(208, 208, 209); // R21: panel header and viewer glyphs light up a little less than the tool bar's
     return (hover || pressed) ? c.toolIconHover : c.toolIcon;
 }
 
@@ -456,6 +461,18 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
         } else if (on(o, State_On)) {
             fill = c.accent;
             line = Qt::transparent;
+        } else if (c.dark) {
+            // R21 (measured): rest #43474d, hover #ababab, pressed a #17181a fill in a white outline; the
+            // default button keeps its red outline in every state but pressed.
+            const auto* bo = qstyleoption_cast<const QStyleOptionButton*>(o);
+            const bool isDefault = bo && (bo->features & QStyleOptionButton::DefaultButton);
+            line = isDefault ? c.hot : QColor(67, 71, 77);
+            if (pressed) {
+                fill = QColor(23, 24, 26);
+                line = QColor(255, 255, 255);
+            } else if (hover && !isDefault) {
+                line = QColor(171, 171, 171);
+            }
         } else if (pressed) {
             fill = c.field;
             line = c.hot;
@@ -593,7 +610,9 @@ void KinoklipStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* 
     case PE_FrameTabWidget:
     case PE_FrameWindow: {
         p->save();
-        p->setPen(QPen(c.border, 1));
+        // R21: a combo box list has the menus' near-black outline.
+        const bool comboList = c.dark && widget && widget->inherits("QComboBoxPrivateContainer");
+        p->setPen(QPen(comboList ? c.barLine : c.border, 1));
         p->setBrush(Qt::NoBrush);
         p->drawRect(hairline(o->rect));
         p->restore();
@@ -654,7 +673,7 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         p->save();
         if (hover && !selected) { // Resolve: a grey underline under the hovered tab
             const QRect r = o->rect;
-            const QColor grey = tk::mix(c.window, c.text, 0.45);
+            const QColor grey = c.dark ? QColor(146, 146, 146) : tk::mix(c.window, c.text, 0.45); // R21: #929292
             switch (tab->shape) {
             case QTabBar::RoundedSouth:
             case QTabBar::TriangularSouth: p->fillRect(QRect(r.left(), r.top(), r.width(), tk::kTabUnderline), grey); break;
@@ -777,7 +796,7 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
             p->fillRect(o->rect, c.dark ? c.bar : c.window);
             p->fillRect(QRect(o->rect.left(), o->rect.bottom(), o->rect.width(), 1), c.barLine);
         }
-        if (on(o, State_Selected) || on(o, State_Sunken)) {
+        if (!r21 && (on(o, State_Selected) || on(o, State_Sunken))) { // R21: the title only turns white
             p->setPen(Qt::NoPen);
             p->setBrush(c.toolPressed);
             p->drawRect(o->rect.adjusted(0, 0, 0, -line));
@@ -1043,10 +1062,13 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         QStyleOptionToolButton copy(*tb);
         QPalette pal = o->palette;
         const QColor bright = c.dark ? QColor(255, 255, 255) : QColor(0, 0, 0); // current: white (7:1 and more)
-        const bool current = on(o, State_On) || hover;
+        // R21: a hovered button keeps its dim label; only the icon lights up (light grey, or coloured on a
+        // page button, which also gets a grey line).
+        const bool current = on(o, State_On) || (hover && !tk::resolveLook());
         // Page bar: the other pages are dim grey like R21's; elsewhere clearly readable.
         const bool glyphOnly = glyphButton(widget) && tb->toolButtonStyle == Qt::ToolButtonIconOnly && c.dark;
-        const QColor col = glyphOnly ? glyphColor(c, enabled, hover, on(o, State_Sunken), on(o, State_On), selectedToolButton(widget))
+        const QColor col = glyphOnly ? glyphColor(c, enabled, hover, on(o, State_Sunken), on(o, State_On), selectedToolButton(widget),
+                                                    widget && qobject_cast<const QToolBar*>(widget->parentWidget()))
                          : current ? bright
                                    : tk::mix(c.window, c.text,
                                          !enabled ? 0.4
@@ -1062,8 +1084,17 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
             // The current page keeps its multicoloured icon: the Kinoklip set's <name>-active.svg
             // (QIcon::On state) is drawn untinted by the icon engine.
             copy.icon = tb->icon;
-        else if (!tb->icon.isNull())
-            copy.icon = tintedIcon(tb->icon, copy.iconSize, widget->devicePixelRatioF(), col, on(o, State_On) ? QIcon::On : QIcon::Off);
+        else if (!tb->icon.isNull() && page && hover && enabled && tk::resolveLook()) {
+            // Hovered page: the coloured (active) icon, the label stays dim.
+            const QPixmap pm = tb->icon.pixmap(copy.iconSize, widget->devicePixelRatioF(), QIcon::Normal, QIcon::On);
+            QIcon lit;
+            for (QIcon::Mode mode : {QIcon::Normal, QIcon::Active, QIcon::Selected, QIcon::Disabled})
+                lit.addPixmap(pm, mode, QIcon::Off);
+            copy.icon = lit;
+        } else if (!tb->icon.isNull())
+            copy.icon = tintedIcon(tb->icon, copy.iconSize, widget->devicePixelRatioF(),
+                (hover && !on(o, State_On) && enabled && tk::resolveLook() && c.dark && !glyphOnly) ? c.toolIconHover : col,
+                on(o, State_On) ? QIcon::On : QIcon::Off);
         if (page && on(o, State_On))
             p->fillRect(o->rect, c.pageActive);
         QProxyStyle::drawComplexControl(control, &copy, p, widget);
@@ -1073,7 +1104,7 @@ void KinoklipStyle::drawComplexControl(ComplexControl control, const QStyleOptio
         }
         if (page && hover && !on(o, State_On)) { // hovered page: a grey underline and the brighter label
             const int h = tk::kPageUnderline;
-            p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), tk::mix(c.window, c.text, 0.55));
+            p->fillRect(QRect(o->rect.left(), o->rect.bottom() - h + 1, o->rect.width(), h), c.dark ? QColor(146, 146, 146) : tk::mix(c.window, c.text, 0.55));
         }
         if (tab && on(o, State_On)) { // the current page is the near-black tile only
             const int h = tk::kTabUnderline;
