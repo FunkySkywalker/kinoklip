@@ -105,8 +105,83 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseAt(int64_t ts) cons
     return ts < it->endTs ? it->video : nullptr;
 }
 
+void VideoDecoder::Impl::stopAhead()
+{
+    if (ahead.thread.joinable()) {
+        ahead.cancel = true;
+        ahead.thread.join();
+    }
+    ahead.running = false;
+    ahead.done = false;
+    ahead.cancel = false;
+    ahead.ok = false;
+    if (ahead.dec) {
+        ahead.dec->m_impl->dropReverse();
+    }
+}
+
+void VideoDecoder::Impl::startAhead(int64_t target, size_t limit)
+{
+    if (ahead.running) {
+        return;
+    }
+    if (!ahead.dec) {
+        ahead.dec = std::make_unique<VideoDecoder>();
+        ahead.dec->setThreadCount(threadCount);
+        if (hwOverride) {
+            ahead.dec->setHwAccel(*hwOverride);
+        }
+    }
+    ahead.running = true;
+    ahead.done = false;
+    ahead.ok = false;
+    ahead.cancel = false;
+    const QString path = info.path;
+    const int64_t stride = strideTs;
+    const int64_t anchor = lastRequestTs;
+    ahead.thread = std::thread([this, path, target, limit, stride, anchor] {
+        VideoDecoder& dec = *ahead.dec;
+        bool ok = dec.isOpen() || dec.open(path);
+        if (ok) {
+            Impl& h = *dec.m_impl;
+            h.dropReverse();
+            h.strideTs = stride;
+            h.lastRequestTs = anchor;
+            h.cancel = &ahead.cancel;
+            ok = h.extendReverse(target, limit, 3'600'000) == Extend::Done;
+            h.cancel = nullptr;
+        }
+        ahead.ok = ok;
+        ahead.done = true;
+    });
+}
+
+void VideoDecoder::Impl::mergeAhead(bool wait)
+{
+    if (!ahead.running || (!wait && !ahead.done)) {
+        return;
+    }
+    ahead.thread.join();
+    ahead.running = false;
+    Impl& h = *ahead.dec->m_impl;
+    if (ahead.ok && !rev.empty() && !h.rev.empty() && h.rev.back().endTs >= rev.front().ts
+        && !h.revSkipNonReference && !revSkipNonReference) {
+        rev.insert(rev.begin(), std::make_move_iterator(h.rev.begin()),
+            std::make_move_iterator(h.rev.end()));
+        h.rev.clear();
+        const size_t keep = 2 * reverseFrameLimit();
+        while (rev.size() > keep && rev.back().ts > lastRequestTs) {
+            rev.pop_back();
+        }
+        kickAhead(); // the next stretch starts at once: it has the whole time this one lasts
+    } else {
+        h.dropReverse();
+    }
+}
+
 void VideoDecoder::Impl::dropReverse()
 {
+    stopAhead();
     std::vector<CachedFrame>().swap(rev);
     std::vector<CachedFrame>().swap(revExt);
     revExtTarget = AV_NOPTS_VALUE;
@@ -118,7 +193,11 @@ bool VideoDecoder::Impl::holdsRequestedTime(int64_t pts, int64_t endTs) const
 {
     // The asked-for times are lastRequestTs - k * strideTs; is one of them in [pts, endTs)?
     auto floorDiv = [](int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
-    return floorDiv(lastRequestTs - pts, strideTs) > floorDiv(lastRequestTs - endTs, strideTs);
+    // A request that falls one tick before a frame's start (rounding) belongs to the frame before
+    // it, and the step is only equal within a tick or two: the frame keeps a small margin.
+    const int64_t margin = std::max<int64_t>(1, frameStepTs / 16);
+    return floorDiv(lastRequestTs - pts + margin, strideTs)
+        > floorDiv(lastRequestTs - endTs - margin, strideTs);
 }
 
 void VideoDecoder::Impl::collectCurrent(int64_t endTs, bool force)
@@ -160,9 +239,12 @@ VideoDecoder::Impl::Extend VideoDecoder::Impl::extendReverse(
     revExtSkipNonReference = revExtSkipNonReference || skipNonReference;
     QElapsedTimer timer;
     timer.start();
-    const std::function<bool()> stop = [&] { return timer.elapsed() >= budgetMs; };
+    const std::atomic<bool>* const cancelFlag = cancel;
+    const std::function<bool()> stop = [&] {
+        return (cancelFlag && cancelFlag->load()) || (budgetMs > 0 && timer.elapsed() >= budgetMs);
+    };
     const std::function<bool()>* const savedStop = stopCheck;
-    stopCheck = budgetMs > 0 ? &stop : nullptr;
+    stopCheck = (budgetMs > 0 || cancelFlag) ? &stop : nullptr;
     stopped = false;
     collecting = &revExt;
     collectCap = cap;
@@ -226,6 +308,10 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
     if (isCurrent(ts)) {
         return nullptr;
     }
+    mergeAhead(true); // the helper is working on exactly the stretch below the cache: wait for it
+    if (auto hit = reverseAt(ts)) {
+        return hit;
+    }
     if (strideTs > 0 && !rev.empty() && ts >= rev.front().ts) {
         // The walk asked for a frame the stretch skipped (the steps are not as even as they
         // looked): keep every frame from now on.
@@ -257,29 +343,34 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
     return reverseAt(ts);
 }
 
-void VideoDecoder::prefetchReverse(int budgetMs)
+void VideoDecoder::Impl::kickAhead()
 {
-    Impl& d = *m_impl;
-    if (!d.isOpen || d.isStill || d.frameList || !reverseEnabled() || d.stopCheck
-        || d.backSteps < 1 || d.rev.empty() || d.lastRequestTs == AV_NOPTS_VALUE
-        || (d.revSkipNonReference && !d.skipNonReference)) {
+    if (!isOpen || isStill || frameList || !reverseEnabled() || stopCheck || backSteps < 1
+        || rev.empty() || lastRequestTs == AV_NOPTS_VALUE || ahead.running
+        || (revSkipNonReference && !skipNonReference)) {
         return;
     }
-    const size_t limit = d.reverseFrameLimit();
-    const auto playhead = std::upper_bound(d.rev.begin(), d.rev.end(), d.lastRequestTs,
+    const size_t limit = reverseFrameLimit();
+    const auto playhead = std::upper_bound(rev.begin(), rev.end(), lastRequestTs,
         [](int64_t value, const CachedFrame& f) { return value < f.ts; });
-    const size_t below = size_t(playhead - d.rev.begin());
-    if (d.revExtTarget == AV_NOPTS_VALUE && below >= limit) {
+    const size_t below = size_t(playhead - rev.begin());
+    if (below >= limit + limit / 4) {
         return; // plenty left below the playhead
     }
-    const int64_t target = d.rev.front().ts - 1;
-    if (target < d.firstFrameTs) {
+    const int64_t target = rev.front().ts - 1;
+    if (target < firstFrameTs) {
         return; // the start of the file
     }
-    if (d.extendReverse(target, limit, std::max(1, budgetMs)) == Impl::Extend::Failed) {
-        d.backSteps = 0;
-        d.dropReverse();
-    }
+    startAhead(target, limit);
+}
+
+void VideoDecoder::prefetchReverse(int /*budgetMs*/)
+{
+    // Called after every reverse frame (the renderer's decode-ahead); it only hands work to the
+    // helper thread and takes its finished stretch, so it returns at once.
+    Impl& d = *m_impl;
+    d.mergeAhead(false);
+    d.kickAhead();
 }
 
 void VideoDecoder::releaseReverseCache()
