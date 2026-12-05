@@ -45,7 +45,11 @@ public:
             ++hints;
         const QColor c = m_image.pixelColor(prompts.points.first().pos);
         if (c == QColor(90, 90, 90)) // the background is never the subject
-            return QImage(m_image.size(), QImage::Format_Grayscale8).convertedTo(QImage::Format_Grayscale8, Qt::AutoColor), emptyMask();
+        {
+            QImage none(m_image.size(), QImage::Format_Grayscale8);
+            none.fill(0);
+            return none;
+        }
         QImage m(m_image.size(), QImage::Format_Grayscale8);
         m.fill(0);
         for (int y = 0; y < m.height(); ++y)
