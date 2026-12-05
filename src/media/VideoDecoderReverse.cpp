@@ -73,12 +73,16 @@ bool VideoDecoder::Impl::noteRequest(int64_t ts)
             const int64_t step = av_rescale_q(kWalkStepUs, kMicrosecondsTb, stream->time_base);
             const int64_t delta = lastRequestTs - ts;
             backSteps = delta <= step ? backSteps + 1 : 0;
-            // The same step twice in a row, at least two frames: a sped-up clip.
+            // The same step twice in a row, at least two frames: a sped-up clip. Playback going
+            // backwards (reverseAhead) trusts the first step: the first stretch has to be sized.
             const int64_t tolerance = std::max<int64_t>(1, frameStepTs / 16);
-            if (backSteps >= 2 && !strideBlocked && delta >= frameStepTs + frameStepTs / 2
-                && std::abs(delta - lastStepTs) <= tolerance) {
+            const int needed = reverseAhead ? 1 : 2;
+            const bool equal
+                = lastStepTs == 0 ? reverseAhead : std::abs(delta - lastStepTs) <= tolerance;
+            if (backSteps >= needed && !strideBlocked && delta >= frameStepTs + frameStepTs / 2
+                && equal) {
                 strideTs = delta;
-            } else if (backSteps >= 2 && std::abs(delta - lastStepTs) > tolerance) {
+            } else if (backSteps >= needed && lastStepTs != 0 && !equal) {
                 strideTs = 0; // uneven steps: every frame may be asked for
             }
             lastStepTs = delta;
@@ -144,7 +148,7 @@ void VideoDecoder::Impl::stopAhead()
     }
 }
 
-void VideoDecoder::Impl::startAhead(int64_t target, size_t limit)
+void VideoDecoder::Impl::startAhead(int64_t target, size_t limit, bool initial)
 {
     if (ahead.running) {
         return;
@@ -160,6 +164,7 @@ void VideoDecoder::Impl::startAhead(int64_t target, size_t limit)
     ahead.done = false;
     ahead.ok = false;
     ahead.cancel = false;
+    ahead.initial = initial;
     const QString path = info.path;
     const int64_t stride = strideTs;
     const int64_t anchor = lastRequestTs;
@@ -188,10 +193,17 @@ void VideoDecoder::Impl::mergeAhead(bool wait)
     ahead.thread.join();
     ahead.running = false;
     Impl& h = *ahead.dec->m_impl;
-    if (ahead.ok && !rev.empty() && !h.rev.empty() && h.rev.back().endTs >= rev.front().ts
-        && !h.revSkipNonReference && !revSkipNonReference) {
-        rev.insert(rev.begin(), std::make_move_iterator(h.rev.begin()),
-            std::make_move_iterator(h.rev.end()));
+    const bool contiguous = ahead.initial
+        ? rev.empty()
+        : (!rev.empty() && h.rev.back().endTs >= rev.front().ts);
+    if (ahead.ok && !h.rev.empty() && contiguous && !h.revSkipNonReference
+        && !revSkipNonReference) {
+        if (ahead.initial) {
+            rev = std::move(h.rev);
+        } else {
+            rev.insert(rev.begin(), std::make_move_iterator(h.rev.begin()),
+                std::make_move_iterator(h.rev.end()));
+        }
         h.rev.clear();
         const size_t keep = 2 * reverseFrameLimit();
         while (rev.size() > keep && rev.back().ts > lastRequestTs) {
@@ -342,6 +354,17 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
     if (ahead.running && !rev.empty() && ts < rev.front().ts) {
         return rev.front().video;
     }
+    if (reverseAhead && rev.empty() && !skipNonReference) {
+        // The first stretch of a walk: the helper decodes it, the current frame stays on screen.
+        if (!ahead.running) {
+            startAhead(ts, reverseFrameLimit(), true);
+        }
+        if (ahead.running) {
+            if (auto current = currentVideoFrame()) {
+                return current;
+            }
+        }
+    }
     if (strideTs > 0 && !rev.empty() && ts >= rev.front().ts) {
         // The walk asked for a frame the stretch skipped (the steps are not as even as they
         // looked): keep every frame from now on.
@@ -399,8 +422,16 @@ void VideoDecoder::prefetchReverse(int /*budgetMs*/)
     // Called after every reverse frame (the renderer's decode-ahead); it only hands work to the
     // helper thread and takes its finished stretch, so it returns at once.
     Impl& d = *m_impl;
+    if (!d.reverseAhead) {
+        return; // an export: exact frames, decoded on the calling thread
+    }
     d.mergeAhead(false);
     d.kickAhead();
+}
+
+void VideoDecoder::setReverseAhead(bool on)
+{
+    m_impl->reverseAhead = on;
 }
 
 void VideoDecoder::releaseReverseCache()

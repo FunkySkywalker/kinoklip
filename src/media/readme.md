@@ -116,7 +116,10 @@ decoded frames per request in the table below).
   cache while the helper runs is answered with the lowest cached frame (the nearest one), the
   stretch is there a few frames later. Only playback starts the helper (an export calls no
   `prefetchReverse()`), so exports stay frame-exact. `dropReverse()` cancels and joins it.
-  The first stretch of a walk is still decoded on the render thread (one hitch of 0.2 - 0.3 s).
+  The renderer tells the decoder it is playing backwards (`setReverseAhead()`, never for an export:
+  `RenderRequest::waitForAi` marks those); then the first stretch of a walk is decoded by the helper
+  too and the current frame stays on screen until it is ready. The step of the first backward request
+  already sizes that stretch (stride detection needs one step instead of two).
 * Dropped on: a forward request or a jump, a different file (`close()`), 3 s idle in
   `DecoderPool::collectIdle()`, and the pool's idle release. A cache decoded in catch-up mode
   (`setSkipNonReference`) only serves catch-up requests.

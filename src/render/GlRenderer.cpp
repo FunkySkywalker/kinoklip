@@ -570,6 +570,9 @@ void GlRenderer::decodeQueued()
 
 void GlRenderer::decodeOne(DecodedClip& d)
 {
+    // Playback going backwards may use the reverse decode-ahead helper; an export (waitForAi)
+    // needs every frame exact.
+    d.entry->decoder->setReverseAhead(m_playbackRequest && d.nextTimeUs < d.timeUs);
     d.frame = d.entry->decoder->decodeFrame(d.timeUs);
     d.frameB.reset();
     d.weightB = 0.0f;
@@ -609,6 +612,8 @@ void GlRenderer::startDecodeAhead()
         if (step < 0 && lastStep < 0) {
             // Reverse play: the frame is in the decoder's reverse cache; use the time before the
             // next request to decode the stretch below the cache in slices (spec 143).
+            if (!m_playbackRequest)
+                continue; // an export decodes every frame itself
             auto done = std::make_shared<std::promise<void>>();
             entry->ahead = done->get_future();
             media::VideoDecoder* decoder = entry->decoder.get();
@@ -646,6 +651,7 @@ void GlRenderer::render(RenderJob& job)
     QElapsedTimer timer;
     timer.start();
     const RenderRequest& rq = job.request;
+    m_playbackRequest = !rq.waitForAi; // export and the render cache wait for the AI: exact frames
     auto invalid = [&job] {
         auto frame = std::make_shared<RenderedFrame>();
         frame->frame = job.request.frame;

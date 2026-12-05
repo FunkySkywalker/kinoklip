@@ -132,6 +132,10 @@ struct VideoDecoder::Impl
     /// then keeps only the frames that hold a requested time (so one stretch covers a whole GOP
     /// for the same memory and decodes it once instead of several times). 0 = keep every frame.
     int64_t strideTs = 0;
+    /// The caller is playback going backwards (VideoDecoder::setReverseAhead()): the helper
+    /// thread may decode, the first request of a walk included, and the frame shown meanwhile may
+    /// be the nearest cached one. Never set for an export.
+    bool reverseAhead = false;
     int64_t lastStepTs = 0; ///< the previous backward step between two requests
     bool strideBlocked = false;
     /// Reverse decode-ahead: a second decoder of the same file on its own thread decodes the
@@ -145,6 +149,7 @@ struct VideoDecoder::Impl
         std::atomic<bool> done {false};
         bool running = false;
         bool ok = false;
+        bool initial = false; ///< the first stretch of a walk: the cache was empty when it started
     };
     Ahead ahead;
     const std::atomic<bool>* cancel = nullptr; ///< extendReverse() gives up when this turns true ///< the walk missed a skipped frame: keep every frame until it ends
@@ -259,7 +264,7 @@ struct VideoDecoder::Impl
     std::shared_ptr<const VideoFrame> reverseFrame(int64_t ts);
     void dropReverse();
     /// Starts decoding the stretch ending at @p target on the helper thread (no-op while one runs).
-    void startAhead(int64_t target, size_t limit);
+    void startAhead(int64_t target, size_t limit, bool initial = false);
     /// Takes a finished stretch from the helper into the cache; with @p wait also waits for a
     /// running one. A cancelled or unusable result is dropped.
     void mergeAhead(bool wait);
