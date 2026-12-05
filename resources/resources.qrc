@@ -63,6 +63,14 @@
         <file>icons/kinoklip/page_edit.svg</file>
         <file>icons/kinoklip/page_media-active.svg</file>
         <file>icons/kinoklip/page_media.svg</file>
+        <file>icons/kinoklip/panel_clips.svg</file>
+        <file>icons/kinoklip/panel_gallery.svg</file>
+        <file>icons/kinoklip/panel_lightbox.svg</file>
+        <file>icons/kinoklip/panel_luts.svg</file>
+        <file>icons/kinoklip/panel_nodes.svg</file>
+        <file>icons/kinoklip/panel_scopes.svg</file>
+        <file>icons/kinoklip/panel_spline.svg</file>
+        <file>icons/kinoklip/panel_timeline.svg</file>
         <file>icons/kinoklip/panel_edit_index.svg</file>
         <file>icons/kinoklip/panel_effects.svg</file>
         <file>icons/kinoklip/panel_inspector.svg</file>

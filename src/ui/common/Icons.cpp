@@ -81,6 +81,8 @@ constexpr ThemeIcon kThemeIcons[] = {
     {"next_frame",       "media-seek-forward"},
     {"panel_edit_index", "view-list-text"},
     {"panel_inspector",  "document-properties"},
+    {"panel_lightbox",   "view-preview"},
+    {"panel_luts",       "color-management"},
     {"panel_metadata",   "documentinfo"},
     {"panel_mixer",      "view-media-equalizer"},
     {"pause",            "media-playback-pause"},
@@ -101,6 +103,16 @@ constexpr ThemeIcon kThemeIcons[] = {
     {"zoom_out",         "zoom-out"},
 };
 // clang-format on
+
+/// Panel-button glyphs that only the Kinoklip set draws: under every other look they show the
+/// older icon of this name (so the Breeze look keeps what it had).
+constexpr ThemeIcon kOlderLook[] = {
+    {"panel_clips",    "strip_view"},
+    {"panel_gallery",  "image"},
+    {"panel_scopes",   "grid_view"},
+    {"panel_spline",   "curve_editor"},
+    {"panel_timeline", "timeline"},
+};
 
 /// Draws the SVG (designed in a single colour) and replaces its colour with the tint.
 class TintedSvgIconEngine : public QIconEngine
@@ -405,10 +417,21 @@ QIcon icon(const QString& name)
     // With the Resolve look a name the Kinoklip set draws is resolved at paint time: that set
     // under the Kinoklip style, the theme icon or our older SVG under any other style. Without
     // it the Kinoklip set is not used at all.
+    QIcon older = themed ? themeIcon(themeName) : QIcon();
+    for (const ThemeIcon& entry : kOlderLook) {
+        if (name == QLatin1String(entry.ours))
+            older = icon(QLatin1String(entry.theme));
+    }
     if (style::resolveLook() && hasKinoklipIcon(name))
-        return makeIcon(name, QColor(), themed ? themeIcon(themeName) : QIcon());
+        return makeIcon(name, QColor(), older);
+    if (!older.isNull() && !themed)
+        return older; // the older look of a panel glyph (Resolve look off)
     if (themed)
         return themeIcon(themeName);
+    // Only the Kinoklip set draws these two: without the Resolve look and without the theme icon
+    // they stay empty rather than show Kinoklip art under another look.
+    if (!themeName.isEmpty() && !QFile::exists(iconPath(name)))
+        return {};
     return makeIcon(name, QColor());
 }
 
