@@ -1,0 +1,257 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Tests of Magic Mask's logic (spec 226) with a stand-in segmenter, so no model is needed: the
+// prompts made from a mask, a mask following a moving square forwards and backwards, stopping
+// when the subject leaves, cancel, the model catalogue and the download host rules.
+#include "magicmask/MagicMaskModels.h"
+#include "magicmask/MaskPropagation.h"
+
+#include <QPainter>
+#include <QTest>
+
+using namespace kk::magicmask;
+
+namespace {
+
+constexpr int kW = 160, kH = 90, kSide = 24;
+
+/// A grey picture with a red square whose left edge is at 10 + 4 * frame (gone after frame 25).
+QImage frameWithSquare(int frame)
+{
+    QImage i(kW, kH, QImage::Format_RGB888);
+    i.fill(QColor(90, 90, 90));
+    const int x = 10 + 4 * frame;
+    if (x + kSide <= kW) {
+        QPainter p(&i);
+        p.fillRect(QRect(x, 30, kSide, kSide), QColor(220, 20, 20));
+    }
+    return i;
+}
+
+/// Selects the pixels that have the colour under the first positive point.
+class ColourSegmenter final : public MaskSegmenter
+{
+public:
+    bool setImage(const QImage& rgb) override
+    {
+        m_image = rgb;
+        ++images;
+        return !rgb.isNull();
+    }
+    QImage mask(const PromptSet& prompts, const QImage& prior) override
+    {
+        if (prompts.points.isEmpty())
+            return {};
+        if (!prior.isNull())
+            ++hints;
+        const QColor c = m_image.pixelColor(prompts.points.first().pos);
+        if (c == QColor(90, 90, 90)) // the background is never the subject
+        {
+            QImage none(m_image.size(), QImage::Format_Grayscale8);
+            none.fill(0);
+            return none;
+        }
+        QImage m(m_image.size(), QImage::Format_Grayscale8);
+        m.fill(0);
+        for (int y = 0; y < m.height(); ++y)
+            for (int x = 0; x < m.width(); ++x)
+                if (m_image.pixelColor(x, y) == c)
+                    m.scanLine(y)[x] = 255;
+        return m;
+    }
+    int images = 0, hints = 0;
+
+private:
+    QImage m_image;
+};
+
+/// Like ColourSegmenter, but with a hint it answers a 3 x 3 blob (a model that drifts); asked
+/// with the box alone it finds the whole subject.
+class DriftingSegmenter final : public MaskSegmenter
+{
+public:
+    bool setImage(const QImage& rgb) override
+    {
+        m_image = rgb;
+        return !rgb.isNull();
+    }
+    QImage mask(const PromptSet& prompts, const QImage& prior) override
+    {
+        QImage m(m_image.size(), QImage::Format_Grayscale8);
+        m.fill(0);
+        if (!prior.isNull() && !prompts.points.isEmpty()) {
+            ++drifted;
+            for (int y = 40; y < 43; ++y)
+                for (int x = 20; x < 23; ++x)
+                    m.scanLine(y)[x] = 255;
+            return m;
+        }
+        ++recovered;
+        if (prompts.box.isNull() && prompts.points.isEmpty())
+            return m;
+        // (A real model finds the subject near the box; the stand-in looks at the whole picture.)
+        for (int y = 0; y < m.height(); ++y)
+            for (int x = 0; x < m.width(); ++x)
+                if (m_image.pixelColor(x, y) == QColor(220, 20, 20))
+                    m.scanLine(y)[x] = 255;
+        return m;
+    }
+    int drifted = 0, recovered = 0;
+
+private:
+    QImage m_image;
+};
+
+QImage truth(int frame)
+{
+    QImage m(kW, kH, QImage::Format_Grayscale8);
+    m.fill(0);
+    const int x = 10 + 4 * frame;
+    for (int yy = 30; yy < 30 + kSide; ++yy)
+        for (int xx = x; xx < x + kSide && xx < kW; ++xx)
+            m.scanLine(yy)[xx] = 255;
+    return m;
+}
+
+} // namespace
+
+class TestMagicMask : public QObject
+{
+    Q_OBJECT
+private slots:
+    void promptsFromMaskFindBoxAndInnerPoint()
+    {
+        const PromptSet p = promptsFromMask(truth(5), 0);
+        QCOMPARE(p.box, QRect(30, 30, kSide, kSide));
+        QCOMPARE(p.points.size(), 1);
+        QVERIFY(QRect(30, 30, kSide, kSide).contains(p.points[0].pos));
+        // Deep inside, not at the edge.
+        QVERIFY(QRect(36, 36, 12, 12).contains(p.points[0].pos));
+        QVERIFY(promptsFromMask(QImage()).isEmpty());
+        QImage empty(kW, kH, QImage::Format_Grayscale8);
+        empty.fill(0);
+        QVERIFY(promptsFromMask(empty).isEmpty());
+    }
+
+    void iouAndCoverage()
+    {
+        QCOMPARE(maskIou(truth(0), truth(0)), 1.0);
+        QCOMPARE(maskIou(truth(0), truth(20)), 0.0);
+        QVERIFY(maskIou(truth(0), truth(1)) > 0.7);
+        QCOMPARE(coverage(truth(0)), double(kSide * kSide) / (kW * kH));
+        QCOMPARE(coverage(QImage()), 0.0);
+    }
+
+    void followsTheSquareForwards()
+    {
+        ColourSegmenter seg;
+        PromptSet prompts;
+        prompts.points.push_back({QPoint(10 + 12, 42), true});
+        PropagateOptions o;
+        o.startFrame = 0;
+        o.lastFrame = 10;
+        const auto masks = propagate(seg, frameWithSquare, prompts, Direction::Forward, o);
+        QCOMPARE(masks.size(), 11);
+        for (auto it = masks.begin(); it != masks.end(); ++it)
+            QVERIFY2(
+                maskIou(it.value(), truth(it.key())) > 0.95, qPrintable(QString::number(it.key())));
+        QCOMPARE(seg.images, 11);
+        QCOMPARE(seg.hints, 10); // every frame after the first got the previous mask as a hint
+    }
+
+    void followsBackwards()
+    {
+        ColourSegmenter seg;
+        PromptSet prompts;
+        prompts.points.push_back({QPoint(10 + 4 * 10 + 12, 42), true});
+        PropagateOptions o;
+        o.startFrame = 10;
+        o.firstFrame = 0;
+        o.lastFrame = 20;
+        const auto masks = propagate(seg, frameWithSquare, prompts, Direction::Backward, o);
+        QCOMPARE(masks.size(), 11);
+        QVERIFY(masks.contains(0) && masks.contains(10) && !masks.contains(11));
+        QVERIFY(maskIou(masks[0], truth(0)) > 0.95);
+    }
+
+    void aDriftingModelIsAskedAgainWithTheBox()
+    {
+        DriftingSegmenter seg;
+        PromptSet prompts;
+        prompts.box = QRect(5, 25, 40, 36); // around the square of frame 0 (x 10..33, y 30..53)
+        PropagateOptions o;
+        o.lastFrame = 6;
+        const auto masks = propagate(seg, frameWithSquare, prompts, Direction::Forward, o);
+        QCOMPARE(masks.size(), 7);
+        QVERIFY(seg.drifted >= 6);
+        for (auto it = masks.begin(); it != masks.end(); ++it)
+            QVERIFY2(
+                maskIou(it.value(), truth(it.key())) > 0.9, qPrintable(QString::number(it.key())));
+    }
+
+    void stopsWhenTheSubjectLeaves()
+    {
+        ColourSegmenter seg;
+        PromptSet prompts;
+        prompts.points.push_back({QPoint(22, 42), true});
+        PropagateOptions o;
+        o.startFrame = 0;
+        o.lastFrame = 60;
+        const auto masks = propagate(seg, frameWithSquare, prompts, Direction::Forward, o);
+        // The square leaves the picture after frame 33 (x + 24 > 160 from frame 34).
+        QVERIFY(masks.size() > 20 && masks.size() < 40);
+        QVERIFY(!masks.contains(40));
+    }
+
+    void cancelStops()
+    {
+        ColourSegmenter seg;
+        PromptSet prompts;
+        prompts.points.push_back({QPoint(22, 42), true});
+        PropagateOptions o;
+        o.lastFrame = 20;
+        const auto masks = propagate(seg, frameWithSquare, prompts, Direction::Forward, o,
+            [](int done, int) { return done < 3; });
+        QCOMPARE(masks.size(), 3);
+    }
+
+    void aFrameThatCannotBeDecodedEndsTheTrack()
+    {
+        ColourSegmenter seg;
+        PromptSet prompts;
+        prompts.points.push_back({QPoint(22, 42), true});
+        PropagateOptions o;
+        o.lastFrame = 10;
+        const auto masks = propagate(
+            seg, [](int f) { return f < 4 ? frameWithSquare(f) : QImage(); }, prompts,
+            Direction::Forward, o);
+        QCOMPARE(masks.size(), 4);
+    }
+
+    void modelCatalogue()
+    {
+        for (const auto* m : {&encoderModel(), &decoderModel()}) {
+            QVERIFY(kk::matting::isAllowedDownloadUrl(m->url));
+            QCOMPARE(m->sha256.size(), 64);
+            QVERIFY(m->sizeBytes > 1000000);
+            QVERIFY(m->licence.contains(QLatin1String("Apache-2.0")));
+        }
+        QVERIFY(kk::matting::isAllowedDownloadUrl(
+            QUrl(QStringLiteral("https://cas-bridge.xethub.hf.co/x"))));
+        QVERIFY(!kk::matting::isAllowedDownloadUrl(QUrl(QStringLiteral("https://evilhf.co/x"))));
+        QVERIFY(
+            !kk::matting::isAllowedDownloadUrl(QUrl(QStringLiteral("http://huggingface.co/x"))));
+        QVERIFY(!kk::matting::isAllowedDownloadUrl(
+            QUrl(QStringLiteral("https://huggingface.co.evil.example/x"))));
+    }
+
+    void samFailsCleanlyWithoutAFile()
+    {
+        QString why;
+        QVERIFY(!createSamSegmenter(
+            QStringLiteral("/nonexistent/a.onnx"), QStringLiteral("/nonexistent/b.onnx"), &why));
+        QVERIFY(!why.isEmpty());
+    }
+};
+
+QTEST_MAIN(TestMagicMask)
+#include "test_magicmask.moc"

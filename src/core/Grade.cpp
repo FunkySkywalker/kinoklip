@@ -540,7 +540,7 @@ bool GradeNode::hasKey() const
 {
     if (isMixer())
         return false;
-    if (qualifier.enabled)
+    if (qualifier.enabled || magic.active())
         return true;
     return std::any_of(
         windows.cbegin(), windows.cend(), [](const GradeWindow& w) { return w.isRenderable(); });
@@ -573,7 +573,7 @@ GradeTrackSample GradeTrack::applied(int64_t frame) const
 
 bool GradeNode::isAnimated() const
 {
-    return track.hasData() || params.isAnimated()
+    return track.hasData() || magic.id != 0 || params.isAnimated()
         || std::any_of(windows.cbegin(), windows.cend(),
             [](const GradeWindow& w) { return w.params.isAnimated() || !w.shapeKeys.isEmpty(); });
 }
@@ -1335,6 +1335,7 @@ bool resetNode(ClipGrade& grade, quint64 id)
     n->qualifier = GradeQualifier {};
     n->windows.clear();
     n->track = GradeTrack {};
+    n->magic = GradeMagicMask {};
     n->lutPath.clear();
     n->lutInterpolation = LutInterpolation::Tetrahedral;
     return true;

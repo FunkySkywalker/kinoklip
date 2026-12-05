@@ -50,6 +50,7 @@ private:
         GLint winRotSoft = -1, winPoints = -1;
         GLint qualMode = -1, qualR = -1, qualG = -1, qualB = -1, q3Count = -1, q3 = -1, q3Range = -1;
         GLint useMatte = -1, useKeyIn = -1, keyInInvert = -1;
+        GLint useMagic = -1, magicInvert = -1, magicRect = -1;
     };
 
     /// One Blur palette stage on @p source (premultiplied picture): a new target.
@@ -64,6 +65,7 @@ private:
     void drawCorrector(GlKit& kit, const PreparedGradeNode& node, GLuint input, int mode,
         GLuint matte = 0, GLuint keyIn = 0);
     void uploadCurves(GlFunctions* gl, const grademath::CurveTables& tables);
+    void uploadMagic(GlFunctions* gl, const std::shared_ptr<const QImage>& mask);
     void uploadWarp(GlFunctions* gl, const grademath::WarpTables& tables);
     void uploadLut(GlFunctions* gl, const std::shared_ptr<const CubeLut>& lut);
     /// Uploads the polygon points of @p node's windows; fills @p ranges (start, count) per window.
@@ -93,6 +95,8 @@ private:
     std::shared_ptr<const CubeLut> m_uploadedLut; ///< the table in the textures (kept alive)
     GLuint m_pointsTex = 0; ///< polygon points, RG32F, width = point count
     int m_pointsCapacity = 0;
+    GLuint m_magicTex = 0; ///< the Magic Mask of the node drawn last, R8, filtered
+    std::shared_ptr<const QImage> m_uploadedMagic; ///< the picture in m_magicTex (kept alive)
     std::vector<float> m_points; ///< scratch
 };
 

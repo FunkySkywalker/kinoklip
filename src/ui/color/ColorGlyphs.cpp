@@ -197,6 +197,21 @@ void drawGlyph(QPainter& p, ColorGlyph glyph, const QColor& color)
         p.drawPolygon(QPolygonF({{12, 3.2}, {12, 12.8}, {4, 8}}));
         p.restore();
         break;
+    case ColorGlyph::MagicMask: {
+        QPen dashed = p.pen();
+        dashed.setStyle(Qt::DashLine);
+        p.save();
+        p.setPen(dashed);
+        p.drawRoundedRect(QRectF(1.8, 1.8, 12.4, 12.4), 2, 2);
+        p.restore();
+        ring(p, 8, 6.4, 2.2);
+        QPainterPath body;
+        body.moveTo(3.8, 13.2);
+        body.cubicTo(4.2, 10.4, 5.8, 9.4, 8, 9.4);
+        body.cubicTo(10.2, 9.4, 11.8, 10.4, 12.2, 13.2);
+        p.drawPath(body);
+        break;
+    }
     }
 }
 
@@ -400,6 +415,26 @@ void drawGlyphKinoklip(QPainter& p, ColorGlyph glyph, const QColor& color)
         p.drawPolygon(QPolygonF({{12.2, 3.4}, {12.2, 12.6}, {4, 8}}));
         p.restore();
         break;
+    case ColorGlyph::MagicMask: {
+        QPen dashed = p.pen();
+        dashed.setStyle(Qt::DashLine);
+        p.save();
+        p.setPen(dashed);
+        p.drawRoundedRect(QRectF(1.6, 1.6, 12.8, 12.8), 2.5, 2.5);
+        p.restore();
+        p.save();
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        p.drawEllipse(QPointF(8, 6.3), 2.3, 2.3);
+        QPainterPath body;
+        body.moveTo(3.9, 13.4);
+        body.cubicTo(4.3, 10.5, 5.9, 9.5, 8, 9.5);
+        body.cubicTo(10.1, 9.5, 11.7, 10.5, 12.1, 13.4);
+        body.closeSubpath();
+        p.drawPath(body);
+        p.restore();
+        break;
+    }
     }
 }
 

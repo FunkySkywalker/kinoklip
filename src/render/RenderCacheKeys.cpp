@@ -7,6 +7,7 @@
 #include "core/NodeRegistry.h"
 #include "core/Retime.h"
 #include "core/Serialization.h"
+#include "magicmask/MagicMaskStore.h"
 
 #include "plugins/OfxRegistry.h"
 #include "plugins/PluginRegistry.h"
@@ -100,6 +101,11 @@ unsigned transitionReason(const ClipData& clip, int64_t start, int64_t end)
 void addGradeLuts(QCryptographicHash& h, const ClipGrade& grade)
 {
     for (const GradeNode& n : grade.nodes) {
+        // A Magic Mask's pictures are not in the grade; the store's generation (bumped by every
+        // new picture) stands for them, so frames cached before the mask was made are redrawn.
+        if (n.magic.active())
+            h.addData(QByteArrayLiteral("magic:") + QByteArray::number(n.magic.id) + ':'
+                + QByteArray::number(magicmask::MagicMaskStore::instance().generation()));
         if (n.lutPath.isEmpty())
             continue;
         const QFileInfo info(n.lutPath);

@@ -599,6 +599,22 @@ struct GradeTrack
     friend bool operator==(const GradeTrack&, const GradeTrack&) = default;
 };
 
+/// A Magic Mask limiting a corrector node (Color page Magic Mask palette, spec 226): the matte of
+/// a person or object that an AI model followed through the clip. The matte pictures are not in
+/// the grade: they live in the MagicMaskStore (src/magicmask) under `id`, one per grade frame,
+/// and in the project's cache folder. id 0 = none. The matte multiplies the node's key like a
+/// window does.
+struct GradeMagicMask
+{
+    quint64 id = 0; ///< key of the matte pictures; 0 = no Magic Mask on the node
+    bool enabled = true; ///< false keeps the mask but does not limit the node
+    bool invert = false; ///< limit the node to everything except the subject
+    double softness = 0.0; ///< edge softness 0..100 (0 = the model's edge)
+    /// True if the node has a Magic Mask that limits it.
+    [[nodiscard]] bool active() const { return id != 0 && enabled; }
+    friend bool operator==(const GradeMagicMask&, const GradeMagicMask&) = default;
+};
+
 /// One node of a grade.
 struct GradeNode
 {
@@ -612,6 +628,7 @@ struct GradeNode
     GradeQualifier qualifier;
     QVector<GradeWindow> windows;
     GradeTrack track; ///< tracker data: the windows follow the subject
+    GradeMagicMask magic; ///< Magic Mask: the matte of a followed subject limits the node
     /// .cube LUT applied last in the node (empty = none); absolute path.
     QString lutPath;
     LutInterpolation lutInterpolation = LutInterpolation::Tetrahedral;

@@ -405,6 +405,12 @@ QJsonObject gradeToJson(const ClipGrade& grade)
         }
         if (n.track != GradeTrack {})
             o[QLatin1String("track")] = trackToJson(n.track);
+        if (n.magic != GradeMagicMask {})
+            o[QLatin1String("magicMask")]
+                = QJsonObject {{QLatin1String("id"), QString::number(n.magic.id)},
+                    {QLatin1String("enabled"), n.magic.enabled},
+                    {QLatin1String("invert"), n.magic.invert},
+                    {QLatin1String("softness"), n.magic.softness}};
         if (!n.lutPath.isEmpty())
             o[QLatin1String("lut")] = n.lutPath;
         if (n.lutInterpolation == LutInterpolation::Trilinear)
@@ -436,6 +442,14 @@ ClipGrade gradeFromJson(const QJsonObject& json)
         for (const QJsonValue& w : o.value(QLatin1String("windows")).toArray())
             n.windows.append(windowFromJson(w.toObject()));
         n.track = trackFromJson(o.value(QLatin1String("track")).toObject());
+        {
+            // The id is a string: a 64-bit number does not survive JSON's doubles.
+            const QJsonObject m = o.value(QLatin1String("magicMask")).toObject();
+            n.magic.id = m.value(QLatin1String("id")).toString().toULongLong();
+            n.magic.enabled = m.value(QLatin1String("enabled")).toBool(true);
+            n.magic.invert = m.value(QLatin1String("invert")).toBool(false);
+            n.magic.softness = std::clamp(m.value(QLatin1String("softness")).toDouble(0.0), 0.0, 100.0);
+        }
         n.lutPath = o.value(QLatin1String("lut")).toString();
         n.lutInterpolation
             = o.value(QLatin1String("lutInterp")).toString() == QLatin1String("trilinear")

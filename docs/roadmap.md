@@ -214,7 +214,7 @@ Still to do:
 - [x] Color: Color Warper palette: Hue - Sat and Chroma - Luma pin grids (Low / Medium / High resolution; select, drag, nudge, reset pins; same maths on GPU and CPU, saved in the project, one undo step per drag) (spec 147)
 - [x] Color: HDR palette: Global, Shadow, Light, Highlight and Specular zones (wheel, exposure, saturation, range and falloff) and a Black Offset (keyframes, undo, same maths on GPU and CPU) (spec 147)
 - [ ] Color: Motion Effects palette: temporal and spatial Noise Reduction with Better / Faster modes
-- [ ] Color: Magic Mask palette: draw a stroke on a person or object and it follows (local open model, optional)
+- [x] Color: Magic Mask palette: draw a stroke on a person or object and it follows (local open model, optional) (spec 226)
 - [ ] Color: Color Match palette: Shot Match to another clip, and a colour chart
 - [ ] Color: Effects library on the Color page: drop video effects and OpenFX plugins onto Color nodes (requested on Discord)
 - [x] Color: Generate 3D LUT (CUBE) from a grade, in the clip strip's context menu with 17, 33 and 65 point cubes (spec 146; windows, qualifiers and blur are not part of a LUT)
@@ -420,6 +420,31 @@ when the owner asks for it.
 - [x] Interface: Menu layout option, Resolve or Streamlined (shorter menus grouped by task, a page menu, shorter context menus) (spec 82)
 - [x] Platform: single AppImage for x86_64 Linux on X11 and Wayland (release notes)
 - [x] Platform: privacy by design, no telemetry or automatic crash reports (privacy.md)
+
+## Studio parity (owner request 2026-12-05; table in [studio-parity.md](studio-parity.md))
+
+Everything Resolve Studio adds over the free Resolve, free in Kinoklip. AI items are optional, local and downloaded on demand.
+
+- [x] Color: Magic Mask palette: point and box prompts on a person or object, a local MobileSAM model follows it through the clip (forward and backward), invert, edge softness, limits the node like a window (user request; spec 226). Open: the Compositing mask node, edge refinement, SAM 2 memory
+- [ ] Titles: automatic subtitles and audio transcription with whisper.cpp (language choice, subtitle track, optional AI) (user request)
+- [ ] Edit: text-based editing: cut the timeline by editing the transcript
+- [ ] Titles: animated subtitles (word by word highlight from word timestamps)
+- [ ] Color: Motion Effects palette: temporal and spatial Noise Reduction (Better / Faster), see the Color line above (user request on the roadmap)
+- [ ] Color: effects and OpenFX plugins on Color nodes (user request)
+- [ ] Interface: pop-out panels for several monitors (user request)
+- [ ] Edit: Speed Warp: frame interpolation with a local RIFE model for retime (optional AI; Optical Flow exists)
+- [ ] Edit: Super Scale: Real-ESRGAN upscaling 2x to 4x (optional AI)
+- [ ] Cut: Scene Cut Detection: split a flattened clip into shots (FFmpeg scene score)
+- [ ] Color: Depth Map effect (Depth Anything V2 Small, optional AI) and CineFocus rack focus on top of it
+- [ ] Edit: Smart Reframe: re-crop to another aspect ratio following the subject
+- [ ] Audio: Music Remixer: fit a music track to a given length by rearranging bars
+- [ ] Edit: IntelliScript-style timeline from a script text, on top of transcription
+- [ ] Edit: Motion Deblur
+- [ ] Media: face grouping of clips in the Media Pool (optional AI)
+- [ ] Platform: multi-GPU rendering
+- [ ] Deliver: remote rendering on another computer through the command-line interface
+- [ ] Project: collaboration on one project (file-based merge through OpenTimelineIO)
+- [ ] Media: tutorials for newcomers: a start-here series in the guide and on the website (user request: "there is almost no tutorials for Kinoklip")
 
 ## Rename
 

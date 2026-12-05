@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// MaskPropagation — makes a mask follow a subject through a clip (spec 226). The user gives
+// prompts on one frame; every following (or preceding) frame is segmented with prompts derived
+// from the mask of its neighbour (its bounding box and the point deepest inside it) and that mask
+// as a hint, as the video predictors of the SAM family chain frames. Pure logic: the model and the
+// frames come in through interfaces, so tests need no model.
+#pragma once
+
+#include "magicmask/MaskSegmenter.h"
+
+#include <QImage>
+#include <QMap>
+
+#include <cstdint>
+#include <functional>
+
+namespace kk::magicmask {
+
+/// Prompts for the next frame from the mask of this one: a box around the mask (grown by
+/// @p growPercent) and the point deepest inside it. Empty prompts if the mask is empty.
+[[nodiscard]] PromptSet promptsFromMask(const QImage& mask, int growPercent = 8);
+
+/// Fraction of mask pixels (>= 128) that are set; 0 for a null image.
+[[nodiscard]] double coverage(const QImage& mask);
+
+/// Intersection over union of two masks of equal size (threshold 128); 0 if either is null.
+[[nodiscard]] double maskIou(const QImage& a, const QImage& b);
+
+/// The mask with a soft edge: @p softness 0..100 (0 returns the mask as it is). Blurs by scaling
+/// down and up (smooth), so it costs little on every frame.
+[[nodiscard]] QImage softenedMask(const QImage& mask, double softness);
+
+enum class Direction {
+    Forward,
+    Backward
+};
+
+struct PropagateOptions
+{
+    int startFrame = 0; ///< the frame the prompts belong to
+    int firstFrame = 0; ///< range, inclusive
+    int lastFrame = 0;
+    double minCoverage = 0.0005; ///< a mask smaller than this ends the track (subject left)
+    /// Edge refinement after the model (guided filter, MatteMath.h); 0 = off.
+    int refineRadius = 0;
+    /// Called with every finished mask (before the next frame is started); optional.
+    std::function<void(int frame, const QImage& mask)> onMask;
+};
+
+/// Frame picture by frame number (Format_RGB888); null image = cannot decode.
+using FrameSource = std::function<QImage(int frame)>;
+/// Called after each frame; return false to cancel.
+using ProgressFn = std::function<bool(int done, int total)>;
+
+/// Masks of the frames of @p options' range reached from the start frame in @p direction (the
+/// start frame included, made from @p prompts). Stops at the range end, when the subject is gone
+/// (coverage below minCoverage), on a decode failure or on cancel; what was made is returned.
+[[nodiscard]] QMap<int, QImage> propagate(MaskSegmenter& segmenter, const FrameSource& frames,
+    const PromptSet& prompts, Direction direction, const PropagateOptions& options,
+    const ProgressFn& progress = {});
+
+} // namespace kk::magicmask
