@@ -856,3 +856,27 @@ void CompSession::setViewState(QPointF centre, double zoom)
 }
 
 } // namespace kk
+
+namespace kk {
+
+void CompSession::setPointSelection(int index)
+{
+    if (m_pointNode == m_current && m_pointIndex == index)
+        return;
+    m_pointNode = m_current;
+    m_pointIndex = index;
+    emit pointSelectionChanged();
+}
+
+void CompSession::requestDrawPolygon()
+{
+    if (m_current != 0)
+        emit drawPolygonRequested(m_current);
+}
+
+void CompSession::endDrawPolygon()
+{
+    emit drawPolygonEnded();
+}
+
+} // namespace kk

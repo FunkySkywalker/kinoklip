@@ -236,6 +236,17 @@ public:
     [[nodiscard]] bool snapToGrid() const { return m_snap; }
     void setSnapToGrid(bool on) { m_snap = on; }
 
+    // ---- Polygon / B-Spline point editing (shared by the viewer overlay and the Inspector) ----
+    /// The selected point of the current node's shape, -1 = none.
+    [[nodiscard]] int pointSelection() const { return m_pointNode == m_current ? m_pointIndex : -1; }
+    /// Selects point @p index (-1 = none) of the current node.
+    void setPointSelection(int index);
+    /// Asks the viewer showing the current node to start drawing a new polygon (click points,
+    /// click the first one to close). The Inspector's Draw button calls this.
+    void requestDrawPolygon();
+    /// The drawing of a polygon ended (closed or cancelled); every viewer stops drawing.
+    void endDrawPolygon();
+
 signals:
     /// Another clip was opened (or the open one was closed / removed).
     void clipChanged();
@@ -245,6 +256,12 @@ signals:
     void selectionChanged();
     /// What a viewer shows changed.
     void viewersChanged();
+    /// The selected shape point changed (setPointSelection()).
+    void pointSelectionChanged();
+    /// Draw a new polygon for node @p node (requestDrawPolygon()).
+    void drawPolygonRequested(quint64 node);
+    /// Drawing ended (endDrawPolygon()).
+    void drawPolygonEnded();
 
 private:
     void reload();
@@ -267,6 +284,8 @@ private:
     bool m_snap = false;
     QVector<quint64> m_selNodes, m_selNotes;
     quint64 m_current = 0;
+    quint64 m_pointNode = 0;
+    int m_pointIndex = -1;
     quint64 m_activeNode = 0; ///< activeParam()
     QString m_activeKey;
     quint64 m_viewer[2] = {0, 0};

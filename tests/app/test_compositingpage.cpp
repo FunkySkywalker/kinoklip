@@ -35,6 +35,9 @@
 #include "ui/comp/CompTransport.h"
 #include "ui/comp/CompViewOptions.h"
 #include "ui/comp/CompViewer.h"
+#include "ui/comp/CompPointsBox.h"
+#include <QComboBox>
+#include <QDoubleSpinBox>
 #include "ui/comp/CompViewerOverlay.h"
 #include "ui/comp/MakeMacroDialog.h"
 #include "ui/comp/NodeEditor.h"
@@ -779,6 +782,153 @@ private slots:
         QCOMPARE(f.steps(), before + 1);
         QVERIFY(value(2, false) > x2 + 0.01);
         QVERIFY(value(1, false) > 0.75 + 0.01);
+    }
+
+    void polygonViewerPointsAreEdited()
+    {
+        // Spec 228: a Polygon shows a handle on every point; pressing on a side inserts a point
+        // there (and the drag moves it), Delete removes the selected point (never below three),
+        // Shift keeps the side from the previous point horizontal / vertical / at 45 degrees.
+        Fixture f;
+        f.project.timeline()->setPlayhead(20);
+        f.showPage();
+        f.session()->setSelection({f.nodeNamed(QStringLiteral("MediaIn1"))});
+        const quint64 t = f.session()->addNode(nodetypes::PolygonMask);
+        QVERIFY(t);
+        f.session()->setSelection({t});
+        CompViewerOverlay* overlay = f.page()->viewer(1)->controls();
+        QVERIFY(overlay->hasControls());
+        auto send = [overlay](QEvent::Type type, QPointF p, Qt::MouseButton b, Qt::MouseButtons bs,
+                        Qt::KeyboardModifiers mods = Qt::NoModifier) {
+            QMouseEvent e(type, p, overlay->mapToGlobal(p), b, bs, mods);
+            QApplication::sendEvent(overlay, &e);
+        };
+        const int64_t frame = f.session()->compFrame();
+        auto path = [&] { return f.comp().node(t)->path.at(double(frame)); };
+        QCOMPARE(int(path().size()), 5);
+        // A press on the side between points 0 and 1 inserts point 1.
+        const QPointF p0 = *overlay->handlePos(CompViewerOverlay::Handle::Point, 0);
+        const QPointF p1 = *overlay->handlePos(CompViewerOverlay::Handle::Point, 1);
+        const QPointF mid = (p0 + p1) / 2;
+        int index = -1;
+        QCOMPARE(overlay->handleAt(mid, &index), CompViewerOverlay::Handle::Segment);
+        QCOMPARE(index, 0);
+        int before = f.steps();
+        send(QEvent::MouseButtonPress, mid, Qt::LeftButton, Qt::LeftButton);
+        send(QEvent::MouseButtonRelease, mid, Qt::LeftButton, Qt::NoButton);
+        QCOMPARE(f.steps(), before + 1);
+        QCOMPARE(int(path().size()), 6);
+        QCOMPARE(f.session()->pointSelection(), 1);
+        const QPointF added = *overlay->handlePos(CompViewerOverlay::Handle::Point, 1);
+        QVERIFY(std::abs(added.x() - mid.x()) < 1.5 && std::abs(added.y() - mid.y()) < 1.5);
+        // Delete removes the selected point; three points stay.
+        before = f.steps();
+        QTest::keyClick(overlay, Qt::Key_Delete);
+        QCOMPARE(f.steps(), before + 1);
+        QCOMPARE(int(path().size()), 5);
+        QCOMPARE(f.session()->pointSelection(), -1);
+        // Shift: dragging point 1 off to the lower right puts it level with point 0.
+        const QPointF q1 = *overlay->handlePos(CompViewerOverlay::Handle::Point, 1);
+        const QPointF target = *overlay->handlePos(CompViewerOverlay::Handle::Point, 0) + QPointF(60, 9);
+        before = f.steps();
+        send(QEvent::MouseButtonPress, q1, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(QEvent::MouseMove, (q1 + target) / 2, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(QEvent::MouseMove, target, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(QEvent::MouseButtonRelease, target, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+        QCOMPARE(f.steps(), before + 1);
+        QVERIFY2(std::abs(path()[1].y - path()[0].y) < 1e-6, "the side stays horizontal");
+        QVERIFY(path()[1].x > path()[0].x + 20);
+        // Delete stops at three points.
+        for (int i = 0; i < 4; ++i) {
+            f.session()->setPointSelection(0);
+            QTest::keyClick(overlay, Qt::Key_Delete);
+        }
+        QCOMPARE(int(path().size()), 3);
+    }
+
+    void polygonIsDrawnPointByPoint()
+    {
+        // Spec 228: Draw puts a click-built shape in place of the old one in one undo step;
+        // a click on the first point closes it, Shift aligns a side, Escape cancels.
+        Fixture f;
+        f.project.timeline()->setPlayhead(20);
+        f.showPage();
+        f.session()->setSelection({f.nodeNamed(QStringLiteral("MediaIn1"))});
+        const quint64 t = f.session()->addNode(nodetypes::PolygonMask);
+        f.session()->setSelection({t});
+        CompViewerOverlay* overlay = f.page()->viewer(1)->controls();
+        auto click = [overlay](QPointF p, Qt::KeyboardModifiers mods = Qt::NoModifier) {
+            QMouseEvent press(QEvent::MouseButtonPress, p, overlay->mapToGlobal(p), Qt::LeftButton,
+                Qt::LeftButton, mods);
+            QApplication::sendEvent(overlay, &press);
+            QMouseEvent release(QEvent::MouseButtonRelease, p, overlay->mapToGlobal(p),
+                Qt::LeftButton, Qt::NoButton, mods);
+            QApplication::sendEvent(overlay, &release);
+        };
+        const int64_t frame = f.session()->compFrame();
+        auto path = [&] { return f.comp().node(t)->path.at(double(frame)); };
+        const QPointF c = *overlay->handlePos(CompViewerOverlay::Handle::Point, 0);
+        // Escape cancels and leaves the pentagon.
+        f.session()->requestDrawPolygon();
+        QVERIFY(overlay->isDrawing());
+        click(c + QPointF(20, 20));
+        QTest::keyClick(overlay, Qt::Key_Escape);
+        QVERIFY(!overlay->isDrawing());
+        QCOMPARE(int(path().size()), 5);
+        // Draw a four-sided shape; the third click is Shift-aligned with the second.
+        const int before = f.steps();
+        f.session()->requestDrawPolygon();
+        QVERIFY(overlay->isDrawing());
+        const QPointF a = c + QPointF(0, 40), b = c + QPointF(120, 40), d = c + QPointF(125, 130),
+                      e = c + QPointF(0, 130);
+        click(a);
+        click(b);
+        click(d, Qt::ShiftModifier); // nearest direction from b is straight down
+        click(e);
+        QCOMPARE(int(overlay->drawnPoints().size()), 4);
+        QVERIFY(std::abs(overlay->drawnPoints()[2].x() - overlay->drawnPoints()[1].x()) < 1e-6);
+        QCOMPARE(f.steps(), before); // nothing stored until it is closed
+        click(a); // the first point closes the shape
+        QVERIFY(!overlay->isDrawing());
+        QCOMPARE(f.steps(), before + 1);
+        QCOMPARE(int(path().size()), 4);
+        // The Inspector lists the points with exact positions.
+        f.session()->setPointSelection(1);
+        auto* box = f.page()->inspector()->findChild<CompPointsBox*>();
+        QVERIFY(box);
+        QCOMPARE(box->pointCombo()->count(), 4);
+        QCOMPARE(box->shownPoint(), 1);
+        QVERIFY(std::abs(box->xField()->value() - path()[1].x) < 0.01);
+        QVERIFY(std::abs(box->yField()->value() + path()[1].y) < 0.01);
+        const int steps = f.steps();
+        box->xField()->setValue(123.5);
+        box->yField()->setValue(-40.0);
+        QCOMPARE(f.steps(), steps + 2);
+        QVERIFY(std::abs(path()[1].x - 123.5) < 1e-6);
+        QVERIFY(std::abs(path()[1].y - 40.0) < 1e-6); // the field is y up
+    }
+
+    void polygonHelpersConstrainAndKeepPointCounts()
+    {
+        using namespace compops;
+        const QPointF a(10, 10);
+        QVERIFY(constrainToAngles(a, QPointF(100, 18)).y() == 10.0);
+        QVERIFY(std::abs(constrainToAngles(a, QPointF(12, 90)).x() - 10.0) < 1e-9);
+        const QPointF d = constrainToAngles(a, QPointF(60, 45));
+        QVERIFY(std::abs((d.x() - 10) - (d.y() - 10)) < 1e-9); // 45 degrees
+        QVERIFY(std::abs(std::hypot(d.x() - 10, d.y() - 10) - std::hypot(50, 35)) < 1e-9);
+        CompNode n;
+        setPolygonPoints(n, {{0, 0}, {10, 0}, {10, 10}, {0, 10}});
+        n.path.setKey(0);
+        n.path.setKey(10, MaskPath {{0, 0}, {20, 0}, {20, 20}, {0, 20}});
+        QCOMPARE(insertPolygonPoint(n, 3, 0.5), 4); // the closing side
+        for (const MaskPath& shape : n.path.shapes)
+            QCOMPARE(int(shape.size()), 5);
+        QVERIFY(removePolygonPoint(n, 4));
+        QVERIFY(removePolygonPoint(n, 0));
+        QVERIFY(!removePolygonPoint(n, 0)); // three points stay
+        QCOMPARE(int(n.path.pointCount()), 3);
+        QVERIFY(!setPolygonPoint(n, 0, 7, QPointF()));
     }
 
     void gridWarpViewerPointsAreDragged()

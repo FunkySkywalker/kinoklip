@@ -444,7 +444,41 @@ private:
                 painter.restore();
                 return;
             }
-            painter.setClipPath(*matte, Qt::IntersectClip);
+            // Qt clip paths are not antialiased, so the picture is drawn into a layer first and
+            // the matte multiplies it as an antialiased fill (smooth edges at Soft Edge 0).
+            QImage layer(painter.device()->width(), painter.device()->height(),
+                QImage::Format_ARGB32_Premultiplied);
+            layer.fill(Qt::transparent);
+            {
+                QPainter lp(&layer);
+                lp.setRenderHint(QPainter::SmoothPixmapTransform);
+                lp.setRenderHint(QPainter::Antialiasing);
+                lp.setTransform(toOutput);
+                lp.setClipRect(cropRect);
+                if (solid.isValid())
+                    lp.fillRect(pictureRect, solid);
+                else
+                    lp.drawImage(pictureRect, picture);
+                // Multiply by the matte as a whole image: a path fill alone would leave the
+                // pixels outside the path untouched.
+                QImage coverage(layer.size(), QImage::Format_ARGB32_Premultiplied);
+                coverage.fill(Qt::transparent);
+                {
+                    QPainter mp(&coverage);
+                    mp.setRenderHint(QPainter::Antialiasing);
+                    mp.setTransform(toOutput);
+                    mp.fillPath(*matte, Qt::white);
+                }
+                lp.setClipping(false);
+                lp.resetTransform();
+                lp.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+                lp.drawImage(0, 0, coverage);
+            }
+            painter.setClipping(false);
+            painter.resetTransform();
+            painter.drawImage(0, 0, layer);
+            painter.restore();
+            return;
         }
         if (solid.isValid())
             painter.fillRect(pictureRect, solid);

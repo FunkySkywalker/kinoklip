@@ -516,8 +516,8 @@ bool moveIntoLink(Composition& comp, quint64 node, quint64 to, const QString& po
             if (it->nodeId != node) {
                 ++it;
             } else if (source.isConnected() && comp.node(source.nodeId)
-                && kindsCompatible(outputKindOf(*comp.node(source.nodeId)),
-                    inputKindOf(other, it.key()))) {
+                && kindsCompatible(
+                    outputKindOf(*comp.node(source.nodeId)), inputKindOf(other, it.key()))) {
                 *it = source;
                 ++it;
             } else {
@@ -684,7 +684,8 @@ QVector<quint64> pasteNodes(Composition& comp, const QVector<CompNode>& nodes, Q
         // Groups and instances follow the copies.
         n.group = idMap.value(n.group, 0);
         if (n.instanceOf != 0)
-            n.instanceOf = idMap.value(n.instanceOf, n.instanceOf); // a copy of the original, or the original
+            n.instanceOf = idMap.value(
+                n.instanceOf, n.instanceOf); // a copy of the original, or the original
         for (qsizetype c = n.controls.size() - 1; c >= 0; --c) {
             const auto mappedNode = idMap.constFind(n.controls[c].node);
             if (mappedNode == idMap.constEnd())
@@ -751,6 +752,66 @@ QVector<quint64> evaluationOrder(const Composition& comp, quint64 target)
     };
     visit(target);
     return order;
+}
+
+QPointF constrainToAngles(QPointF anchor, QPointF p)
+{
+    const QPointF d = p - anchor;
+    const double len = std::hypot(d.x(), d.y());
+    if (len < 1e-9)
+        return p;
+    const double step = M_PI / 4.0;
+    const double a = std::round(std::atan2(d.y(), d.x()) / step) * step;
+    return anchor + QPointF(std::cos(a), std::sin(a)) * len;
+}
+
+int insertPolygonPoint(CompNode& node, qsizetype after, double t)
+{
+    MaskData m;
+    m.path = node.path;
+    m.shape = MaskShape::Polygon;
+    m.closed = true;
+    const qsizetype at = insertPathPoint(m, after, t);
+    if (at < 0)
+        return -1;
+    node.path = m.path;
+    return int(at);
+}
+
+bool removePolygonPoint(CompNode& node, qsizetype index)
+{
+    if (index < 0 || node.path.pointCount() <= 3 || index >= node.path.pointCount())
+        return false;
+    MaskData m;
+    m.path = node.path;
+    removePathPoint(m, index);
+    node.path = m.path;
+    return true;
+}
+
+bool setPolygonPoint(CompNode& node, int64_t frame, qsizetype index, QPointF pos)
+{
+    MaskPath path = node.path.at(double(frame));
+    if (index < 0 || index >= path.size())
+        return false;
+    path[index].x = pos.x();
+    path[index].y = pos.y();
+    node.path.setShape(frame, path);
+    return true;
+}
+
+void setPolygonPoints(CompNode& node, const QVector<QPointF>& points)
+{
+    MaskPath shape;
+    for (const QPointF& pt : points) {
+        MaskPoint mp;
+        mp.x = pt.x();
+        mp.y = pt.y();
+        shape.append(mp);
+    }
+    AnimatedPath path;
+    path.shapes = {shape};
+    node.path = path;
 }
 
 bool isTimeNode(const QString& type)

@@ -189,6 +189,13 @@ move looks the same with Motion Blur on or off.
 - **Rectangle**: Corner Radius rounds the corners (1 is a pill). **Level** fades the whole mask and **Paint Mode**
   says how the mask joins the mask plugged into it: Merge (the union), Add, Subtract, Minimum, Maximum, Multiply,
   Replace, Invert, Copy or Ignore. Every mask node has Level and Paint Mode.
+- **Polygon**: the first shape is a five-point polygon. In the viewer, press on a side to add a point there
+  (and drag it), drag a point to move it, select a point and press Delete to remove it (three stay). Hold **Shift**
+  while dragging to keep the side from the previous point horizontal, vertical or at 45 degrees. **Draw** in the
+  Inspector's Points section lets you place any number of points by clicking in the viewer: click the first point
+  (or press Enter) to close the shape, Backspace takes the last point back and Escape cancels. The Points section
+  also lists every point with its exact X and Y (pixels from the shape's centre). Edges are smooth (antialiased)
+  even with Soft Edge 0.
 - **B-Spline**: like Polygon, but the points pull a smooth curve instead of being corners. Drag a point in the
   viewer to move it; turn the mouse wheel over a point to make it pull harder or softer (its weight). Keyframing the
   points animates the whole shape.

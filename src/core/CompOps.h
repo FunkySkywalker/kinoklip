@@ -30,6 +30,23 @@ namespace kk::compops {
 /// |(dx, dy)| / 3 of the way to the neighbours: the caller passes the Catmull-Rom direction).
 [[nodiscard]] MaskPoint smoothPoint(double x, double y, double dx, double dy);
 
+/// Polygon and B-Spline mask points (CompNode::path, mask-local px, y down). Editing keeps the
+/// point count equal in every keyframed shape, so keyframes survive.
+/// @p p moved so that the line from @p anchor to it runs horizontally, vertically or at 45 degrees
+/// (the nearest of the eight directions, the distance from the anchor kept).
+[[nodiscard]] QPointF constrainToAngles(QPointF anchor, QPointF p);
+/// Inserts a point on the side after point @p after (the last point's side closes the shape) at
+/// fraction @p t of that side, in every shape of the node. Returns the new point's index, -1 if
+/// @p after is out of range.
+int insertPolygonPoint(CompNode& node, qsizetype after, double t);
+/// Removes point @p index from every shape; false (nothing changed) if three points or fewer
+/// remain or @p index is out of range.
+[[nodiscard]] bool removePolygonPoint(CompNode& node, qsizetype index);
+/// Moves point @p index of the shape at @p frame (a key is made there if the shape is animated).
+[[nodiscard]] bool setPolygonPoint(CompNode& node, int64_t frame, qsizetype index, QPointF pos);
+/// Replaces the whole path by one static shape through @p points (drawing a new polygon).
+void setPolygonPoints(CompNode& node, const QVector<QPointF>& points);
+
 /// A new composition of a transition built on the Compositing page (spec 128): MediaIn1 (the
 /// outgoing clip) and MediaIn2 (the incoming clip) into a Merge whose Blend runs from 0 to 1 over
 /// @p duration frames, then MediaOut. Comp frame 0 is the first frame of the transition window.
