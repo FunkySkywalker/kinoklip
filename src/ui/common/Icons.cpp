@@ -191,6 +191,102 @@ private:
     QIcon m_fallback;
 };
 
+/// A theme icon (Breeze, or whatever the icon theme is) whose single-colour glyphs follow the
+/// palette. KIconEngine does that itself where it works; where it does not (the glyph stays the
+/// theme's dark grey on a dark colour scheme: seen in the Debian-built AppImage) or the theme is a
+/// plain one, this makes sure a symbolic icon is drawn in the text colour. Multi-colour icons
+/// (folders, application icons) are left as they are.
+class ThemeIconEngine : public QIconEngine
+{
+public:
+    explicit ThemeIconEngine(const QIcon& inner)
+        : m_inner(inner)
+    { }
+
+    void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, QIcon::State state) override
+    {
+        const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
+        QPixmap pm = pixmap(rect.size() * dpr, mode, state);
+        pm.setDevicePixelRatio(dpr);
+        painter->drawPixmap(rect, pm);
+    }
+
+    QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override
+    {
+        const QPalette pal = QGuiApplication::palette();
+        QColor tint = mode == QIcon::Selected ? pal.color(QPalette::HighlightedText)
+                                              : pal.color(QPalette::WindowText);
+        if (mode == QIcon::Disabled)
+            tint.setAlphaF(0.35f);
+        const QString key = QStringLiteral("kkthm:%1:%2x%3:%4:%5:%6")
+                                .arg(m_inner.cacheKey())
+                                .arg(size.width())
+                                .arg(size.height())
+                                .arg(int(mode))
+                                .arg(int(state))
+                                .arg(tint.rgba(), 0, 16);
+        QPixmap cached;
+        if (QPixmapCache::find(key, &cached))
+            return cached;
+        // The glyph itself, not yet faded: the fade of a disabled icon is the tint's alpha.
+        QPixmap raw = m_inner.pixmap(size, mode == QIcon::Disabled ? QIcon::Normal : mode, state);
+        if (raw.isNull())
+            return raw;
+        QImage image = raw.toImage().convertToFormat(QImage::Format_ARGB32);
+        if (isSingleColour(image)) {
+            QImage out(image.size(), QImage::Format_ARGB32_Premultiplied);
+            out.setDevicePixelRatio(image.devicePixelRatio());
+            out.fill(Qt::transparent);
+            QPainter p(&out);
+            p.drawImage(0, 0, image);
+            p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+            p.fillRect(out.rect(), tint);
+            p.end();
+            raw = QPixmap::fromImage(out);
+        } else if (mode == QIcon::Disabled) {
+            raw = m_inner.pixmap(size, mode, state);
+        }
+        QPixmapCache::insert(key, raw);
+        return raw;
+    }
+
+    QSize actualSize(const QSize& size, QIcon::Mode mode, QIcon::State state) override
+    {
+        return m_inner.actualSize(size, mode, state);
+    }
+    QIconEngine* clone() const override { return new ThemeIconEngine(m_inner); }
+    QString iconName() override { return m_inner.name(); }
+    QString key() const override { return QStringLiteral("kk.themeicon"); }
+
+private:
+    /// True if every clearly visible pixel is a grey (or one colour of little variety): a
+    /// symbolic glyph.
+    static bool isSingleColour(const QImage& image)
+    {
+        int seen = 0;
+        int lumMin = 255;
+        int lumMax = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            const auto* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                const QRgb c = line[x];
+                if (qAlpha(c) < 160)
+                    continue;
+                const int hi = qMax(qRed(c), qMax(qGreen(c), qBlue(c)));
+                const int lo = qMin(qRed(c), qMin(qGreen(c), qBlue(c)));
+                if (hi - lo > 40)
+                    return false; // coloured
+                lumMin = qMin(lumMin, hi);
+                lumMax = qMax(lumMax, hi);
+                ++seen;
+            }
+        }
+        return seen > 0 && lumMax - lumMin <= 48;
+    }
+
+    QIcon m_inner;
+};
+
 QIcon makeIcon(const QString& name, const QColor& color, const QIcon& fallback = {})
 {
     if (!hasIcon(name)) {
@@ -294,6 +390,12 @@ QString themeIconName(const QString& name)
     return {};
 }
 
+QIcon themeIcon(const QString& themeName)
+{
+    const QIcon inner = QIcon::fromTheme(themeName);
+    return inner.isNull() ? inner : QIcon(new ThemeIconEngine(inner));
+}
+
 QIcon icon(const QString& name)
 {
     // Theme icons follow theme and palette changes by themselves (QIconLoaderEngine reloads
@@ -304,9 +406,9 @@ QIcon icon(const QString& name)
     // under the Kinoklip style, the theme icon or our older SVG under any other style. Without
     // it the Kinoklip set is not used at all.
     if (style::resolveLook() && hasKinoklipIcon(name))
-        return makeIcon(name, QColor(), themed ? QIcon::fromTheme(themeName) : QIcon());
+        return makeIcon(name, QColor(), themed ? themeIcon(themeName) : QIcon());
     if (themed)
-        return QIcon::fromTheme(themeName);
+        return themeIcon(themeName);
     return makeIcon(name, QColor());
 }
 

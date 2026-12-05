@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ParamRows implementation: the concrete row types and the factory.
+#include "ui/common/Icons.h"
 #include "ui/inspector/ParamRows.h"
 
 #include "core/Animation.h"
@@ -80,7 +81,7 @@ QToolButton* makePickerButton(QWidget* parent, const QString& tip)
     picker->setCheckable(true);
     picker->setAutoRaise(true);
     // The icon theme's eyedropper (Breeze has one); a text button otherwise.
-    const QIcon dropper = QIcon::fromTheme(QStringLiteral("color-picker"));
+    const QIcon dropper = themeIcon(QStringLiteral("color-picker"));
     if (!dropper.isNull())
         picker->setIcon(dropper);
     else

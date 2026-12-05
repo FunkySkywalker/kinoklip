@@ -21,6 +21,10 @@ namespace kk {
 /// Unknown names return a null QIcon (and log a warning once).
 [[nodiscard]] QIcon icon(const QString& name);
 
+/// The theme icon @p themeName (freedesktop name), single-colour glyphs drawn in the palette's text
+/// colour whatever the colour scheme; null if the theme has none. Use instead of QIcon::fromTheme().
+[[nodiscard]] QIcon themeIcon(const QString& themeName);
+
 /// The Breeze / freedesktop icon name used for @p name, or empty if we draw our own.
 [[nodiscard]] QString themeIconName(const QString& name);
 /// Our names that map to theme icons (for tests).

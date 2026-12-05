@@ -369,7 +369,7 @@ RenderSettingsPanel::RenderSettingsPanel(AppContext& ctx, ExportPresets* presets
         buildClassicPresetRow(layout);
 
     auto* presetMenuButton = new QToolButton;
-    presetMenuButton->setIcon(QIcon::fromTheme(QStringLiteral("overflow-menu")));
+    presetMenuButton->setIcon(themeIcon(QStringLiteral("overflow-menu")));
     presetMenuButton->setToolTip(tr("Preset options: save or delete user presets"));
     presetMenuButton->setPopupMode(QToolButton::InstantPopup);
     presetMenuButton->setAutoRaise(true);
