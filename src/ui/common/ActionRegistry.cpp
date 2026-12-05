@@ -180,6 +180,15 @@ void ActionRegistry::applyAll()
     }
 }
 
+void ActionRegistry::refreshIcons()
+{
+    for (const Entry& e : std::as_const(m_entries)) {
+        const QString name = e.action->property("kkIconName").toString();
+        if (!name.isEmpty())
+            e.action->setIcon(icon(name));
+    }
+}
+
 QAction* ActionRegistry::add(const QString& id, const QString& text, const QString& category,
     const QString& iconName, bool checkable)
 {
@@ -190,8 +199,10 @@ QAction* ActionRegistry::add(const QString& id, const QString& text, const QStri
     auto* action = new QAction(text, this);
     action->setObjectName(id);
     action->setCheckable(checkable);
-    if (!iconName.isEmpty())
+    if (!iconName.isEmpty()) {
         action->setIcon(icon(iconName));
+        action->setProperty("kkIconName", iconName);
+    }
 
     m_index.insert(id, int(m_entries.size()));
     m_entries.append(Entry {id, category, action});

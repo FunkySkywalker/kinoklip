@@ -210,7 +210,7 @@ CompViewer::CompViewer(int index, AppContext& ctx, CompSession* session, QWidget
         addTitleBarLeadingWidget(headerSeparator());
     connect(m_zoom, &QComboBox::currentIndexChanged, this,
         [this] { setZoom(m_zoom->currentData().toDouble()); });
-    m_frameLabel = new QLabel;
+    m_frameLabel = new QLabel(this);
     m_frameLabel->setObjectName(QStringLiteral("CompViewerFrame"));
     if (r21)
         m_frameLabel->hide();

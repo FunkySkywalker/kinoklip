@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QColor>
+#include <QObject>
 #include <QString>
 #include <QVector>
 
@@ -60,6 +61,19 @@ void apply(QApplication& app);
 [[nodiscard]] QString currentStyle();
 /// Stores @p style and switches the running application to it (re-applies the colours).
 void setStyle(const QString& style);
+
+/// Emits resolveLookChanged() after setResolveLook() switched the style, scheme and icons.
+class LookNotifier : public QObject
+{
+    Q_OBJECT
+signals:
+    void resolveLookChanged(bool on);
+};
+[[nodiscard]] LookNotifier* lookNotifier();
+/// Turns the Resolve look on or off in the running application: stores the choice, applies the
+/// Kinoklip style / scheme / icons (or the user's own again), and tells lookNotifier() so the
+/// main window can rebuild the page layouts. The saved style and scheme choices are untouched.
+void setResolveLook(bool on);
 
 /// Every colour scheme found (system entry first, then by name). KF6: KColorSchemeManager's
 /// model (color-schemes dirs in XDG_DATA_DIRS and the app's ":/org.kde.kcolorscheme"
