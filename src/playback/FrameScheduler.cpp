@@ -71,6 +71,7 @@ std::future<RenderedFramePtr> FrameScheduler::issue(int64_t frame, bool catchUp)
     request.dynamicZoom = m_params.dynamicZoom;
     request.frame = frame;
     request.catchUp = catchUp;
+    request.realtime = true;
     if (m_params.compNode) {
         CompositionNodeView view = *m_params.compNode;
         view.compFrame = std::clamp<int64_t>(frame - m_params.compStart, 0,

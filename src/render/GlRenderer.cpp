@@ -652,7 +652,7 @@ void GlRenderer::render(RenderJob& job)
     QElapsedTimer timer;
     timer.start();
     const RenderRequest& rq = job.request;
-    m_playbackRequest = !rq.waitForAi; // export and the render cache wait for the AI: exact frames
+    m_playbackRequest = rq.realtime; // only the playback scheduler: every other request is exact
     auto invalid = [&job] {
         auto frame = std::make_shared<RenderedFrame>();
         frame->frame = job.request.frame;

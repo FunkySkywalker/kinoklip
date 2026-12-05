@@ -169,6 +169,10 @@ struct RenderRequest
     /// no other frame refers to, so the picture catches up (the discarded frames are not shown;
     /// FrameScheduler / lookAheadKeys()).
     bool catchUp = false;
+    /// Issued by the playback scheduler against a running clock (not for a paused frame, a step, a
+    /// scrub, an export or a test): the renderer may show a nearby frame instead of the exact one
+    /// when decoding cannot keep up (reverse playback's decode-ahead, VideoDecoder::setReverseAhead()).
+    bool realtime = false;
 };
 
 /// Result of a render request. Immutable once handed out; share it as RenderedFramePtr.
