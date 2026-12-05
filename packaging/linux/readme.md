@@ -600,3 +600,17 @@ dependency walker of `scripts/package_linux.sh` bundles it with the libraries it
 cpuinfo): about 28 MB unpacked, 7 MB compressed. The AI model itself is never bundled; the user downloads it
 from inside the app (the `models` folder of the app's XDG data directory). A build host without ONNX Runtime still builds
 and the tool then reports itself unavailable.
+
+## Start-up time of the AppImage (cache copy)
+
+An AppImage runs from a squashfs mount through FUSE: each page the program touches is decompressed on
+demand. Measured with the dev AppImage (Xvfb, load about 5): the process reaches `main()` after about 840 ms
+with the file in memory and about 5 s with it not (the same files unpacked: 240 ms), and the window is visible
+after 2.1 s (7 s cold) instead of 1.2 s. Smaller squashfs blocks (128 KiB) took 300 ms off the warm start but
+made the cold start slower, so they were not used.
+
+`AppRun` therefore unpacks the bundle once, in the background and at low priority 20 s after the first
+start, into `~/.cache/kinoklip/appimage/<size>-<mtime>` (about 500 MB, only when 1 GB is free) and starts
+from that copy from then on (`KINOKLIP_CACHE_COPY=1` marks it). An updated AppImage has another size / time:
+its copy is made and the old one removed. It is off for now: `KINOKLIP_FAST_START=1` switches the copy on; the folder can be
+deleted at any time.

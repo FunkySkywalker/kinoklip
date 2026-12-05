@@ -163,6 +163,94 @@ private slots:
         QCOMPARE(f.window->currentPageId(), QStringLiteral("color"));
     }
 
+    // Start-up (MainWindowOptions::lazyPages): only the Edit page exists at first, the page
+    // bar buttons all work, and a page is built when it is first asked for or when its turn comes.
+    void lazyPagesBuildOnDemand()
+    {
+        Project project;
+        SelectionModel selection;
+        ActionRegistry actions;
+        actions.loadDefaultKeymap();
+        registerStandardActions(actions);
+        AppContext ctx;
+        ctx.project = &project;
+        ctx.selection = &selection;
+        ctx.actions = &actions;
+        MainWindowOptions options;
+        options.autosave = false;
+        options.lazyPages = true;
+        MainWindow window(ctx, options);
+        QVERIFY(window.hasUnbuiltPages());
+        QCOMPARE(window.currentPageId(), QStringLiteral("edit"));
+        // A button of an unbuilt page builds it and shows it.
+        actions.action(QStringLiteral("view.page_color"))->trigger();
+        QCOMPARE(window.currentPageId(), QStringLiteral("color"));
+        QVERIFY(actions.action(QStringLiteral("view.page_color"))->isChecked());
+        // An accessor builds on demand.
+        QVERIFY(window.mediaPage() != nullptr);
+        QVERIFY(window.page(QStringLiteral("deliver")) != nullptr);
+        // The rest arrives one page per event-loop turn.
+        window.buildRemainingPagesSoon();
+        QVERIFY(QTest::qWaitFor([&] { return !window.hasUnbuiltPages(); }, 10000));
+        for (const char* id : {"media", "cut", "edit", "compositing", "color", "audio", "deliver"})
+            QVERIFY2(window.page(QLatin1String(id)), id);
+        QVERIFY(window.setCurrentPage(QStringLiteral("cut")));
+        QVERIFY(actions.action(QStringLiteral("view.page_cut"))->isChecked());
+    }
+
+    // The live look switch while pages are still unbuilt (lazyPages): Resolve look -> Breeze Dark
+    // -> Breeze Light -> Resolve look. Every page must exist afterwards and the window must show
+    // the page it showed. KK_LOOKSHOT_DIR=<dir> also saves a picture of the window in each look.
+    void lazyPagesSurviveTheLiveLookSwitch()
+    {
+        Project project;
+        SelectionModel selection;
+        ActionRegistry actions;
+        actions.loadDefaultKeymap();
+        registerStandardActions(actions);
+        theme::registerActions(actions);
+        AppContext ctx;
+        ctx.project = &project;
+        ctx.selection = &selection;
+        ctx.actions = &actions;
+        theme::setResolveLook(true);
+        MainWindowOptions options;
+        options.autosave = false;
+        options.lazyPages = true;
+        MainWindow window(ctx, options);
+        window.resize(1600, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.hasUnbuiltPages());
+        const QString dir = qEnvironmentVariable("KK_LOOKSHOT_DIR");
+        const auto shot = [&](const char* name) {
+            QTest::qWait(300);
+            if (!dir.isEmpty())
+                window.grab().save(QStringLiteral("%1/%2.png").arg(dir, QLatin1String(name)));
+        };
+        shot("resolve-start");
+        const auto switchTo = [&](bool resolve, const QString& scheme, const char* name,
+                                  const QString& page) {
+            if (!resolve)
+                theme::setColorScheme(scheme);
+            theme::setResolveLook(resolve);
+            if (!resolve)
+                theme::setColorScheme(scheme);
+            QTest::qWait(100);
+            // The queued rebuild ran; the pages still unbuilt are built one per turn again.
+            QVERIFY(QTest::qWaitFor([&] { return !window.hasUnbuiltPages(); }, 15000));
+            for (const char* id : {"media", "cut", "edit", "compositing", "color", "audio", "deliver"})
+                QVERIFY2(window.page(QLatin1String(id)), id);
+            QCOMPARE(window.currentPageId(), page);
+            QVERIFY(window.page(page)->isVisible());
+            shot(name);
+        };
+        switchTo(false, QStringLiteral("BreezeDark"), "breeze-dark", QStringLiteral("edit"));
+        QVERIFY(window.setCurrentPage(QStringLiteral("color")));
+        switchTo(false, QStringLiteral("BreezeLight"), "breeze-light-color-page", QStringLiteral("color"));
+        theme::setResolveLook(true);
+    }
+
     void panelTogglesFollowPage()
     {
         Fixture f;
