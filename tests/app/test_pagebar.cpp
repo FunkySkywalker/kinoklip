@@ -148,7 +148,10 @@ private slots:
             QSKIP("native menu bar");
         const int barBefore = f.window->pageBar()->height();
         const int pageBefore = f.pageHeight();
+        const int menuRow = f.window->menuBar()->height();
         f.trigger("view.page_bar_menu");
+        // The corner widget costs the menu row about 2 px (Qt's own margin), not the button's height.
+        QVERIFY(f.window->menuBar()->height() <= menuRow + 3);
         QVERIFY(!f.window->pageBar()->isVisible());
         QToolButton* sw = f.switcher();
         QVERIFY(sw->isVisible());

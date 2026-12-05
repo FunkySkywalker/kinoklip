@@ -488,8 +488,11 @@ void MainWindow::applyPageBarMode()
 
     QToolButton* switcher = m_pageBar->switcherButton();
     if (shown && inMenu) {
-        if (menuBar()->cornerWidget(Qt::TopRightCorner) != switcher)
+        if (menuBar()->cornerWidget(Qt::TopRightCorner) != switcher) {
+            // No taller than the menu titles, so the menu row keeps its height.
+            switcher->setFixedHeight(menuBar()->sizeHint().height() - 4);
             menuBar()->setCornerWidget(switcher, Qt::TopRightCorner);
+        }
         switcher->show();
     } else {
         if (menuBar()->cornerWidget(Qt::TopRightCorner) == switcher) {
