@@ -126,6 +126,12 @@ struct VideoDecoder::Impl
     bool revExtSkipNonReference = false; ///< the same for the stretch in `revExt`
     int64_t lastRequestTs = AV_NOPTS_VALUE; ///< last Exact request (stream time)
     int backSteps = 0; ///< consecutive requests that moved a little backwards
+    /// A sped-up reversed clip asks for every 2nd / 4th / ... frame at an even step: the stretch
+    /// then keeps only the frames that hold a requested time (so one stretch covers a whole GOP
+    /// for the same memory and decodes it once instead of several times). 0 = keep every frame.
+    int64_t strideTs = 0;
+    int64_t lastStepTs = 0; ///< the previous backward step between two requests
+    bool strideBlocked = false; ///< the walk missed a skipped frame: keep every frame until it ends
     QImage curImage; ///< `cur` converted for curImageMaxSize
     QSize curImageMaxSize;
     bool curImageValid = false;
@@ -227,7 +233,9 @@ struct VideoDecoder::Impl
     enum class Extend { Failed, Done, Paused };
     Extend extendReverse(int64_t target, size_t cap, int budgetMs);
     /// Stores `cur` in `*collecting` (called before `cur` is replaced, `next` is known).
-    void collectCurrent(int64_t endTs);
+    void collectCurrent(int64_t endTs, bool force = false);
+    /// True when the frame [pts, endTs) holds one of the times the walk asks for (strideTs mode).
+    bool holdsRequestedTime(int64_t pts, int64_t endTs) const;
     /// The cached frame for a request at @p ts, filling the cache first when the requests walk
     /// backwards; nullptr when the normal path must answer.
     std::shared_ptr<const VideoFrame> reverseFrame(int64_t ts);

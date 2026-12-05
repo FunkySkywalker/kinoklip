@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // MainWindow implementation: window chrome, page switching, panel toggles, persistence.
 #include "app/MainWindow.h"
+#include "core/StartupTrace.h"
 
 #include "app/AppInfo.h"
 #include "app/AutosaveController.h"
@@ -203,6 +204,7 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
     setCentralWidget(central);
 
     m_projectController = new ProjectController(ctx, this);
+    startuptrace::mark("MainWindow: ProjectController done");
     if (ctx.voiceOver) {
         // Voice-over (spec 75): what the user must be told (a refused arm or Record, a failed
         // take). The result of a take is the clip on the track.
@@ -228,14 +230,21 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
 
     // ---- Pages (extension point: new pages are added here) ----
     m_mediaPage = new MediaPage(ctx);
+    startuptrace::mark("MainWindow: MediaPage done");
     m_editPage = new EditPage(ctx);
+    startuptrace::mark("MainWindow: EditPage done");
     // The Cut page edits with the Edit page's timeline controller (one tool / target state).
     m_cutPage = new CutPage(ctx, m_editPage->timeline()->controller());
+    startuptrace::mark("MainWindow: CutPage done");
     // The Audio page too: one tool / target state for every timeline view.
     m_audioPage = new AudioPage(ctx, m_editPage->timeline()->controller());
+    startuptrace::mark("MainWindow: AudioPage done");
     m_compositingPage = new CompositingPage(ctx);
+    startuptrace::mark("MainWindow: CompositingPage done");
     m_colorPage = new ColorPage(ctx);
+    startuptrace::mark("MainWindow: ColorPage done");
     m_deliverPage = new DeliverPage(ctx, m_editPage->timeline()->controller());
+    startuptrace::mark("MainWindow: DeliverPage done");
     // The page bar in Resolve's order; pages not built yet are disabled placeholders.
     const QHash<QString, Page*> built {{QStringLiteral("media"), m_mediaPage},
         {QStringLiteral("cut"), m_cutPage}, {QStringLiteral("edit"), m_editPage},
@@ -263,6 +272,7 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
     describeStandardActions(*ctx.actions); // status tips; the menu reference reads them
     m_menuLayout = menulayout::layout();
     buildMenus();
+    startuptrace::mark("MainWindow: buildMenus done");
     // The page menu of the Streamlined layout follows the page shown.
     connect(m_stack, &QStackedWidget::currentChanged, this, &MainWindow::updatePageMenu);
     // Preferences > UI Settings > Menu layout: the menu bar is rebuilt at once.
@@ -274,12 +284,14 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
         ctx.actions, &ActionRegistry::activeProfileChanged, this, &MainWindow::updateMenuMnemonics);
     buildInterfaceBar();
     connectAppActions();
+    startuptrace::mark("MainWindow: buildInterfaceBar done");
     connectPanelToggles();
     // Playback-owned actions (transport.*, view.fullscreen_viewer) -> the active viewer.
     m_transport = new ViewerTransport(ctx, this);
     m_transport->connectActions();
     // In-app help (src/ui/help): F1, Help > Guide, the "?" buttons of the panels.
     m_help = new HelpController(*ctx.actions, this, [this] { return currentPageId(); }, this);
+    startuptrace::mark("MainWindow: HelpController done");
 
     connect(ctx.project, &Project::nameChanged, this, &MainWindow::updateTitle);
     connect(ctx.project, &Project::dirtyChanged, this, &MainWindow::updateTitle);
@@ -289,12 +301,14 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
 
     // The stack shows the first added page (Media) until told otherwise, so without a restored
     // layout the default page has to be selected explicitly.
+    startuptrace::mark("MainWindow: connections done");
     if (m_options.restoreLayout)
         restoreSettings();
     else
         setCurrentPage(QStringLiteral("edit"));
     if (currentPageId().isEmpty() || m_stack->currentWidget() == nullptr)
         setCurrentPage(QStringLiteral("edit"));
+    startuptrace::mark("MainWindow: restoreSettings done");
     if (m_options.autosave) {
         m_autosave = new AutosaveController(ctx.project, this);
         m_projectController->setAutosave(m_autosave);
@@ -329,6 +343,7 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
     setAcceptDrops(true);
     // Vim mode (Kinoklip menu > Vim Mode, off by default): the keys, the mode line, the `:` line.
     m_vim = new VimController(ctx, m_editPage->timeline(), this, m_pageBar, target, this);
+    startuptrace::mark("MainWindow: VimController done");
     // A settings import may have switched Local Control off.
     connect(settingstransfer::notifier(), &settingstransfer::Notifier::applied, this,
         &MainWindow::applyLocalControlPreference, Qt::QueuedConnection);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ProjectController implementation.
 #include "app/ProjectController.h"
+#include "core/StartupTrace.h"
 
 #include "app/AppInfo.h"
 #include "app/AutosaveController.h"
@@ -21,6 +22,7 @@
 #include "ui/projects/NewProjectDialog.h"
 #include "ui/projects/ProjectManagerWindow.h"
 
+#include <QTimer>
 #include <QAction>
 #include <QDir>
 #include <QFileInfo>
@@ -166,6 +168,7 @@ bool ProjectController::openFile(const QString& path, bool askToSave, QWidget* d
     }
     QString error;
     QWidget* parent = dialogParent ? dialogParent : m_window;
+    startuptrace::mark("open project: start");
     if (pack::isContainerFile(path)) {
         if (!openContainer(path, &error, parent)) {
             QMessageBox::critical(parent, tr("Open Project"), error);
@@ -178,6 +181,8 @@ bool ProjectController::openFile(const QString& path, bool askToSave, QWidget* d
         }
         releaseContainer();
     }
+    startuptrace::mark("open project: Project::load returned");
+    QTimer::singleShot(0, this, [] { startuptrace::mark("open project: event loop idle again"); });
     m_ctx.selection->clear();
     rememberDir(kLastProjectDirKey, path);
     addRecentProject(path);
