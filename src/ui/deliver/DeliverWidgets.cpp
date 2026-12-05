@@ -103,14 +103,17 @@ void PillButton::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const bool on = isEnabled();
-    QColor border = sc.chromeSeparator;
+    // Resolve 21 (measured): outline #43474d at rest, #ababab hovered; held down a #17181a fill in a
+    // white outline.
+    const bool r21 = style::resolveLook();
+    QColor border = r21 ? QColor(67, 71, 77) : sc.chromeSeparator;
     QColor text = labelColor();
     if (!on) {
         border = mixColors(sc.window, border, 0.55);
         text = mixColors(text, sc.window, 0.5);
     } else if (underMouse() || isDown()) {
         text = sc.text;
-        border = mixColors(border, sc.text, 0.25);
+        border = r21 ? (isDown() ? QColor(255, 255, 255) : QColor(171, 171, 171)) : mixColors(border, sc.text, 0.25);
     }
     if (isDown())
         p.fillPath([&] {
@@ -119,7 +122,7 @@ void PillButton::paintEvent(QPaintEvent*)
                 height() / 2.0);
             return path;
         }(),
-            withAlpha(sc.text, 18));
+            r21 ? QColor(23, 24, 26) : withAlpha(sc.text, 18));
     p.setPen(QPen(border, 1));
     p.setBrush(Qt::NoBrush);
     p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), height() / 2.0,
@@ -145,6 +148,23 @@ SegmentedTabs::SegmentedTabs(const QStringList& names, QWidget* parent)
     }
     setFixedHeight(22);
     setFocusPolicy(Qt::NoFocus);
+    setMouseTracking(true);
+}
+
+void SegmentedTabs::mouseMoveEvent(QMouseEvent* event)
+{
+    const int index = indexAt(int(event->position().x()));
+    if (index != m_hover) {
+        m_hover = index;
+        update();
+    }
+}
+
+void SegmentedTabs::leaveEvent(QEvent* event)
+{
+    m_hover = -1;
+    update();
+    QWidget::leaveEvent(event);
 }
 
 QSize SegmentedTabs::sizeHint() const
@@ -210,7 +230,8 @@ void SegmentedTabs::paintEvent(QPaintEvent*)
     for (int i = 0; i < n; ++i) {
         const int x0 = i * width() / n;
         const int x1 = (i + 1) * width() / n;
-        QColor text = i == m_current ? sc.text.lighter(125) : labelColor();
+        QColor text = (i == m_current || (i == m_hover && m_enabled[i] && style::resolveLook())) ? sc.text.lighter(125)
+                                                                                              : labelColor();
         if (!m_enabled[i])
             text = mixColors(text, sc.window, 0.55);
         p.setPen(text);
