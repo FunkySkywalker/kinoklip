@@ -743,7 +743,7 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Layout Presets > Save Layout as Preset… |  | Keeps the panels and their sizes on every page under a name you choose; a preset with the same name is replaced. |
 | Layout Presets > Load Layout Preset |  | Lists the saved layouts; choosing one puts the panels of every page back as they were saved. |
 | Layout Presets > Delete Layout Preset |  | Lists the saved layouts; choosing one deletes it. |
-| Show Page Navigation (toggle) |  | Shows or hides the page navigation (the bar at the bottom or the switcher in the menu bar) to give the pages more room; the page shortcuts keep working. |
+| Page Bar > Show Page Navigation (toggle) |  | Shows or hides the page navigation (the bar at the bottom or the switcher in the menu bar) to give the pages more room; the page shortcuts keep working. |
 | Page Bar > Icons and Labels (toggle) |  | Shows an icon and the name for every page in the page bar. |
 | Page Bar > Icons Only (toggle) |  | Shows only the icons in the page bar, which makes the bar much shorter. |
 | Page Bar > Bar at the Bottom (toggle) |  | Puts the page buttons in a bar at the bottom of the window, as in DaVinci Resolve. |

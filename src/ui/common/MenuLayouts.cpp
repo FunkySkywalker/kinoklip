@@ -250,8 +250,9 @@ Menu viewMenu()
             C("settings.layout_delete", "Delete Layout Preset"),
         }),
         S(),
-        A("view.show_page_navigation", "Show Page Navigation"),
         M("Page Bar", {
+            A("view.show_page_navigation", "Show Page Navigation"),
+            S(),
             A("view.page_bar_labels", "Icons and Labels"),
             A("view.page_bar_icons", "Icons Only"),
             S(),
