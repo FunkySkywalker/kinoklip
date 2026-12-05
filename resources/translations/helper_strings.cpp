@@ -1681,6 +1681,7 @@ QCoreApplication::translate("kk::MenuLayouts", "Close Gaps");
 QCoreApplication::translate("kk::MenuLayouts", "Close Tab");
 QCoreApplication::translate("kk::MenuLayouts", "Close Up");
 QCoreApplication::translate("kk::MenuLayouts", "Color");
+QCoreApplication::translate("kk::MenuLayouts", "Color Page");
 QCoreApplication::translate("kk::MenuLayouts", "Colour Scheme");
 QCoreApplication::translate("kk::MenuLayouts", "Colour…");
 QCoreApplication::translate("kk::MenuLayouts", "Compact…");

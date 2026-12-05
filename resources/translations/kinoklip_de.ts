@@ -23689,6 +23689,10 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
 <context>
     <name>kk::MenuLayouts</name>
     <message>
+        <source>Color Page</source>
+        <translation>Farbe-Seite</translation>
+    </message>
+    <message>
         <source>Resolve Look</source>
         <translation>Resolve-Look</translation>
     </message>

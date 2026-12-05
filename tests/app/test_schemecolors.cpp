@@ -28,6 +28,9 @@
 #include <QStandardPaths>
 #include <QTest>
 
+#include <algorithm>
+#include <cmath>
+
 #include <memory>
 
 using namespace kk;
@@ -115,6 +118,19 @@ Sample sample()
 
 } // namespace
 
+/// WCAG contrast ratio of two colours (1 - 21). textOn() picks the better of a few candidates by
+/// this measure, so a mid-tone fill can get dark text: judge readability the same way.
+double contrastRatio(const QColor& a, const QColor& b)
+{
+    const auto luminance = [](const QColor& c) {
+        const auto lin = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+    };
+    const double la = luminance(a);
+    const double lb = luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
 class TestSchemeColors : public QObject
 {
     Q_OBJECT
@@ -175,7 +191,7 @@ private slots:
             QCOMPARE(sc.dark, id != QLatin1String("BreezeLight"));
             // Clip names stay readable on the clip fills.
             for (const QColor& fill : {sc.videoClip, sc.audioClip, sc.titleClip})
-                QVERIFY2(std::abs(sc.textOn(fill).lightness() - fill.lightness()) > 70,
+                QVERIFY2(contrastRatio(sc.textOn(fill), fill) >= 4.0,
                     qPrintable(id + QLatin1Char(' ') + fill.name()));
         }
         QCOMPARE(changed.count(), 3);
