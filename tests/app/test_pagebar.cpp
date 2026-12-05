@@ -172,11 +172,12 @@ private slots:
         Fixture::settle();
         QCOMPARE(f.window->currentPageId(), QStringLiteral("color"));
         QCOMPARE(sw->text(), color->iconText());
-        // Back to the bottom bar.
+        // Back to the bottom bar (and to the Edit page, whose height is measured).
+        f.trigger("view.page_edit");
         f.trigger("view.page_bar_bottom");
         QVERIFY(f.window->pageBar()->isVisible());
         QVERIFY(!f.switcher()->isVisible());
-        QCOMPARE(f.pageHeight(), pageBefore);
+        QTRY_COMPARE(f.pageHeight(), pageBefore);
     }
 
     void settings_persist()

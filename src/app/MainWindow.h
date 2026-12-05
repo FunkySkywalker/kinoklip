@@ -130,7 +130,7 @@ public:
     /// Applies the stored page navigation settings (shown, icons only, placement) to the bars.
     void applyPageBarMode();
 
- (Preferences > UI Settings > Menu layout).
+    /// The arrangement of the menu bar in use (Preferences > UI Settings > Menu layout).
     [[nodiscard]] menulayout::Layout menuLayout() const { return m_menuLayout; }
     /// Rebuilds the menu bar in @p layout at once, without touching the stored preference
     /// (the menu reference writes both). Shortcuts and check states live in the actions, so
