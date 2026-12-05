@@ -110,7 +110,9 @@ CompViewerOverlay::CompViewerOverlay(CompSession* session, ViewerSurface* surfac
         update();
     });
     connect(session, &CompSession::drawPolygonRequested, this, [this](quint64 node) {
-        if (m_session && m_session->viewerNode(m_viewerIndex) == node)
+        // The controls of the current node show in every viewer that shows any node (the viewer
+        // is often the Media Out, not the Polygon), so the node is the current one, not the viewer's.
+        if (m_session && m_session->currentNode() == node)
             beginDrawing();
     });
     connect(session, &CompSession::drawPolygonEnded, this, [this] {
