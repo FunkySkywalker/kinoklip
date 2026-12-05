@@ -80,7 +80,7 @@ Nix: `nix run github:SeniorMatt/kinoklip`. Arch, NixOS, building from source and
 ## Status
 
 <!-- status:start -->
-![Status: 85.22% of the roadmap items are done, 97.27% of the effects library works](docs/images/status.svg)
+![Status: 80.77% of the roadmap items are done, 97.27% of the effects library works](docs/images/status.svg)
 
 Green is done, grey is still to do. Details: [roadmap](docs/roadmap.md) and [effects library](docs/effects-library-status.md).
 <!-- status:end -->

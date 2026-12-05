@@ -290,6 +290,14 @@ public:
     /// Picture width / height the windows are graded on (the timeline frame).
     [[nodiscard]] double pictureAspect() const;
 
+    // ---- Magic Mask (the Magic Mask palette, spec 226) ----
+
+    /// The Magic Mask of the selected node (id 0 when it has none).
+    [[nodiscard]] GradeMagicMask magicMask() const;
+    /// Sets the Magic Mask of node @p nodeId (0: selected), one undo step labelled @p label. An
+    /// ungraded clip gets node 01.
+    bool setMagicMask(quint64 nodeId, const GradeMagicMask& magic, const QString& label);
+
     // ---- Clips strip ----
 
     /// Every graded-able clip of the timeline (video tracks, not subtitles) in timeline order

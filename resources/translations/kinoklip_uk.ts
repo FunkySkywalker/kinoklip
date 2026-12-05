@@ -3902,6 +3902,38 @@ The program was probably closed by the system because the computer ran out of me
 <context>
     <name>kk::AiModelDialog</name>
     <message>
+        <source>AI tool: Magic Mask</source>
+        <translation>ШІ-інструмент: Magic Mask</translation>
+    </message>
+    <message>
+        <source>Delete the downloaded Magic Mask models to free their disk space.</source>
+        <translation>Видалити завантажені моделі Magic Mask, щоб звільнити місце на диску.</translation>
+    </message>
+    <message>
+        <source>Download Magic Mask Models...</source>
+        <translation>Завантажити моделі Magic Mask...</translation>
+    </message>
+    <message>
+        <source>Download the two MobileSAM files Magic Mask needs. They are only downloaded when you ask.</source>
+        <translation>Завантажити два файли MobileSAM, потрібні для Magic Mask. Вони завантажуються лише на ваше прохання.</translation>
+    </message>
+    <message>
+        <source>Outlines a person or object that you click on and follows it through the clip, with a model that runs on this computer (two files).</source>
+        <translation>Виділяє людину або об'єкт, на який ви клацнули, і стежить за ним у кліпі моделлю, що працює на цьому комп'ютері (два файли).</translation>
+    </message>
+    <message>
+        <source>Remove Magic Mask Models</source>
+        <translation>Видалити моделі Magic Mask</translation>
+    </message>
+    <message>
+        <source>Remove Models</source>
+        <translation>Видалити моделі</translation>
+    </message>
+    <message>
+        <source>Remove the downloaded Magic Mask models? Magic Mask stops working until they are downloaded again.</source>
+        <translation>Видалити завантажені моделі Magic Mask? Magic Mask перестане працювати, доки їх не буде завантажено знову.</translation>
+    </message>
+    <message>
         <source>AI Models</source>
         <translation>Моделі ШІ</translation>
     </message>
@@ -25246,6 +25278,30 @@ Import files with %1 or drop them here.</source>
     <message>
         <source>Restore Project Archive…</source>
         <translation>Відновити архів проєкту…</translation>
+    </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>Панель сторінок</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>Показувати навігацію сторінками</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>Значки та підписи</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>Лише значки</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>Панель унизу</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>Перемикач у рядку меню</translation>
     </message>
 </context>
 <context>

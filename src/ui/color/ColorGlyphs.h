@@ -32,7 +32,8 @@ enum class ColorGlyph {
     Bypass, ///< a power symbol
     ClipMode, ///< one frame with a play triangle
     TimelineMode, ///< stacked bars
-    PlayReverse ///< the play triangle pointing left
+    PlayReverse, ///< the play triangle pointing left
+    MagicMask ///< head and shoulders inside a dashed outline
 };
 
 /// Icon for @p glyph, painted from the application palette at paint time (follows colour scheme

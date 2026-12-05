@@ -3894,6 +3894,38 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
 <context>
     <name>kk::AiModelDialog</name>
     <message>
+        <source>AI tool: Magic Mask</source>
+        <translation>KI-Werkzeug: Magic Mask</translation>
+    </message>
+    <message>
+        <source>Delete the downloaded Magic Mask models to free their disk space.</source>
+        <translation>Die heruntergeladenen Magic-Mask-Modelle löschen, um Speicherplatz freizugeben.</translation>
+    </message>
+    <message>
+        <source>Download Magic Mask Models...</source>
+        <translation>Magic-Mask-Modelle herunterladen...</translation>
+    </message>
+    <message>
+        <source>Download the two MobileSAM files Magic Mask needs. They are only downloaded when you ask.</source>
+        <translation>Die beiden MobileSAM-Dateien herunterladen, die Magic Mask braucht. Sie werden nur auf Nachfrage heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>Outlines a person or object that you click on and follows it through the clip, with a model that runs on this computer (two files).</source>
+        <translation>Umreißt eine Person oder ein Objekt, auf das Sie klicken, und verfolgt es durch den Clip, mit einem Modell, das auf diesem Computer läuft (zwei Dateien).</translation>
+    </message>
+    <message>
+        <source>Remove Magic Mask Models</source>
+        <translation>Magic-Mask-Modelle entfernen</translation>
+    </message>
+    <message>
+        <source>Remove Models</source>
+        <translation>Modelle entfernen</translation>
+    </message>
+    <message>
+        <source>Remove the downloaded Magic Mask models? Magic Mask stops working until they are downloaded again.</source>
+        <translation>Die heruntergeladenen Magic-Mask-Modelle entfernen? Magic Mask funktioniert dann nicht mehr, bis sie erneut heruntergeladen werden.</translation>
+    </message>
+    <message>
         <source>AI Models</source>
         <translation>KI-Modelle</translation>
     </message>
@@ -25227,6 +25259,30 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
     <message>
         <source>Restore Project Archive…</source>
         <translation>Projektarchiv wiederherstellen…</translation>
+    </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>Seitenleiste</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>Seitennavigation anzeigen</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>Symbole und Beschriftung</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>Nur Symbole</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>Leiste unten</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>Umschalter in der Menüleiste</translation>
     </message>
 </context>
 <context>

@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The page navigation (docs/behavior-spec.md section 227, GitHub issue 23): icons and labels or
+// icons only, hidden altogether (Workspace > Show Page Navigation), or a drop-down switcher at
+// the right end of the menu bar. Each mode gives the pages the height of what it removes, the
+// page shortcuts and Vim mode keep working, the choice is stored and survives the Resolve look
+// switch.
+#include "app/MainWindow.h"
+#include "app/PageBar.h"
+#include "app/Theme.h"
+#include "app/pages/EditPage.h"
+#include "core/Project.h"
+#include "core/SelectionModel.h"
+#include "ui/common/ActionRegistry.h"
+#include "ui/common/AppContext.h"
+#include "ui/common/Resources.h"
+#include "ui/common/StandardActions.h"
+#include "ui/common/StyleTokens.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QMenu>
+#include <QMenuBar>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTest>
+#include <QToolButton>
+
+#include <memory>
+
+using namespace kk;
+
+namespace {
+
+struct Fixture
+{
+    Project project;
+    SelectionModel selection;
+    ActionRegistry actions;
+    AppContext ctx;
+    std::unique_ptr<MainWindow> window;
+
+    Fixture()
+    {
+        actions.loadDefaultKeymap();
+        registerStandardActions(actions);
+        theme::registerActions(actions);
+        ctx.project = &project;
+        ctx.selection = &selection;
+        ctx.actions = &actions;
+        MainWindowOptions options;
+        options.autosave = false;
+        options.restoreLayout = false;
+        options.saveLayout = false;
+        window = std::make_unique<MainWindow>(ctx, options);
+        window->resize(1366, 768);
+        window->show();
+        QTest::qWaitForWindowExposed(window.get());
+        settle();
+    }
+
+    static void settle()
+    {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCoreApplication::processEvents();
+    }
+    QAction* action(const char* id) const { return actions.action(QLatin1String(id)); }
+    void trigger(const char* id)
+    {
+        action(id)->trigger();
+        settle();
+    }
+    /// Height of the Edit page: what the timeline can use.
+    int pageHeight() const { return window->editPage()->height(); }
+    QToolButton* switcher() const { return window->pageBar()->switcherButton(); }
+};
+
+} // namespace
+
+class TestPageBar : public QObject
+{
+    Q_OBJECT
+private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QCoreApplication::setOrganizationName(QStringLiteral("kinoklip-tests"));
+        QCoreApplication::setApplicationName(QStringLiteral("test_pagebar"));
+        initResources();
+    }
+    void init() { QSettings().clear(); }
+
+    void default_is_the_bottom_bar_with_labels()
+    {
+        Fixture f;
+        PageBar* bar = f.window->pageBar();
+        QVERIFY(bar->isVisible());
+        QVERIFY(!bar->iconsOnly());
+        QVERIFY(bar->pagesVisible());
+        QVERIFY(f.action("view.show_page_navigation")->isChecked());
+        QVERIFY(f.action("view.page_bar_labels")->isChecked());
+        QVERIFY(f.action("view.page_bar_bottom")->isChecked());
+        QVERIFY(!f.switcher()->isVisible());
+    }
+
+    void icons_only_makes_the_bar_shorter()
+    {
+        Fixture f;
+        const int barBefore = f.window->pageBar()->height();
+        const int pageBefore = f.pageHeight();
+        f.trigger("view.page_bar_icons");
+        QVERIFY(f.window->pageBar()->iconsOnly());
+        QVERIFY(f.window->pageBar()->isVisible());
+        QVERIFY(f.window->pageBar()->height() < barBefore);
+        QVERIFY(f.pageHeight() > pageBefore);
+        QVERIFY(f.action("view.page_bar_icons")->isChecked());
+        QVERIFY(!f.action("view.page_bar_labels")->isChecked());
+        // Clicking the entry that is already chosen keeps it chosen.
+        f.trigger("view.page_bar_icons");
+        QVERIFY(f.action("view.page_bar_icons")->isChecked());
+        f.trigger("view.page_bar_labels");
+        QCOMPARE(f.window->pageBar()->height(), barBefore);
+        QCOMPARE(f.pageHeight(), pageBefore);
+    }
+
+    void hidden_gives_the_pages_the_whole_height_and_keys_still_work()
+    {
+        Fixture f;
+        const int barBefore = f.window->pageBar()->height();
+        const int pageBefore = f.pageHeight();
+        f.trigger("view.show_page_navigation"); // off
+        QVERIFY(!f.window->pageBar()->isVisible());
+        QVERIFY(!f.switcher()->isVisible());
+        QVERIFY(f.pageHeight() >= pageBefore + barBefore - 2);
+        f.trigger("view.page_color");
+        QCOMPARE(f.window->currentPageId(), QStringLiteral("color"));
+        f.trigger("view.page_edit");
+        QCOMPARE(f.window->currentPageId(), QStringLiteral("edit"));
+        f.trigger("view.show_page_navigation"); // on again
+        QVERIFY(f.window->pageBar()->isVisible());
+        QCOMPARE(f.pageHeight(), pageBefore);
+    }
+
+    void menu_bar_switcher_replaces_the_bar()
+    {
+        Fixture f;
+        if (!f.window->menuBarSwitcherAvailable())
+            QSKIP("native menu bar");
+        const int barBefore = f.window->pageBar()->height();
+        const int pageBefore = f.pageHeight();
+        const int menuRow = f.window->menuBar()->height();
+        f.trigger("view.page_bar_menu");
+        // The corner widget costs the menu row about 2 px (Qt's own margin), not the button's height.
+        QVERIFY(f.window->menuBar()->height() <= menuRow + 3);
+        QVERIFY(!f.window->pageBar()->isVisible());
+        QToolButton* sw = f.switcher();
+        QVERIFY(sw->isVisible());
+        QCOMPARE(sw->parentWidget(), f.window->menuBar());
+        QCOMPARE(f.window->menuBar()->cornerWidget(Qt::TopRightCorner), sw);
+        QVERIFY(f.pageHeight() >= pageBefore + barBefore - 2);
+        // It names the current page and lists the seven pages with their shortcuts.
+        QCOMPARE(sw->text(), f.action("view.page_edit")->iconText());
+        QVERIFY(sw->menu());
+        int pages = 0;
+        for (const QAction* a : sw->menu()->actions()) {
+            if (a->text().contains(QLatin1String("Page")) || a->isCheckable())
+                ++pages;
+        }
+        QVERIFY(pages >= 7);
+        QAction* color = f.action("view.page_color");
+        QVERIFY(sw->menu()->actions().contains(color));
+        QVERIFY(!color->shortcut().isEmpty());
+        // Choosing a page in the list switches to it and the button follows.
+        color->trigger();
+        Fixture::settle();
+        QCOMPARE(f.window->currentPageId(), QStringLiteral("color"));
+        QCOMPARE(sw->text(), color->iconText());
+        // Back to the bottom bar (and to the Edit page, whose height is measured).
+        f.trigger("view.page_edit");
+        f.trigger("view.page_bar_bottom");
+        QVERIFY(f.window->pageBar()->isVisible());
+        QVERIFY(!f.switcher()->isVisible());
+        QTRY_COMPARE(f.pageHeight(), pageBefore);
+    }
+
+    void settings_persist()
+    {
+        {
+            Fixture f;
+            f.trigger("view.page_bar_icons");
+            f.trigger("view.page_bar_menu");
+            f.trigger("view.show_page_navigation");
+        }
+        Fixture g;
+        QVERIFY(!g.action("view.show_page_navigation")->isChecked());
+        QVERIFY(g.action("view.page_bar_icons")->isChecked());
+        QVERIFY(g.action("view.page_bar_menu")->isChecked() == g.window->menuBarSwitcherAvailable());
+        QVERIFY(g.window->pageBar()->iconsOnly());
+        QVERIFY(!g.window->pageBar()->isVisible());
+    }
+
+    void look_switch_keeps_the_mode()
+    {
+        Fixture f;
+        if (!f.window->menuBarSwitcherAvailable())
+            QSKIP("native menu bar");
+        f.trigger("view.page_bar_icons");
+        f.trigger("view.page_bar_menu");
+        const bool look = style::resolveLook();
+        QSignalSpy rebuilt(f.window.get(), &MainWindow::looksRebuilt);
+        theme::setResolveLook(!look);
+        QVERIFY(rebuilt.wait(5000));
+        Fixture::settle();
+        QVERIFY(f.window->pageBar()->iconsOnly());
+        QVERIFY(!f.window->pageBar()->isVisible());
+        QVERIFY(f.switcher()->isVisible());
+        QCOMPARE(f.switcher()->parentWidget(), f.window->menuBar());
+        f.trigger("view.page_color");
+        QCOMPARE(f.switcher()->text(), f.action("view.page_color")->iconText());
+        theme::setResolveLook(look);
+        QVERIFY(rebuilt.wait(5000));
+        Fixture::settle();
+        QVERIFY(f.switcher()->isVisible());
+    }
+
+    void vim_mode_line_stays_when_the_bar_is_hidden()
+    {
+        Fixture f;
+        f.trigger("view.show_page_navigation");
+        QVERIFY(!f.window->pageBar()->isVisible());
+        QAction* vim = f.action("settings.vim_mode");
+        vim->setChecked(true);
+        Fixture::settle();
+        QVERIFY(f.window->pageBar()->isVisible());
+        QVERIFY(!f.window->pageBar()->pagesVisible());
+        QVERIFY(f.window->pageBar()->height() < 40);
+        vim->setChecked(false);
+        Fixture::settle();
+        QVERIFY(!f.window->pageBar()->isVisible());
+    }
+};
+
+QTEST_MAIN(TestPageBar)
+#include "test_pagebar.moc"
