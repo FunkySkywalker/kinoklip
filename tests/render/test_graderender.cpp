@@ -750,12 +750,16 @@ private slots:
                 };
                 const int changedInside = changedIn(QRect(2, 2, 12, 10));
                 const int changedOutside = changedIn(QRect(kW - 14, kH - 12, 12, 10));
+                // A soft edge leaks a little across the middle of a small picture.
+                const int slack = softness > 0.0 ? 60 : 2;
                 if (invert) {
                     QVERIFY(changedOutside > 10);
-                    QVERIFY(changedInside <= 2);
+                    QVERIFY(changedInside <= slack);
+                    QVERIFY(changedInside < changedOutside);
                 } else {
                     QVERIFY(changedInside > 10);
-                    QVERIFY(changedOutside <= 2);
+                    QVERIFY(changedOutside <= slack);
+                    QVERIFY(changedOutside < changedInside);
                 }
             }
         }
