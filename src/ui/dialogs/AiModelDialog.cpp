@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/dialogs/AiModelDialog.h"
 
+#include "magicmask/MagicMaskModels.h"
 #include "matting/MatteService.h"
 #include "ui/common/DialogSizing.h"
 #include "ui/common/SettingsPages.h"
@@ -199,6 +200,40 @@ public:
         };
         makeRow(matting::defaultModel(), QString(), m_download, m_remove);
         makeRow(matting::imageModel(), QStringLiteral("Image"), m_downloadImage, m_removeImage);
+        // Magic Mask (spec 226): two files, handled together.
+        {
+            auto* row = new QHBoxLayout;
+            m_downloadMagic = new QPushButton(tr("Download Magic Mask Models..."));
+            m_downloadMagic->setObjectName(QStringLiteral("AiMagicModelDownload"));
+            m_downloadMagic->setToolTip(tr("Download the two MobileSAM files Magic Mask needs. "
+                                           "They are only downloaded when you ask."));
+            m_removeMagic = new QPushButton(tr("Remove Magic Mask Models"));
+            m_removeMagic->setObjectName(QStringLiteral("AiMagicModelRemove"));
+            m_removeMagic->setToolTip(tr("Delete the downloaded Magic Mask models to free their "
+                                         "disk space."));
+            row->addWidget(m_downloadMagic);
+            row->addWidget(m_removeMagic);
+            row->addStretch(1);
+            layout->addLayout(row);
+            connect(m_downloadMagic, &QPushButton::clicked, this, [this] {
+                for (const matting::ModelInfo* m :
+                    {&magicmask::encoderModel(), &magicmask::decoderModel()}) {
+                    if (!matting::isInstalled(*m) && !ModelDownloadDialog::run(this, *m))
+                        break;
+                }
+                refresh();
+            });
+            connect(m_removeMagic, &QPushButton::clicked, this, [this] {
+                if (QMessageBox::question(this, tr("Remove Models"),
+                        tr("Remove the downloaded Magic Mask models? Magic Mask stops working "
+                           "until they are downloaded again."))
+                    != QMessageBox::Yes)
+                    return;
+                matting::removeModel(magicmask::encoderModel());
+                matting::removeModel(magicmask::decoderModel());
+                refresh();
+            });
+        }
         m_clear = new QPushButton(tr("Clear Matte Cache"));
         m_clear->setObjectName(QStringLiteral("AiMatteClear"));
         m_clear->setToolTip(tr("Delete the saved cut-outs. A clip is cut out again the next "
@@ -242,6 +277,20 @@ private:
             if (!m->memoryNote.isEmpty())
                 text += QStringLiteral("<p>%1</p>").arg(m->memoryNote.toHtmlEscaped());
         }
+        text += QStringLiteral("<p><b>%1</b> (%2)</p><p>%3</p>")
+                    .arg(tr("AI tool: Magic Mask"), tr("optional"),
+                        tr("Outlines a person or object that you click on and follows it through "
+                           "the clip, with a model that runs on this computer (two files)."));
+        for (const matting::ModelInfo* m : {&magicmask::encoderModel(), &magicmask::decoderModel()})
+            text += QStringLiteral("<p>%1 %2<br>%3 %4, %5 %6<br>%7 %8<br>%9 %10</p>")
+                        .arg(tr("Model:"), m->name.toHtmlEscaped(), tr("Size:"),
+                            matting::sizeText(m->sizeBytes), tr("Licence:"),
+                            m->licence.toHtmlEscaped(), tr("Source:"), link(m->sourceUrl),
+                            tr("Model file:"),
+                            matting::isInstalled(*m)
+                                ? tr("installed (%1)")
+                                      .arg(matting::sizeText(matting::installedBytes(*m)))
+                                : tr("not installed"));
         text += QStringLiteral("<p>%1 %2</p>")
                     .arg(tr("Runtime:"),
                         status.runtimeCompiled ? status.runtime : tr("not part of this build"));
@@ -255,6 +304,9 @@ private:
         m_downloadImage->setEnabled(
             !matting::isInstalled(matting::imageModel()) && status.runtimeCompiled);
         m_removeImage->setEnabled(matting::installedBytes(matting::imageModel()) > 0);
+        m_downloadMagic->setEnabled(!magicmask::modelsInstalled() && status.runtimeCompiled);
+        m_removeMagic->setEnabled(matting::installedBytes(magicmask::encoderModel()) > 0
+            || matting::installedBytes(magicmask::decoderModel()) > 0);
         const qint64 bytes = matting::MatteService::instance().cache().sizeBytes();
         m_cache->setText(tr("Matte cache: %1 (kept so a clip is cut out only once)")
                 .arg(matting::sizeText(bytes)));
@@ -267,6 +319,8 @@ private:
     QPushButton* m_remove = nullptr;
     QPushButton* m_downloadImage = nullptr;
     QPushButton* m_removeImage = nullptr;
+    QPushButton* m_downloadMagic = nullptr;
+    QPushButton* m_removeMagic = nullptr;
     QPushButton* m_clear = nullptr;
 };
 

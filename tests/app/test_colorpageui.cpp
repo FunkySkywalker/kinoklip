@@ -19,7 +19,10 @@
 #include "core/Timeline.h"
 #include "render/GradeEval.h"
 #include "ui/color/ColorBrowsers.h"
+#include "magicmask/MagicMaskModels.h"
+#include "magicmask/MagicMaskStore.h"
 #include "ui/color/ColorFrameSource.h"
+#include "ui/color/ColorMagicMask.h"
 #include "ui/color/ColorKeyframes.h"
 #include "ui/color/ColorNodeEditor.h"
 #include "ui/color/ColorSizing.h"
@@ -2446,6 +2449,119 @@ private slots:
         project.gallery()->addStill(still, g);
         project.gallery()->addStill(still, ClipGrade {});
         QVERIFY(project.save(path));
+    }
+
+    /// Spec 226: the Magic Mask palette with a stand-in model: tools, one-frame outline, following
+    /// forward, the mask on the node (one undo step), Invert, Softness, Clear.
+    void magicMaskPalette()
+    {
+        QTemporaryDir cache;
+        magicmask::MagicMaskStore::instance().setRoot(cache.path());
+        Fixture f;
+        f.showPage();
+        ColorPage* page = f.page();
+        auto* tab = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteTab_14"));
+        QVERIFY(tab);
+        QCOMPARE(tab->text(), QStringLiteral("Magic Mask"));
+        tab->click();
+        QCOMPARE(page->currentPalette(), ColorPage::Palette::MagicMask);
+        ColorMagicMaskPanel* mm = page->magicMask();
+        QVERIFY(mm && mm->isVisible());
+        // Without the models (CI has none) nothing can start, and the panel says why.
+        if (!magicmask::modelsInstalled()) {
+            QVERIFY(!mm->addButton()->isEnabled() && !mm->forwardButton()->isEnabled());
+            QVERIFY(!mm->addPrompt(QRectF(0.5, 0.5, 0, 0)));
+        }
+        QVERIFY(!mm->clearButton()->isEnabled());
+        QVERIFY(!mm->status().isEmpty());
+
+        // A stand-in model: the subject is the red square.
+        class Stand final : public magicmask::MaskSegmenter
+        {
+        public:
+            bool setImage(const QImage& rgb) override
+            {
+                m_image = rgb;
+                return !rgb.isNull();
+            }
+            QImage mask(const magicmask::PromptSet& p, const QImage&) override
+            {
+                QImage m(m_image.size(), QImage::Format_Grayscale8);
+                m.fill(0);
+                if (p.isEmpty())
+                    return m;
+                for (int y = 0; y < m.height(); ++y)
+                    for (int x = 0; x < m.width(); ++x)
+                        if (m_image.pixelColor(x, y) == QColor(220, 20, 20))
+                            m.scanLine(y)[x] = 255;
+                return m;
+            }
+
+        private:
+            QImage m_image;
+        };
+        mm->setSegmenterFactory([](QString*) { return std::make_unique<Stand>(); });
+        mm->setFrameSourceOverride([](int64_t frame, QSize size) {
+            QImage img(size, QImage::Format_ARGB32_Premultiplied);
+            img.fill(QColor(90, 90, 90));
+            QPainter p(&img);
+            p.fillRect(QRect(10 + int(frame), 60, 40, 40), QColor(220, 20, 20));
+            p.end();
+            auto fr = std::make_shared<RenderedFrame>();
+            fr->frame = frame;
+            fr->size = size;
+            fr->ok = true;
+            fr->image = img;
+            std::promise<RenderedFramePtr> pr;
+            pr.set_value(fr);
+            return pr.get_future();
+        });
+        QVERIFY(mm->addButton()->isEnabled() && mm->forwardButton()->isEnabled());
+
+        // Add Point turns the viewer's picker on; clicking the viewer outlines the subject.
+        f.project.timeline()->setPlayhead(0);
+        QCoreApplication::processEvents();
+        mm->addButton()->click();
+        QVERIFY(mm->toolActive() && page->overlay()->pickMode());
+        int steps = f.steps();
+        QVERIFY(mm->addPrompt(QRectF(30.0 / 320.0, 80.0 / 180.0, 0, 0)));
+        QVERIFY(mm->isRunning());
+        QTRY_VERIFY_WITH_TIMEOUT(!mm->isRunning(), 30000);
+        QCOMPARE(f.steps(), steps + 1); // "Magic Mask": the node got its mask
+        const quint64 clip = f.clips[0];
+        const GradeMagicMask magic = f.grade(clip).node(f.session()->selectedNode())->magic;
+        QVERIFY(magic.id != 0);
+        auto& store = magicmask::MagicMaskStore::instance();
+        QVERIFY(store.has(magic.id, 0));
+        QVERIFY(!store.has(magic.id, 1));
+
+        // Follow it to the end of the clip (50 frames).
+        mm->forwardButton()->click();
+        QVERIFY(mm->isRunning());
+        QVERIFY(mm->stopButton()->isEnabled() && !mm->forwardButton()->isEnabled());
+        QTRY_VERIFY_WITH_TIMEOUT(!mm->isRunning(), 60000);
+        int64_t first = 0, last = 0;
+        QVERIFY(store.range(magic.id, &first, &last));
+        QCOMPARE(first, int64_t(0));
+        QVERIFY(last >= 40); // the square leaves the picture near the end of the clip
+        const auto mask30 = store.get(magic.id, 30);
+        QVERIFY(mask30);
+        QCOMPARE(qGray(mask30->pixel(10 + 30 + 20, 80)), 255); // on the square at frame 30
+        QCOMPARE(qGray(mask30->pixel(10 + 20, 80)), 0); // where it was at frame 0
+
+        // Invert and Softness are saved on the node, one undo step each.
+        steps = f.steps();
+        mm->invertBox()->click();
+        QCOMPARE(f.steps(), steps + 1);
+        QVERIFY(f.grade(clip).node(f.session()->selectedNode())->magic.invert);
+        f.project.undoStack()->undo();
+        QVERIFY(!f.grade(clip).node(f.session()->selectedNode())->magic.invert);
+
+        // Clear removes the node's mask and its pictures.
+        mm->clearButton()->click();
+        QCOMPARE(f.grade(clip).node(f.session()->selectedNode())->magic.id, quint64(0));
+        QVERIFY(!store.get(magic.id, 0));
+        magicmask::MagicMaskStore::instance().setRoot(QString());
     }
 };
 

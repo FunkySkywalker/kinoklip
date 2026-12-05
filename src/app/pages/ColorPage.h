@@ -44,6 +44,7 @@ class HdrPanel;
 class SizingPanel;
 class ColorKeyframesPanel;
 class ColorTrackerPanel;
+class ColorMagicMaskPanel;
 class PanelFrame;
 class PrimariesPanel;
 class QualifierPanel;
@@ -89,7 +90,8 @@ public:
         Warper,
         Hdr,
         Sizing,
-        Keyframes
+        Keyframes,
+        MagicMask ///< Magic Mask (Optional AI, spec 226); last so the ids of the others stay
     };
 
     explicit ColorPage(AppContext& ctx, QWidget* parent = nullptr);
@@ -120,6 +122,7 @@ public:
     [[nodiscard]] SizingPanel* sizing() const { return m_sizing; }
     [[nodiscard]] ColorKeyframesPanel* keyframes() const { return m_keyframes; }
     [[nodiscard]] ColorTrackerPanel* tracker() const { return m_tracker; }
+    [[nodiscard]] ColorMagicMaskPanel* magicMask() const { return m_magicMask; }
     [[nodiscard]] KeyPanel* keyPanel() const { return m_key; }
     [[nodiscard]] ScopesPanel* scopes() const { return m_scopes; }
     [[nodiscard]] ScopeFeeder* scopeFeeder() const { return m_feeder; }
@@ -134,6 +137,8 @@ public:
     /// Shows palette @p palette (the tab buttons do the same).
     void showPalette(Palette palette);
     /// The viewer eyedropper: the Curves palette's pick when it is on, else the qualifier's.
+    /// Turns the viewer's picker on while a picker palette needs it.
+    void syncViewerPick();
     void pickFromViewer(const QRectF& frameRect);
     void pickCurve(const QRectF& frameRect);
     [[nodiscard]] Palette currentPalette() const;
@@ -229,6 +234,7 @@ private:
     SizingPanel* m_sizing = nullptr;
     ColorKeyframesPanel* m_keyframes = nullptr;
     ColorTrackerPanel* m_tracker = nullptr;
+    ColorMagicMaskPanel* m_magicMask = nullptr;
     KeyPanel* m_key = nullptr;
     ColorGallery* m_gallery = nullptr;
     ColorClipStrip* m_strip = nullptr;

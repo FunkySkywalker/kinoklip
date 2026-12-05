@@ -64,6 +64,43 @@ private:
     QImage m_image;
 };
 
+/// Like ColourSegmenter, but with a hint it answers a 3 x 3 blob (a model that drifts); asked
+/// with the box alone it finds the whole subject.
+class DriftingSegmenter final : public MaskSegmenter
+{
+public:
+    bool setImage(const QImage& rgb) override
+    {
+        m_image = rgb;
+        return !rgb.isNull();
+    }
+    QImage mask(const PromptSet& prompts, const QImage& prior) override
+    {
+        QImage m(m_image.size(), QImage::Format_Grayscale8);
+        m.fill(0);
+        if (!prior.isNull() && !prompts.points.isEmpty()) {
+            ++drifted;
+            for (int y = 40; y < 43; ++y)
+                for (int x = 20; x < 23; ++x)
+                    m.scanLine(y)[x] = 255;
+            return m;
+        }
+        ++recovered;
+        if (prompts.box.isNull() && prompts.points.isEmpty())
+            return m;
+        // (A real model finds the subject near the box; the stand-in looks at the whole picture.)
+        for (int y = 0; y < m.height(); ++y)
+            for (int x = 0; x < m.width(); ++x)
+                if (m_image.pixelColor(x, y) == QColor(220, 20, 20))
+                    m.scanLine(y)[x] = 255;
+        return m;
+    }
+    int drifted = 0, recovered = 0;
+
+private:
+    QImage m_image;
+};
+
 QImage truth(int frame)
 {
     QImage m(kW, kH, QImage::Format_Grayscale8);
@@ -134,6 +171,21 @@ private slots:
         QCOMPARE(masks.size(), 11);
         QVERIFY(masks.contains(0) && masks.contains(10) && !masks.contains(11));
         QVERIFY(maskIou(masks[0], truth(0)) > 0.95);
+    }
+
+    void aDriftingModelIsAskedAgainWithTheBox()
+    {
+        DriftingSegmenter seg;
+        PromptSet prompts;
+        prompts.box = QRect(5, 25, 40, 36); // around the square of frame 0 (x 10..33, y 30..53)
+        PropagateOptions o;
+        o.lastFrame = 6;
+        const auto masks = propagate(seg, frameWithSquare, prompts, Direction::Forward, o);
+        QCOMPARE(masks.size(), 7);
+        QVERIFY(seg.drifted >= 6);
+        for (auto it = masks.begin(); it != masks.end(); ++it)
+            QVERIFY2(
+                maskIou(it.value(), truth(it.key())) > 0.9, qPrintable(QString::number(it.key())));
     }
 
     void stopsWhenTheSubjectLeaves()

@@ -15,6 +15,7 @@
 #include "ui/color/ColorKeyframes.h"
 #include "ui/color/ColorSizing.h"
 #include "ui/color/ColorLightbox.h"
+#include "ui/color/ColorMagicMask.h"
 #include "ui/color/ColorTracker.h"
 #include "ui/color/ColorNodeEditor.h"
 #include "ui/color/ColorPalettes.h"
@@ -457,9 +458,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     connect(m_ctx.project->powerGrades()->gallery(), &GradeGallery::changed, this,
         &ColorPage::updateWipe);
     connect(m_overlay, &ColorViewerOverlay::pickRequested, this, &ColorPage::pickFromViewer);
-    auto syncPickMode = [this] {
-        m_overlay->setPickMode(m_qualifier->pickMode().has_value() || m_curves->pickActive());
-    };
+    auto syncPickMode = [this] { syncViewerPick(); };
     connect(m_qualifier, &QualifierPanel::pickModeChanged, this, syncPickMode);
     connect(m_curves, &ColorCurvesPanel::pickModeChanged, this, syncPickMode);
     connect(m_qualifier, &QualifierPanel::highlightModeChanged, this, &ColorPage::refreshPictures);
@@ -664,6 +663,12 @@ void ColorPage::buildPalettes()
     m_tracker = new ColorTrackerPanel(m_session, m_ctx.playback, m_ctx.project);
     setPanelInfo(m_tracker, tr("Tracker"),
         tr("Track a window so it follows the subject, or stabilize the clip."));
+    m_magicMask = new ColorMagicMaskPanel(m_session, m_ctx.playback, m_ctx.project);
+    setPanelInfo(m_magicMask, tr("Magic Mask"),
+        tr("Outline a person or object (Optional AI) and follow it through the clip; the mask "
+           "limits the current node."));
+    connect(m_magicMask, &ColorMagicMaskPanel::toolChanged, this, [this] { syncViewerPick(); });
+    connect(m_magicMask, &ColorMagicMaskPanel::maskChanged, this, &ColorPage::refreshPictures);
     m_rgbMixer = new RgbMixerPanel(m_session);
     setPanelInfo(m_rgbMixer, tr("RGB Mixer"),
         tr("Mix the red, green and blue channels of the current node, or make it monochrome."));
@@ -688,11 +693,12 @@ void ColorPage::buildPalettes()
            "Dynamic keys change smoothly to the next one."));
     const QStringList names {tr("Primaries"), tr("Curves"), tr("Qualifier"), tr("Windows"),
         tr("LUTs"), tr("Blur"), tr("Tracker"), tr("RGB Mixer"), tr("AgX"), tr("Log"),
-        tr("Color Warper"), tr("HDR"), tr("Sizing"), tr("Keyframes")};
+        tr("Color Warper"), tr("HDR"), tr("Sizing"), tr("Keyframes"), tr("Magic Mask")};
     const QList<ColorGlyph> glyphs {ColorGlyph::Primaries, ColorGlyph::Curves,
         ColorGlyph::Qualifier, ColorGlyph::Windows, ColorGlyph::Luts, ColorGlyph::Blur,
         ColorGlyph::Tracker, ColorGlyph::RgbMixer, ColorGlyph::Agx, ColorGlyph::Log,
-        ColorGlyph::Warper, ColorGlyph::Hdr, ColorGlyph::Sizing, ColorGlyph::Keyframes};
+        ColorGlyph::Warper, ColorGlyph::Hdr, ColorGlyph::Sizing, ColorGlyph::Keyframes,
+        ColorGlyph::Qualifier}; // no Magic Mask icon yet: it shares the picker glyph
     // Resolve's icon bar in two groups above their own panels: the wheel palettes (left) and the
     // secondary tools (centre); keyframes sit with the scopes (right, built by the constructor).
     const QList<QList<int>> groups {
@@ -700,14 +706,14 @@ void ColorPage::buildPalettes()
             int(Palette::Agx)},
         {int(Palette::Curves), int(Palette::Warper), int(Palette::Qualifier),
             int(Palette::Windows), int(Palette::Tracker), int(Palette::Blur),
-            int(Palette::Sizing), int(Palette::Luts)}};
+            int(Palette::Sizing), int(Palette::Luts), int(Palette::MagicMask)}};
     const QMap<int, QWidget*> widgets {{int(Palette::Primaries), m_primaries},
         {int(Palette::Curves), m_curves}, {int(Palette::Qualifier), m_qualifier},
         {int(Palette::Windows), m_windows}, {int(Palette::Luts), m_luts},
         {int(Palette::Blur), m_blur}, {int(Palette::Tracker), m_tracker},
         {int(Palette::RgbMixer), m_rgbMixer}, {int(Palette::Agx), m_agx},
         {int(Palette::Log), m_log}, {int(Palette::Warper), m_warper}, {int(Palette::Hdr), m_hdr},
-        {int(Palette::Sizing), m_sizing}};
+        {int(Palette::Sizing), m_sizing}, {int(Palette::MagicMask), m_magicMask}};
     PanelFrame* frames[2] {};
     for (int col = 0; col < 2; ++col) {
         auto* stack = new QStackedWidget;
@@ -800,7 +806,8 @@ ColorPage::Palette ColorPage::paletteOfColumn(int column) const
     static const Palette kLeft[] {Palette::Primaries, Palette::RgbMixer, Palette::Log,
         Palette::Hdr, Palette::Agx};
     static const Palette kCentre[] {Palette::Curves, Palette::Warper, Palette::Qualifier,
-        Palette::Windows, Palette::Tracker, Palette::Blur, Palette::Sizing, Palette::Luts};
+        Palette::Windows, Palette::Tracker, Palette::Blur, Palette::Sizing, Palette::Luts,
+        Palette::MagicMask};
     if (column == 2)
         return Palette::Keyframes;
     const int i = m_columnStack[column]->currentIndex();
@@ -858,6 +865,9 @@ void ColorPage::resetPalette(Palette p)
     case Palette::Keyframes:
         m_keyframes->resetAll();
         break;
+    case Palette::MagicMask:
+        m_magicMask->resetAll();
+        break;
     }
 }
 
@@ -878,7 +888,8 @@ void ColorPage::showPalette(Palette palette)
         static const QList<Palette> kLeft {Palette::Primaries, Palette::RgbMixer, Palette::Log,
             Palette::Hdr, Palette::Agx};
         static const QList<Palette> kCentre {Palette::Curves, Palette::Warper, Palette::Qualifier,
-            Palette::Windows, Palette::Tracker, Palette::Blur, Palette::Sizing, Palette::Luts};
+            Palette::Windows, Palette::Tracker, Palette::Blur, Palette::Sizing, Palette::Luts,
+        Palette::MagicMask};
         const qsizetype left = kLeft.indexOf(palette);
         const int col = left >= 0 ? 0 : 1;
         m_columnStack[col]->setCurrentIndex(int(col == 0 ? left : kCentre.indexOf(palette)));
@@ -894,6 +905,8 @@ void ColorPage::showPalette(Palette palette)
         m_primaries->wheelsButton()->setVisible(primaries);
         m_primaries->barsButton()->setVisible(primaries);
     }
+    if (m_overlay)
+        syncViewerPick();
     // The window handles follow the palette picked last (Windows or Tracker), as before.
     m_overlay->setWindowControls(palette == Palette::Windows || palette == Palette::Tracker);
 }
@@ -1212,8 +1225,20 @@ void ColorPage::refreshPictures()
     m_overlay->setHighlightImage(highlight);
 }
 
+void ColorPage::syncViewerPick()
+{
+    // The viewer's eyedropper / rectangle serves the Qualifier and Curves pickers and, while one
+    // of its tools is on, the Magic Mask palette.
+    m_overlay->setPickMode(m_qualifier->pickMode().has_value() || m_curves->pickActive()
+        || (m_magicMask && m_magicMask->toolActive() && m_current == Palette::MagicMask));
+}
+
 void ColorPage::pickFromViewer(const QRectF& frameRect)
 {
+    if (m_magicMask && m_magicMask->toolActive() && currentPalette() == Palette::MagicMask) {
+        m_magicMask->addPrompt(frameRect);
+        return;
+    }
     // The curves eyedropper owns the viewer while the Curves palette is shown with Pick on.
     if (currentPalette() == Palette::Curves && m_curves->pickActive())
         pickCurve(frameRect);

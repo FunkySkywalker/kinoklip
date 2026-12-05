@@ -43,6 +43,8 @@ struct PropagateOptions
     double minCoverage = 0.0005; ///< a mask smaller than this ends the track (subject left)
     /// Edge refinement after the model (guided filter, MatteMath.h); 0 = off.
     int refineRadius = 0;
+    /// Called with every finished mask (before the next frame is started); optional.
+    std::function<void(int frame, const QImage& mask)> onMask;
 };
 
 /// Frame picture by frame number (Format_RGB888); null image = cannot decode.

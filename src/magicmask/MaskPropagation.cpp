@@ -5,12 +5,15 @@
 
 #include <algorithm>
 #include <climits>
+#include <cmath>
 #include <vector>
 
 namespace kk::magicmask {
 
 namespace {
 constexpr uchar kOn = 128;
+/// The mask size change from one frame to the next that counts as a drift.
+constexpr double kDriftLow = 0.4, kDriftHigh = 2.5;
 /// Distance transform is taken on a picture at most this wide: the point only needs to be deep
 /// inside the mask, not exact.
 constexpr int kDistanceEdge = 160;
@@ -152,11 +155,30 @@ QMap<int, QImage> propagate(MaskSegmenter& segmenter, const FrameSource& frames,
         QImage m = segmenter.mask(current, prior);
         if (m.isNull())
             break;
+        // A model that drifts onto a part of the subject (or the background) shows as a sudden
+        // change of the mask's size: ask again with the box alone and no hint, keep the answer
+        // that is closer to the neighbour's size.
+        if (!prior.isNull() && !current.box.isNull()) {
+            const double before = coverage(prior);
+            auto deviation = [before](double c) {
+                return c <= 0.0 || before <= 0.0 ? 1e9 : std::abs(std::log(c / before));
+            };
+            const double after = coverage(m);
+            if (before > 0.0 && (after < before * kDriftLow || after > before * kDriftHigh)) {
+                PromptSet boxOnly;
+                boxOnly.box = current.box;
+                const QImage alt = segmenter.mask(boxOnly, QImage());
+                if (!alt.isNull() && deviation(coverage(alt)) < deviation(after))
+                    m = alt;
+            }
+        }
         if (o.refineRadius > 0)
             m = matting::refineMatte(m, picture, o.refineRadius, 0.001f);
         if (coverage(m) < o.minCoverage)
             break;
         result.insert(f, m);
+        if (o.onMask)
+            o.onMask(f, m);
         prior = m;
         current = promptsFromMask(m);
         ++done;

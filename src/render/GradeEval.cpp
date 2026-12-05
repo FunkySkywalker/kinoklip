@@ -157,6 +157,10 @@ PreparedGrade prepareGrade(const ClipGrade& grade, int64_t frame, const PictureG
                         p.magicRect[1] = geometry.originY;
                         p.magicRect[2] = geometry.width;
                         p.magicRect[3] = geometry.height;
+                    } else {
+                        // The mask has no picture (yet, or its files are gone): the node
+                        // limits itself to nothing instead of grading the whole picture.
+                        p.mix = 0.0f;
                     }
                 }
                 p.keyed = n.qualifier.enabled || !p.windows.empty() || p.magic;
