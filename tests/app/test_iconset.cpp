@@ -80,6 +80,38 @@ private slots:
             render(QStringLiteral(":/icons/blade.svg"), 32, &tint));
     }
 
+    void everyPanelTabHasAKinoklipIconThatBreezeDoesNotShow()
+    {
+        const QStringList names = {"panel_media_pool", "panel_effects", "panel_edit_index",
+            "panel_keyframes", "panel_inspector", "panel_metadata", "panel_mixer", "panel_gallery",
+            "panel_luts", "panel_clips", "panel_timeline", "panel_nodes", "panel_spline",
+            "panel_lightbox", "panel_scopes"};
+        for (const QString& name : names) {
+            QVERIFY2(hasKinoklipIcon(name), qPrintable(name));
+            style::setResolveLookOverride(1);
+            const QIcon ic = icon(name);
+            for (qreal dpr : {1.0, 2.0}) {
+                QPixmap pm = ic.pixmap(QSize(18, 18), dpr);
+                QCOMPARE(pm.size(), QSize(int(18 * dpr), int(18 * dpr)));
+                QVERIFY2(!pm.isNull(), qPrintable(name));
+            }
+            setKinoklip(true);
+            const QImage fresh = ic.pixmap(QSize(32, 32)).toImage();
+            const QColor tint = QGuiApplication::palette().color(QPalette::WindowText);
+            QCOMPARE(fresh.convertToFormat(QImage::Format_ARGB32_Premultiplied),
+                render(QStringLiteral(":/icons/kinoklip/%1.svg").arg(name), 32, &tint));
+            // Disabled is faded, hovered keeps the text colour.
+            QVERIFY(ic.pixmap(QSize(32, 32), QIcon::Disabled).toImage() != fresh);
+            // Resolve look off: the older icon (or a theme icon), never the Kinoklip drawing.
+            style::setResolveLookOverride(0);
+            setKinoklip(false);
+            const QIcon older = icon(name);
+            QVERIFY2(older.isNull() || older.pixmap(QSize(32, 32)).toImage() != fresh,
+                qPrintable(name));
+        }
+        style::setResolveLookOverride(-1);
+    }
+
     void oneIconObjectFollowsTheStyle()
     {
         // The set is chosen at paint time: an icon made under one style follows a switch.

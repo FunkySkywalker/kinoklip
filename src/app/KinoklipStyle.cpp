@@ -301,6 +301,23 @@ QSize KinoklipStyle::sizeFromContents(
     return s;
 }
 
+QIcon KinoklipStyle::standardIcon(
+    StandardPixmap icon, const QStyleOption* option, const QWidget* widget) const
+{
+    switch (icon) {
+    case SP_MessageBoxInformation:
+    case SP_MessageBoxWarning:
+    case SP_MessageBoxCritical:
+    case SP_MessageBoxQuestion:
+        if (tk::resolveLook())
+            return {};
+        break;
+    default:
+        break;
+    }
+    return QProxyStyle::standardIcon(icon, option, widget);
+}
+
 int KinoklipStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget, QStyleHintReturn* returnData) const
 {
     switch (hint) {

@@ -18,6 +18,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -76,6 +77,29 @@ private:
 private slots:
     void initTestCase()
     {
+        QApplication::setStyle(new KinoklipStyle);
+    }
+
+    void messageBoxesShowNoIconUnderTheResolveLook()
+    {
+        for (int look : {1, 0}) {
+            tk::setResolveLookOverride(look);
+            QApplication::setStyle(new KinoklipStyle);
+            for (auto sp : {QStyle::SP_MessageBoxInformation, QStyle::SP_MessageBoxWarning,
+                     QStyle::SP_MessageBoxCritical, QStyle::SP_MessageBoxQuestion})
+                QCOMPARE(QApplication::style()->standardIcon(sp).isNull(), look == 1);
+            QMessageBox box(QMessageBox::Question, QStringLiteral("Save"), QStringLiteral("Save?"),
+                QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+            box.show();
+            QLabel* iconLabel = box.findChild<QLabel*>(QStringLiteral("qt_msgboxex_icon_label"));
+            QVERIFY(iconLabel);
+            QCOMPARE(iconLabel->isVisible(), look == 0);
+            if (qEnvironmentVariableIsSet("KK_SAVE_DIALOG")) // screenshots for the report
+                box.grab().save(qEnvironmentVariable("KK_SAVE_DIALOG") + QStringLiteral("/dialog-look%1.png").arg(look));
+            // Other standard icons are untouched.
+            QVERIFY(!QApplication::style()->standardIcon(QStyle::SP_DialogOkButton).isNull());
+        }
+        tk::setResolveLookOverride(-1);
         QApplication::setStyle(new KinoklipStyle);
     }
 
