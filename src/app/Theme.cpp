@@ -664,6 +664,32 @@ public:
         m_note->setVisible(!m_note->text().isEmpty());
         form->addRow(QString(), m_note);
 
+        // Page navigation (Workspace > Show Page Navigation, Page Bar): the actions own the state.
+        m_pageBar = new QComboBox;
+        m_pageBar->setObjectName(QStringLiteral("PageBarCombo"));
+        m_pageBar->addItem(QCoreApplication::translate("kk::theme", "Icons and labels"),
+            QStringLiteral("view.page_bar_labels"));
+        m_pageBar->addItem(QCoreApplication::translate("kk::theme", "Icons only"),
+            QStringLiteral("view.page_bar_icons"));
+        m_pageBar->addItem(QCoreApplication::translate("kk::theme", "Hidden"),
+            QStringLiteral("hidden"));
+        m_pageBar->setToolTip(QCoreApplication::translate("kk::theme",
+            "What the page navigation shows. Icons only makes it much shorter; Hidden removes "
+            "it (the page shortcuts and Workspace > Switch to Page still work)."));
+        form->addRow(QCoreApplication::translate("kk::theme", "Page navigation"), m_pageBar);
+        m_pagePlace = new QComboBox;
+        m_pagePlace->setObjectName(QStringLiteral("PagePlacementCombo"));
+        m_pagePlace->addItem(QCoreApplication::translate("kk::theme", "Bar at the bottom"),
+            QStringLiteral("view.page_bar_bottom"));
+        m_pagePlace->addItem(QCoreApplication::translate("kk::theme", "Menu bar (drop-down)"),
+            QStringLiteral("view.page_bar_menu"));
+        m_pagePlace->setToolTip(QCoreApplication::translate("kk::theme",
+            "Where the page switcher sits. The bar at the bottom is as in DaVinci Resolve; the "
+            "menu bar puts a small drop-down at the right end of the menus and gives the timeline "
+            "the height of the bar. Not available with a global (desktop) menu bar."));
+        form->addRow(QCoreApplication::translate("kk::theme", "Page switcher"), m_pagePlace);
+        syncPageBar();
+
         m_resolve = new QCheckBox(QCoreApplication::translate("kk::theme", "Resolve look"));
         m_resolve->setObjectName(QStringLiteral("ResolveLookCheck"));
         m_resolve->setChecked(style::resolveLook());
@@ -695,10 +721,45 @@ public:
         }
         m_note->setText(styleNote());
         m_note->setVisible(!m_note->text().isEmpty());
+        applyPageBar();
         updateResolveNote();
     }
 
 private:
+    QAction* registered(const QString& id) const
+    {
+        return m_registry.contains(id) ? m_registry.action(id) : nullptr;
+    }
+    /// Shows what the Workspace actions say.
+    void syncPageBar()
+    {
+        const QAction* shown = registered(QStringLiteral("view.show_page_navigation"));
+        const QAction* icons = registered(QStringLiteral("view.page_bar_icons"));
+        const QAction* menu = registered(QStringLiteral("view.page_bar_menu"));
+        m_pageBar->setCurrentIndex(shown && !shown->isChecked() ? 2 : icons && icons->isChecked() ? 1 : 0);
+        m_pagePlace->setCurrentIndex(menu && menu->isChecked() ? 1 : 0);
+        if (menu)
+            m_pagePlace->setEnabled(menu->isEnabled());
+    }
+    /// Triggers the actions whose state differs from the choice.
+    void applyPageBar()
+    {
+        const auto choose = [this](const QString& id) {
+            QAction* a = registered(id);
+            if (a && !a->isChecked())
+                a->trigger(); // the main window stores it and applies it at once
+        };
+        const int content = m_pageBar->currentIndex();
+        QAction* shown = registered(QStringLiteral("view.show_page_navigation"));
+        if (shown && shown->isChecked() != (content != 2))
+            shown->trigger();
+        if (content != 2)
+            choose(content == 1 ? QStringLiteral("view.page_bar_icons") : QStringLiteral("view.page_bar_labels"));
+        choose(m_pagePlace->currentIndex() == 1 ? QStringLiteral("view.page_bar_menu")
+                                                : QStringLiteral("view.page_bar_bottom"));
+    }
+    QComboBox* m_pageBar = nullptr;
+    QComboBox* m_pagePlace = nullptr;
     void updateResolveNote()
     {
         // The scheme and style are the look's own while it runs; the choices wait.

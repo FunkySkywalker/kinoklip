@@ -749,7 +749,13 @@ void KinoklipStyle::drawControl(ControlElement element, const QStyleOption* o, Q
         const QColor fg = !enabled ? c.menuTextDisabled : selected ? c.menuTextSel : c.menuText;
         const QRect r = item->rect;
         const QRect col(r.left() + 7, r.top(), 9, r.height());
-        if (item->checkType != QStyleOptionMenuItem::NotCheckable && item->checked) {
+        // Menus with the property kkIconChecked (the page switcher) keep the icon of the checked
+        // entry and show the check as a band behind it, as Resolve marks the current page.
+        const bool iconChecked = widget && widget->property("kkIconChecked").toBool()
+            && !item->icon.isNull();
+        if (iconChecked && item->checked && !selected)
+            p->fillRect(item->rect, c.menuHighlight);
+        if (item->checkType != QStyleOptionMenuItem::NotCheckable && item->checked && !iconChecked) {
             p->setRenderHint(QPainter::Antialiasing);
             if (item->checkType == QStyleOptionMenuItem::Exclusive) {
                 p->setPen(Qt::NoPen);

@@ -541,6 +541,15 @@ const ActionSpec kActions[] = {
     {"settings", "view.fullscreen",    QT_TRANSLATE_NOOP("kk::StandardActions", "&Full Screen Window"), "", true},
     {"settings", "view.reset_ui_layout", QT_TRANSLATE_NOOP("kk::StandardActions", "&Reset UI Layout")},
     // Resolve's Workspace > Layout Presets: the panels and sizes of every page under a name.
+    // Resolve: Workspace > Show Page Navigation (the page bar at the bottom); the submenu is ours:
+    // the bar's contents (Resolve has them in the bar's right-click menu) and where it sits.
+    {"settings", "view.show_page_navigation", QT_TRANSLATE_NOOP("kk::StandardActions", "Show Page &Navigation"), "", true},
+    {"settings", ">settings.page_bar", QT_TRANSLATE_NOOP("kk::StandardActions", "Page &Bar")},
+    {"settings.page_bar", "view.page_bar_labels", QT_TRANSLATE_NOOP("kk::StandardActions", "Show Icons and &Labels"), "", true},
+    {"settings.page_bar", "view.page_bar_icons", QT_TRANSLATE_NOOP("kk::StandardActions", "Show &Icons Only"), "", true},
+    {"settings.page_bar", "-"},
+    {"settings.page_bar", "view.page_bar_bottom", QT_TRANSLATE_NOOP("kk::StandardActions", "Page Bar at the &Bottom"), "", true},
+    {"settings.page_bar", "view.page_bar_menu", QT_TRANSLATE_NOOP("kk::StandardActions", "Page Switcher in the &Menu Bar"), "", true},
     {"settings", ">settings.layouts",  QT_TRANSLATE_NOOP("kk::StandardActions", "&Layout Presets")},
     {"settings.layouts", "settings.layout_save", QT_TRANSLATE_NOOP("kk::StandardActions", "&Save Layout as Preset…")},
     {"settings.layouts", ">settings.layout_load", QT_TRANSLATE_NOOP("kk::StandardActions", "&Load Layout Preset")},

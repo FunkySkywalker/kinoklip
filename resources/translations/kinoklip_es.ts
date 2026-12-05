@@ -25260,6 +25260,30 @@ Importar archivos con %1 o soltarlos aquí.</translation>
         <source>Restore Project Archive…</source>
         <translation>Restaurar archivo de proyecto…</translation>
     </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>Barra de páginas</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>Mostrar navegación de páginas</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>Iconos y etiquetas</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>Solo iconos</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>Barra abajo</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>Selector en la barra de menús</translation>
+    </message>
 </context>
 <context>
     <name>kk::MetadataPanel</name>
