@@ -23657,6 +23657,10 @@ Importar archivos con %1 o soltarlos aquí.</translation>
 <context>
     <name>kk::MenuLayouts</name>
     <message>
+        <source>Color Page</source>
+        <translation>Página Color</translation>
+    </message>
+    <message>
         <source>Resolve Look</source>
         <translation>Aspecto Resolve</translation>
     </message>

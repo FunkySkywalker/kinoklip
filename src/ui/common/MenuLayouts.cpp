@@ -170,11 +170,13 @@ Menu viewMenu()
             A("view.toggle_edit_index"),
             A("view.toggle_keyframes"),
             S(),
-            A("view.toggle_clips"),
-            A("view.toggle_nodes"),
-            A("view.toggle_gallery"),
-            A("view.show_luts"),
-            A("view.toggle_scopes"),
+            M("Color Page", {
+                A("view.toggle_clips"),
+                A("view.toggle_nodes"),
+                A("view.toggle_gallery"),
+                A("view.show_luts"),
+                A("view.toggle_scopes"),
+            }),
         }),
         M("Viewer", {
             A("view.single_viewer", "Single Viewer"),
