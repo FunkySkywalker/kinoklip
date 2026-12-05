@@ -127,7 +127,9 @@ bool isAllowedDownloadUrl(const QUrl& url)
     const QString host = url.host().toLower();
     return host == QLatin1String("github.com")
         || host == QLatin1String("objects.githubusercontent.com")
-        || host == QLatin1String("release-assets.githubusercontent.com");
+        || host == QLatin1String("release-assets.githubusercontent.com")
+        // Hugging Face serves the MobileSAM files of Magic Mask (spec 226) from here.
+        || host == QLatin1String("huggingface.co") || host.endsWith(QLatin1String(".hf.co"));
 }
 
 bool installDownloaded(const ModelInfo& model, const QString& partPath, QString* why)
