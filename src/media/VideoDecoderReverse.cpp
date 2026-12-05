@@ -18,6 +18,7 @@ extern "C" {
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <limits>
 
 namespace kk::media {
@@ -229,11 +230,7 @@ bool VideoDecoder::Impl::holdsRequestedTime(int64_t pts, int64_t endTs) const
 {
     // The asked-for times are lastRequestTs - k * strideTs; is one of them in [pts, endTs)?
     auto floorDiv = [](int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
-    // A request that falls one tick before a frame's start (rounding) belongs to the frame before
-    // it, and the step is only equal within a tick or two: the frame keeps a small margin.
-    const int64_t margin = std::max<int64_t>(1, frameStepTs / 16);
-    return floorDiv(lastRequestTs - pts + margin, strideTs)
-        > floorDiv(lastRequestTs - endTs - margin, strideTs);
+    return floorDiv(lastRequestTs - pts, strideTs) > floorDiv(lastRequestTs - endTs, strideTs);
 }
 
 void VideoDecoder::Impl::collectCurrent(int64_t endTs, bool force)
@@ -363,6 +360,15 @@ std::shared_ptr<const VideoFrame> VideoDecoder::Impl::reverseFrame(int64_t ts)
             if (auto current = currentVideoFrame()) {
                 return current;
             }
+        }
+    }
+    if (reverseAhead && strideTs > 0 && !rev.empty() && ts >= rev.front().ts) {
+        // Playback: a frame the stretch skipped (the steps are not perfectly even): show the
+        // kept frame before it instead of dropping the cache and decoding on the render thread.
+        auto it = std::upper_bound(rev.begin(), rev.end(), ts,
+            [](int64_t value, const CachedFrame& f) { return value < f.ts; });
+        if (it != rev.begin()) {
+            return std::prev(it)->video;
         }
     }
     if (strideTs > 0 && !rev.empty() && ts >= rev.front().ts) {
