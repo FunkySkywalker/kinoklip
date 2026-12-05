@@ -229,38 +229,34 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
     });
 
     // ---- Pages (extension point: new pages are added here) ----
-    m_mediaPage = new MediaPage(ctx);
-    startuptrace::mark("MainWindow: MediaPage done");
-    m_editPage = new EditPage(ctx);
-    startuptrace::mark("MainWindow: EditPage done");
-    // The Cut page edits with the Edit page's timeline controller (one tool / target state).
-    m_cutPage = new CutPage(ctx, m_editPage->timeline()->controller());
-    startuptrace::mark("MainWindow: CutPage done");
-    // The Audio page too: one tool / target state for every timeline view.
-    m_audioPage = new AudioPage(ctx, m_editPage->timeline()->controller());
-    startuptrace::mark("MainWindow: AudioPage done");
-    m_compositingPage = new CompositingPage(ctx);
-    startuptrace::mark("MainWindow: CompositingPage done");
-    m_colorPage = new ColorPage(ctx);
-    startuptrace::mark("MainWindow: ColorPage done");
-    m_deliverPage = new DeliverPage(ctx, m_editPage->timeline()->controller());
-    startuptrace::mark("MainWindow: DeliverPage done");
-    // The page bar in Resolve's order; pages not built yet are disabled placeholders.
-    const QHash<QString, Page*> built {{QStringLiteral("media"), m_mediaPage},
-        {QStringLiteral("cut"), m_cutPage}, {QStringLiteral("edit"), m_editPage},
-        {QStringLiteral("compositing"), m_compositingPage}, {QStringLiteral("color"), m_colorPage},
-        {QStringLiteral("audio"), m_audioPage}, {QStringLiteral("deliver"), m_deliverPage}};
-    for (const PageSlot& slot : kPageSlots) {
-        const QString actionId = QLatin1String(slot.actionId);
-        Page* page = slot.pageId ? built.value(QLatin1String(slot.pageId)) : nullptr;
-        if (page) {
-            addPage(page, actionId);
-            continue;
+    {
+        const auto idOf = [](const PageSlot& slot) { return QLatin1String(slot.pageId); };
+        // The Edit page first: the Cut, Audio and Deliver pages work with its timeline controller.
+        Page* const editPage = createPage(QStringLiteral("edit"));
+        for (const PageSlot& slot : kPageSlots) {
+            const QString actionId = QLatin1String(slot.actionId);
+            if (!slot.pageId) {
+                QAction* placeholder = ctx.actions->action(actionId);
+                placeholder->setToolTip(
+                    tr("%1 page — coming in a later version").arg(placeholder->iconText()));
+                m_pageBar->addPageAction(placeholder);
+                continue;
+            }
+            const QString pageId = idOf(slot);
+            if (m_options.lazyPages && pageId != QLatin1String("edit")) {
+                // Only the button now; the page is built on first use or right after start-up.
+                QAction* action = ctx.actions->action(actionId);
+                if (!action)
+                    continue;
+                action->setCheckable(true);
+                m_pageActions->addAction(action);
+                m_pageBar->addPageAction(action);
+                connect(action, &QAction::triggered, this, [this, pageId] { setCurrentPage(pageId); });
+                m_deferredPages.insert(pageId, actionId);
+                continue;
+            }
+            addPage(pageId == QLatin1String("edit") ? editPage : createPage(pageId), actionId);
         }
-        QAction* placeholder = ctx.actions->action(actionId);
-        placeholder->setToolTip(
-            tr("%1 page — coming in a later version").arg(placeholder->iconText()));
-        m_pageBar->addPageAction(placeholder);
     }
     // Right end of the page bar: Project Manager and Project Settings, where R21 has them.
     for (const auto& [id, glyph] : {std::pair {"file.project_manager", "project_home"},
@@ -374,23 +370,134 @@ BugReportDialog* MainWindow::showBugReportDialog()
     return m_bugReport;
 }
 
+Page* MainWindow::createPage(const QString& pageId)
+{
+    AppContext& ctx = m_ctx;
+    Page* page = nullptr;
+    if (pageId == QLatin1String("media")) {
+        m_mediaPage = new MediaPage(ctx);
+        page = m_mediaPage;
+    } else if (pageId == QLatin1String("edit")) {
+        m_editPage = new EditPage(ctx);
+        page = m_editPage;
+    } else if (pageId == QLatin1String("cut")) {
+        // The Cut page edits with the Edit page's timeline controller (one tool / target state).
+        m_cutPage = new CutPage(ctx, m_editPage->timeline()->controller());
+        page = m_cutPage;
+    } else if (pageId == QLatin1String("audio")) {
+        // The Audio page too: one tool / target state for every timeline view.
+        m_audioPage = new AudioPage(ctx, m_editPage->timeline()->controller());
+        page = m_audioPage;
+    } else if (pageId == QLatin1String("compositing")) {
+        m_compositingPage = new CompositingPage(ctx);
+        page = m_compositingPage;
+    } else if (pageId == QLatin1String("color")) {
+        m_colorPage = new ColorPage(ctx);
+        page = m_colorPage;
+    } else if (pageId == QLatin1String("deliver")) {
+        m_deliverPage = new DeliverPage(ctx, m_editPage->timeline()->controller());
+        page = m_deliverPage;
+    }
+    startuptrace::mark(qPrintable(QStringLiteral("MainWindow: page %1 built").arg(pageId)));
+    return page;
+}
+
+void MainWindow::buildPage(const QString& pageId)
+{
+    const auto it = m_deferredPages.find(pageId);
+    if (it == m_deferredPages.end())
+        return;
+    const QString actionId = it.value();
+    m_deferredPages.erase(it); // addPage() sees a finished button
+    Page* page = createPage(pageId);
+    addPage(page, actionId);
+    if (m_options.restoreLayout) {
+        QSettings settings;
+        settings.beginGroup(pageSettingsGroup(pageId));
+        page->restoreLayout(settings);
+        settings.endGroup();
+    }
+}
+
+void MainWindow::buildRemainingPages()
+{
+    const QStringList ids = m_deferredPages.keys();
+    for (const QString& id : ids)
+        buildPage(id);
+}
+
+void MainWindow::buildRemainingPagesSoon()
+{
+    if (m_deferredPages.isEmpty())
+        return;
+    QTimer::singleShot(0, this, [this] {
+        if (m_deferredPages.isEmpty())
+            return;
+        // Resolve's order, one page per turn: input and painting go between them.
+        for (const PageSlot& slot : kPageSlots) {
+            if (slot.pageId && m_deferredPages.contains(QLatin1String(slot.pageId))) {
+                buildPage(QLatin1String(slot.pageId));
+                break;
+            }
+        }
+        buildRemainingPagesSoon();
+    });
+}
+
+MediaPage* MainWindow::mediaPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("media"));
+    return m_mediaPage;
+}
+CutPage* MainWindow::cutPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("cut"));
+    return m_cutPage;
+}
+AudioPage* MainWindow::audioPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("audio"));
+    return m_audioPage;
+}
+CompositingPage* MainWindow::compositingPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("compositing"));
+    return m_compositingPage;
+}
+ColorPage* MainWindow::colorPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("color"));
+    return m_colorPage;
+}
+DeliverPage* MainWindow::deliverPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("deliver"));
+    return m_deliverPage;
+}
+
 void MainWindow::addPage(Page* page, const QString& actionId)
 {
     QAction* action = m_ctx.actions->action(actionId);
     if (!action)
         return;
-    action->setCheckable(true);
-    m_pageActions->addAction(action);
+    // A deferred page's button is in the bar (and wired) since the constructor.
+    const bool buttonExists = m_pageActions->actions().contains(action);
+    if (!buttonExists) {
+        action->setCheckable(true);
+        m_pageActions->addAction(action);
+    }
     m_stack->addWidget(page);
     m_pages.append(PageEntry {page, action});
-    m_pageBar->addPageAction(action);
+    if (!buttonExists)
+        m_pageBar->addPageAction(action);
     // The layout as built is what Workspace > Reset UI Layout returns to.
     page->captureDefaultLayout();
     for (QSplitter* splitter : page->findChildren<QSplitter*>())
         connect(
             splitter, &QSplitter::splitterMoved, m_layoutSaveTimer, qOverload<>(&QTimer::start));
     const QString id = page->pageId();
-    connect(action, &QAction::triggered, this, [this, id] { setCurrentPage(id); });
+    if (!buttonExists)
+        connect(action, &QAction::triggered, this, [this, id] { setCurrentPage(id); });
     connect(page, &Page::panelVisibilityChanged, this, [this, page] {
         if (m_stack->currentWidget() == page)
             syncPanelToggles();
@@ -399,6 +506,7 @@ void MainWindow::addPage(Page* page, const QString& actionId)
 
 bool MainWindow::setCurrentPage(const QString& pageId)
 {
+    buildPage(pageId);
     for (const PageEntry& entry : std::as_const(m_pages)) {
         if (entry.page->pageId() != pageId)
             continue;
@@ -424,6 +532,7 @@ QString MainWindow::currentPageId() const
 
 Page* MainWindow::page(const QString& pageId) const
 {
+    const_cast<MainWindow*>(this)->buildPage(pageId);
     for (const PageEntry& entry : m_pages) {
         if (entry.page->pageId() == pageId)
             return entry.page;
@@ -731,7 +840,7 @@ void MainWindow::connectAppActions()
     connect(actions.action(QStringLiteral("clip.open_in_compositing")), &QAction::triggered, this,
         [this] {
             if (currentPageId() == QLatin1String("compositing"))
-                m_compositingPage->openClip();
+                compositingPage()->openClip();
             else
                 setCurrentPage(QStringLiteral("compositing"));
         });
@@ -739,7 +848,7 @@ void MainWindow::connectAppActions()
     // ---- Compositing page: a transition of the timeline opened as a node graph (spec 128) ----
     connect(m_editPage, &EditPage::openTransitionInCompositingRequested, this,
         [this](quint64 clipId, bool head) {
-            m_compositingPage->openTransition(clipId, !head);
+            compositingPage()->openTransition(clipId, !head);
             if (currentPageId() != QLatin1String("compositing"))
                 setCurrentPage(QStringLiteral("compositing"));
         });
@@ -951,6 +1060,7 @@ void MainWindow::changeEvent(QEvent* event)
 
 void MainWindow::resetUiLayout()
 {
+    buildRemainingPages();
     for (const PageEntry& entry : std::as_const(m_pages))
         entry.page->resetLayout();
     syncPanelToggles();
@@ -982,6 +1092,7 @@ QStringList MainWindow::layoutPresetNames()
 
 bool MainWindow::saveLayoutPreset(const QString& name)
 {
+    buildRemainingPages();
     if (name.trimmed().isEmpty())
         return false;
     QSettings settings;
@@ -1002,6 +1113,7 @@ bool MainWindow::saveLayoutPreset(const QString& name)
 
 bool MainWindow::loadLayoutPreset(const QString& name)
 {
+    buildRemainingPages();
     QSettings settings;
     const QString group = layoutPresetGroup(name);
     if (!settings.contains(group + QStringLiteral("/name")))

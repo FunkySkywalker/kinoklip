@@ -432,6 +432,7 @@ int main(int argc, char** argv)
     // ---- Interactive ----
     kk::MainWindowOptions windowOptions;
     windowOptions.restoreLayout = !options.resetLayout;
+    windowOptions.lazyPages = true; // Edit now, the other pages one per event-loop turn after the window shows
     kk::startuptrace::mark("constructing main window");
     kk::MainWindow window(ctx, windowOptions);
     kk::startuptrace::mark("main window constructed");
@@ -440,6 +441,7 @@ int main(int argc, char** argv)
     kk::media::warmUpHwDecoding();
     window.showRestored();
     kk::startuptrace::mark("window shown (show() returned)");
+    window.buildRemainingPagesSoon();
     QTimer::singleShot(0, &window, [] { kk::startuptrace::mark("event loop idle (first iteration)"); });
     // The project given on the command line (openFile() first offers its autosave if a crash
     // left one), otherwise crash recovery of any project. Without either, the Project Manager (or,
