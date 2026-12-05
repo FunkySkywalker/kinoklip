@@ -1,4 +1,4 @@
-425 menu entries in 13 menus; 62 panels
+432 menu entries in 13 menus; 62 panels
 
 # Menu and panel reference
 
@@ -375,6 +375,7 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 | Show Panel in Workspace > Nodes (toggle) |  | Shows or hides the node editor. |
 | Show Panel in Workspace > Spline (toggle) |  | Shows or hides the Spline panel of the Compositing page: the curves of the selected nodes' animated parameters, with Smooth, Linear, Step, Ease, Reverse, Time Stretch and Loop. |
 | Show Panel in Workspace > Gallery (toggle) |  | Shows or hides the Gallery of stills on the Color page. |
+| Show Panel in Workspace > LUTs |  | Color page: shows the LUTs palette, the browser of look-up tables, in the palette area. |
 | Show Panel in Workspace > Clips (toggle) |  | Shows or hides the clip thumbnail strip on the Color page. |
 | Show Panel in Workspace > Timeline (toggle) |  | Shows or hides the mini timeline on the Color page. |
 | Show Panel in Workspace > Scopes (toggle) |  | Shows or hides the scopes on the Color page. |
@@ -470,11 +471,17 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 |---|---|---|
 | Full Screen Window (toggle) | Ctrl+Shift+F | Makes the window fill the whole screen. |
 | Reset UI Layout |  | Puts the panels of every page back to their default places and sizes. |
+| Show Page Navigation (toggle) |  | Shows or hides the page navigation (the bar at the bottom or the switcher in the menu bar) to give the pages more room; the page shortcuts keep working. |
+| Page Bar > Show Icons and Labels (toggle) |  | Shows an icon and the name for every page in the page bar. |
+| Page Bar > Show Icons Only (toggle) |  | Shows only the icons in the page bar, which makes the bar much shorter. |
+| Page Bar > Page Bar at the Bottom (toggle) |  | Puts the page buttons in a bar at the bottom of the window, as in DaVinci Resolve. |
+| Page Bar > Page Switcher in the Menu Bar (toggle) |  | Puts a drop-down page switcher at the right end of the menu bar and removes the bar at the bottom, so the timeline gets the height. Not available with a global (desktop) menu bar. |
 | Layout Presets > Save Layout as Preset… |  | Keeps the panels and their sizes on every page under a name you choose; a preset with the same name is replaced. |
 | Layout Presets > Load Layout Preset |  | Lists the saved layouts; choosing one puts the panels of every page back as they were saved. |
 | Layout Presets > Delete Layout Preset |  | Lists the saved layouts; choosing one deletes it. |
 | Color Theme |  | Lists the colour schemes found on this computer; choosing one changes the colours of the whole window. |
 | Style |  | Lists the widget styles found on this computer; choosing one changes how buttons and panels are drawn. |
+| Resolve Look (toggle) |  | Draws the whole program like DaVinci Resolve 21: the Kinoklip widget style, colour scheme and icons with Resolve's page layouts. Off keeps your own style, colours and icons. Applies after a restart. |
 | Plugins… |  | Opens Preferences > Plugins: the installed plugins, install a .kkplugin file or a plugin folder, switch plugins on and off, reload them. |
 | Scripts |  | Lists the scripts of the enabled plugins; choosing one runs it and shows its output. |
 
@@ -597,7 +604,7 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 
 # Streamlined menu layout
 
-Preferences > UI Settings > Menu layout offers the menus above (Resolve, the default) or this arrangement (Streamlined): 425 commands in 15 tables (menus, page menus and the last table), no menu longer than 12 entries, grouped by task, with plain names. The commands, their keys and descriptions are the same in both. The page menu (Cut, Nodes or Grade) is shown on its page only; the tables below list all three. Commands that are on no menu are in the last table.
+Preferences > UI Settings > Menu layout offers the menus above (Resolve, the default) or this arrangement (Streamlined): 432 commands in 15 tables (menus, page menus and the last table), no menu longer than 12 entries, grouped by task, with plain names. The commands, their keys and descriptions are the same in both. The page menu (Cut, Nodes or Grade) is shown on its page only; the tables below list all three. Commands that are on no menu are in the last table.
 
 ## Streamlined Kinoklip
 
@@ -690,6 +697,7 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Panels > Clips (toggle) |  | Shows or hides the clip thumbnail strip on the Color page. |
 | Panels > Nodes (toggle) |  | Shows or hides the node editor. |
 | Panels > Gallery (toggle) |  | Shows or hides the Gallery of stills on the Color page. |
+| Panels > LUTs |  | Color page: shows the LUTs palette, the browser of look-up tables, in the palette area. |
 | Panels > Scopes (toggle) |  | Shows or hides the scopes on the Color page. |
 | Viewer > Single Viewer (toggle) |  | Shows one viewer instead of the source and timeline viewers side by side. |
 | Viewer > Source / Timeline | Q | Switches the single viewer between the source clip and the timeline. |
@@ -735,6 +743,12 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Layout Presets > Save Layout as Preset… |  | Keeps the panels and their sizes on every page under a name you choose; a preset with the same name is replaced. |
 | Layout Presets > Load Layout Preset |  | Lists the saved layouts; choosing one puts the panels of every page back as they were saved. |
 | Layout Presets > Delete Layout Preset |  | Lists the saved layouts; choosing one deletes it. |
+| Show Page Navigation (toggle) |  | Shows or hides the page navigation (the bar at the bottom or the switcher in the menu bar) to give the pages more room; the page shortcuts keep working. |
+| Page Bar > Icons and Labels (toggle) |  | Shows an icon and the name for every page in the page bar. |
+| Page Bar > Icons Only (toggle) |  | Shows only the icons in the page bar, which makes the bar much shorter. |
+| Page Bar > Bar at the Bottom (toggle) |  | Puts the page buttons in a bar at the bottom of the window, as in DaVinci Resolve. |
+| Page Bar > Switcher in the Menu Bar (toggle) |  | Puts a drop-down page switcher at the right end of the menu bar and removes the bar at the bottom, so the timeline gets the height. Not available with a global (desktop) menu bar. |
+| Look > Resolve Look (toggle) |  | Draws the whole program like DaVinci Resolve 21: the Kinoklip widget style, colour scheme and icons with Resolve's page layouts. Off keeps your own style, colours and icons. Applies after a restart. |
 | Look > Colour Scheme |  | Lists the colour schemes found on this computer; choosing one changes the colours of the whole window. |
 | Look > Widget Style |  | Lists the widget styles found on this computer; choosing one changes how buttons and panels are drawn. |
 | Plugins… |  | Opens Preferences > Plugins: the installed plugins, install a .kkplugin file or a plugin folder, switch plugins on and off, reload them. |

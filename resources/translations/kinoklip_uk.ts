@@ -25243,6 +25243,30 @@ Import files with %1 or drop them here.</source>
         <source>Restore Project Archive…</source>
         <translation>Відновити архів проєкту…</translation>
     </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>Панель сторінок</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>Показувати навігацію сторінками</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>Значки та підписи</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>Лише значки</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>Панель унизу</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>Перемикач у рядку меню</translation>
+    </message>
 </context>
 <context>
     <name>kk::MetadataPanel</name>

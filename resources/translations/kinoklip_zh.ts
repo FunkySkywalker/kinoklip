@@ -25205,6 +25205,30 @@ Import files with %1 or drop them here.</source>
         <source>Zoom to Fit</source>
         <translation>缩放到适配</translation>
     </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>页面栏</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>显示页面导航</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>图标和标签</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>仅图标</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>底部栏</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>菜单栏中的切换器</translation>
+    </message>
 </context>
 <context>
     <name>kk::MetadataPanel</name>

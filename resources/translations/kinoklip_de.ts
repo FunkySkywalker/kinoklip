@@ -25224,6 +25224,30 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
         <source>Restore Project Archive…</source>
         <translation>Projektarchiv wiederherstellen…</translation>
     </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>Seitenleiste</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>Seitennavigation anzeigen</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>Symbole und Beschriftung</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>Nur Symbole</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>Leiste unten</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>Umschalter in der Menüleiste</translation>
+    </message>
 </context>
 <context>
     <name>kk::MetadataPanel</name>
