@@ -55,7 +55,7 @@ struct Fixture
     AppContext ctx;
     std::unique_ptr<MainWindow> window;
 
-    Fixture()
+    explicit Fixture(bool openInspector = true)
     {
         actions.loadDefaultKeymap();
         registerStandardActions(actions);
@@ -65,6 +65,10 @@ struct Fixture
         MainWindowOptions options;
         options.autosave = false;
         window = std::make_unique<MainWindow>(ctx, options);
+        // The Inspector starts closed (Resolve's default, layout version 5); most of these tests
+        // are about the layout with it open.
+        if (openInspector)
+            window->editPage()->setPanelVisible(PanelId::Inspector, true);
     }
 
     QAction* action(const char* id) const { return actions.action(QLatin1String(id)); }
@@ -253,7 +257,7 @@ private slots:
 
     void panelTogglesFollowPage()
     {
-        Fixture f;
+        Fixture f(false);
         f.window->setCurrentPage(QStringLiteral("edit"));
         EditPage* edit = f.window->editPage();
         QAction* effects = f.action("view.toggle_effects");
@@ -263,6 +267,9 @@ private slots:
         QVERIFY(edit->isPanelVisible(PanelId::Effects));
         QVERIFY(effects->isChecked());
 
+        QVERIFY(!edit->isPanelVisible(PanelId::Inspector)); // closed by default
+        f.action("view.toggle_inspector")->trigger(); // show
+        QVERIFY(edit->isPanelVisible(PanelId::Inspector));
         f.action("view.toggle_inspector")->trigger(); // hide
         QVERIFY(!edit->isPanelVisible(PanelId::Inspector));
 
@@ -805,7 +812,7 @@ private slots:
     void spec24_25_resetUiLayout()
     {
         QSettings().clear();
-        Fixture f;
+        Fixture f(false); // the default layout: the Inspector closed
         f.window->resize(1920, 1080);
         f.window->show();
         QVERIFY(QTest::qWaitForWindowExposed(f.window.get()));
@@ -832,7 +839,7 @@ private slots:
         QVERIFY(!edit->isPanelVisible(PanelId::Mixer));
         QVERIFY(!f.action("view.toggle_mixer")->isChecked());
         QVERIFY(edit->isPanelVisible(PanelId::MediaPool));
-        QVERIFY(edit->isPanelVisible(PanelId::Inspector));
+        QVERIFY(!edit->isPanelVisible(PanelId::Inspector));
         for (qsizetype i = 0; i < defaults.size(); ++i)
             QVERIFY2(std::abs(row->sizes()[i] - defaults[i]) <= 3,
                 qPrintable(QString::number(row->sizes()[i])));

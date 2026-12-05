@@ -58,8 +58,12 @@ size_t VideoDecoder::Impl::reverseFrameLimit() const
         frameBytes = int64_t(info.width) * info.height * 3 / 2;
     }
     frameBytes = std::max<int64_t>(1, frameBytes);
-    const int64_t budget = membudget::scaledBytes(kStretchBytes, kMinStretchBytes);
-    return std::clamp<size_t>(size_t(budget / frameBytes), kMinFrames, kMaxFrames);
+    // A sped-up walk (strideTs) keeps only the frames that are asked for, so twice the memory
+    // holds a whole GOP of them: it is decoded once instead of two or three times.
+    const int64_t budget
+        = membudget::scaledBytes(kStretchBytes, kMinStretchBytes) * (strideTs > 0 ? 2 : 1);
+    return std::clamp<size_t>(
+        size_t(budget / frameBytes), kMinFrames, strideTs > 0 ? 2 * kMaxFrames : kMaxFrames);
 }
 
 bool VideoDecoder::Impl::noteRequest(int64_t ts)

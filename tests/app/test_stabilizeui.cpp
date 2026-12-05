@@ -85,6 +85,8 @@ struct Fixture
         options.restoreLayout = false;
         options.saveLayout = false;
         window = std::make_unique<MainWindow>(ctx, options);
+        // The Inspector starts closed (Resolve's default); these tests drive it.
+        window->editPage()->setPanelVisible(PanelId::Inspector, true);
         window->resize(1600, 900);
         window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window.get()));
