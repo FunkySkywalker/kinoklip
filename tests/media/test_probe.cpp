@@ -3,6 +3,9 @@
 #include "MediaTestUtil.h"
 #include "media/MediaInfo.h"
 
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace kk;
@@ -55,6 +58,45 @@ private slots:
         QCOMPARE(info.audioChannels, 1);
         QCOMPARE(info.audioSampleRate, 44100);
         QVERIFY(qAbs(info.durationUs - 6'000'000) <= 40'000);
+    }
+
+    /// Issue 28: a true 24/1 file is 24 fps, not 23.976; a 24000/1001 file stays 23.976.
+    void exactAndNtscRatesAreNotConfused_data()
+    {
+        QTest::addColumn<QString>("rate");
+        QTest::addColumn<qint64>("num");
+        QTest::addColumn<qint64>("den");
+        QTest::newRow("24") << "24" << qint64(24) << qint64(1);
+        QTest::newRow("23.976") << "24000/1001" << qint64(24000) << qint64(1001);
+        QTest::newRow("25") << "25" << qint64(25) << qint64(1);
+        QTest::newRow("30") << "30" << qint64(30) << qint64(1);
+        QTest::newRow("29.97") << "30000/1001" << qint64(30000) << qint64(1001);
+        QTest::newRow("60") << "60" << qint64(60) << qint64(1);
+        QTest::newRow("59.94") << "60000/1001" << qint64(60000) << qint64(1001);
+    }
+
+    void exactAndNtscRatesAreNotConfused()
+    {
+        QFETCH(QString, rate);
+        QFETCH(qint64, num);
+        QFETCH(qint64, den);
+        const QString ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+        if (ffmpeg.isEmpty())
+            QSKIP("ffmpeg not installed");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("rate.mp4"));
+        QProcess p;
+        p.start(ffmpeg,
+            {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-f"),
+                QStringLiteral("lavfi"), QStringLiteral("-i"),
+                QStringLiteral("testsrc=size=160x90:rate=%1:duration=2").arg(rate),
+                QStringLiteral("-c:v"), QStringLiteral("libx264"), QStringLiteral("-y"), path});
+        QVERIFY(p.waitForFinished(60000));
+        QCOMPARE(p.exitCode(), 0);
+        const MediaInfo info = probe(path);
+        QVERIFY2(info.valid, qPrintable(info.error));
+        QCOMPARE(info.frameRate, (Rational {num, den}));
     }
 
     void videoOnly()

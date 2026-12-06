@@ -550,6 +550,45 @@ private Q_SLOTS:
         QVERIFY(std::abs(info.durationUs - 25 * kFrameUs) <= kFrameUs);
     }
 
+    /// Issue 28: every packet of every stream (video, audio, the timecode track) has a valid pts,
+    /// dts and duration, so `ffmpeg -c copy` into mp4 does not warn "Application provided
+    /// duration ... out of range".
+    void packetsHaveValidTimestamps()
+    {
+        if (!m_skip.isEmpty()) {
+            QSKIP(qPrintable(m_skip));
+        }
+        ExportSettings s;
+        s.video.encoder = EncoderBackend::Software;
+        s.range = RangeMode::Custom;
+        s.rangeIn = 0;
+        s.rangeOut = 25;
+        s.outputPath = m_dir.filePath(QStringLiteral("stamps.mp4"));
+        const ExportResult r = render(s);
+        QVERIFY2(r.ok, qPrintable(r.error));
+
+        AVFormatContext* format = nullptr;
+        QCOMPARE(
+            avformat_open_input(&format, r.outputPath.toUtf8().constData(), nullptr, nullptr), 0);
+        QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
+        QVERIFY(format->duration != AV_NOPTS_VALUE);
+        AVPacket* packet = av_packet_alloc();
+        int packets = 0;
+        while (av_read_frame(format, packet) >= 0) {
+            const QString what = QStringLiteral("stream %1 packet %2").arg(packet->stream_index).arg(packets);
+            QVERIFY2(packet->pts != AV_NOPTS_VALUE, qPrintable(what + " pts"));
+            QVERIFY2(packet->dts != AV_NOPTS_VALUE, qPrintable(what + " dts"));
+            QVERIFY2(packet->duration > 0, qPrintable(what + " duration"));
+            ++packets;
+            av_packet_unref(packet);
+        }
+        av_packet_free(&packet);
+        for (unsigned i = 0; i < format->nb_streams; ++i)
+            QVERIFY(format->streams[i]->duration != AV_NOPTS_VALUE);
+        avformat_close_input(&format);
+        QVERIFY(packets > 25);
+    }
+
     /// Render Settings "Key frames: every N" and "Frame reordering" reach the encoder.
     void keyframesAndReordering()
     {
