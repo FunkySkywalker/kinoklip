@@ -25,6 +25,11 @@ namespace {
 constexpr int kAutoProxyMaxHeight = 540;
 constexpr int kMinProxyEdge = 16;
 constexpr int kMaxBackgroundDelaySec = 600;
+/// How far a link's aspect may sit from the original's display aspect before it is reported
+/// (relative to the smaller of the two scale factors). proxySize() rounds every edge to a whole
+/// even pixel, which costs at most a few percent; a proxy made for the wrong geometry (a
+/// landscape-with-bars file for a portrait source) is off by a factor of 2-4.
+constexpr double kLinkAspectTolerance = 0.05;
 
 template<typename E>
 struct EnumName
@@ -216,6 +221,17 @@ QSize proxySize(ProxyResolution r, QSize display)
     return {even(display.width() * s), even(display.height() * s)};
 }
 
+bool linkAspectMismatch(const MediaLink& link, QSize displaySize)
+{
+    if (link.size.isEmpty() || displaySize.isEmpty())
+        return false; // nothing to compare against (hand-made links may carry no size)
+    // Compare the per-axis scales instead of the two aspect ratios: the same aspect means both
+    // axes shrank by the same factor, and that stays exact for every source size.
+    const double sx = double(link.size.width()) / double(displaySize.width());
+    const double sy = double(link.size.height()) / double(displaySize.height());
+    return std::abs(sx - sy) > kLinkAspectTolerance * std::min(sx, sy);
+}
+
 QString stableLinkFileName(const QString& originalPath)
 {
     const QFileInfo fi(originalPath);
@@ -286,7 +302,7 @@ void MediaLinks::clear()
 }
 
 LinkState MediaLinks::state(
-    const QString& mediaId, LinkKind kind, const QString& originalPath) const
+    const QString& mediaId, LinkKind kind, const QString& originalPath, QSize displaySize) const
 {
     const MediaLink l = link(mediaId, kind);
     if (l.isEmpty())
@@ -295,9 +311,12 @@ LinkState MediaLinks::state(
         return LinkState::Missing;
     const SourceFingerprint now = SourceFingerprint::of(originalPath);
     // An offline original cannot be checked; the proxy is exactly what stands in for it.
-    if (!now.isValid() || !l.source.isValid())
-        return LinkState::Ready;
-    return now == l.source ? LinkState::Ready : LinkState::Stale;
+    const bool sourceOk = !now.isValid() || !l.source.isValid() || now == l.source;
+    if (!sourceOk)
+        return LinkState::Stale;
+    // A file that does not have the original's display aspect would change the clip's geometry
+    // (crop, fit, transform handles): never play it, and say why in the media pool.
+    return linkAspectMismatch(l, displaySize) ? LinkState::Mismatch : LinkState::Ready;
 }
 
 QJsonArray MediaLinks::toJson(const MediaPoolState& pool) const

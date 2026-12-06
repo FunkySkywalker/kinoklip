@@ -86,6 +86,15 @@ struct MediaInfo
     QString startTimecode;
 };
 
+/// Recomputes `displayWidth` / `displayHeight` from `width`, `height`, `sampleAspectRatio`
+/// and `rotation`: coded width scaled by the pixel aspect, coded height unchanged, the two
+/// swapped when the display matrix turns the picture. This is the single source of truth for
+/// that maths — probe() and VideoDecoder::open() use it, and so does the project loader:
+/// project files store the coded size, the rotation and the sample aspect ratio but not the
+/// display size, so a reloaded media pool item must get the same geometry a fresh probe gives
+/// (core/Serialization.cpp).
+void applyDisplaySize(MediaInfo& info);
+
 /// Probes `path` and describes its streams. Never throws; on failure returns `valid=false`
 /// with `error` set (missing file, garbage data, no audio/video stream...).
 /// Still images (every SupportedFormats Image/RawImage format: png, jpg, heic, avif, exr,

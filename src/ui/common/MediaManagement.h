@@ -26,11 +26,11 @@ class RenderCacheManager;
 struct MediaLinkStatus
 {
     /// Tile badge: "" (none), "P" (proxy in use), "O" (optimized media), "P 42%" (generating),
-    /// "P!" (stale or missing proxy).
+    /// "P!" (stale, missing or wrong-aspect proxy).
     QString badge;
     QString proxyText; ///< list column: "None", "960x540", "Generating 42%", "Stale", "Missing"
     QString optimizedText; ///< same for optimized media
-    bool problem = false; ///< stale / missing: the badge is drawn as a warning
+    bool problem = false; ///< stale / missing / wrong aspect: the badge is drawn as a warning
 };
 
 /// Owns the ProxyQueue, the RenderCacheManager and a background Compositor shared by both

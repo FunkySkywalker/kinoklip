@@ -406,11 +406,7 @@ bool VideoDecoder::Impl::openVideo(const QString& path, QString* error)
         AVRational sar = frameSar;
         av_reduce(&sar.num, &sar.den, sar.num, sar.den, INT16_MAX);
         info.sampleAspectRatio = {sar.num, sar.den};
-        info.displayWidth = int(std::lround(double(info.width) * sar.num / sar.den));
-        info.displayHeight = info.height;
-        if (info.rotation == 90 || info.rotation == 270) {
-            std::swap(info.displayWidth, info.displayHeight);
-        }
+        applyDisplaySize(info);
     }
 
     if (info.isStillImage) {

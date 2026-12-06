@@ -168,7 +168,8 @@ MediaLinkStatus MediaManagement::status(const QString& mediaId) const
                 st.badge = QStringLiteral("%1 %2%").arg(QLatin1String(letter)).arg(percent);
             return;
         }
-        switch (links.state(mediaId, kind, item->path)) {
+        switch (links.state(
+            mediaId, kind, item->path, QSize(item->info.displayWidth, item->info.displayHeight))) {
         case LinkState::None:
             *text = tr("None");
             break;
@@ -179,6 +180,16 @@ MediaLinkStatus MediaManagement::status(const QString& mediaId) const
             break;
         case LinkState::Stale:
             *text = tr("Stale (source changed)");
+            st.badge = QLatin1String(letter) + QLatin1Char('!');
+            st.problem = true;
+            break;
+        case LinkState::Mismatch:
+            // Spec 229.1: the linked file does not have the clip's display aspect, so it would
+            // change the geometry. Kinoklip-made files (a format is stored) come from an older
+            // version that ignored the display size of rotated sources: regenerate them.
+            *text = links.link(mediaId, kind).format.isEmpty()
+                ? tr("Wrong aspect ratio")
+                : tr("Wrong aspect ratio (regenerate)");
             st.badge = QLatin1String(letter) + QLatin1Char('!');
             st.problem = true;
             break;

@@ -57,6 +57,11 @@ private slots:
         QCOMPARE(proxySize(ProxyResolution::Quarter, {1920, 1080}), QSize(480, 270));
         // Odd sizes round to even numbers (4:2:0).
         QCOMPARE(proxySize(ProxyResolution::Half, {1081, 607}), QSize(540, 304));
+        // The display size is what gets scaled, so a portrait source gives a portrait proxy: a
+        // 3840x2160 file with a 90 degrees matrix displays 2160x3840, and "Choose automatically"
+        // takes Quarter (no other step gets under 540 lines) -> 540x960, never 960x540.
+        QCOMPARE(proxySize(ProxyResolution::Auto, {2160, 3840}), QSize(540, 960));
+        QCOMPARE(proxySize(ProxyResolution::Half, {2160, 3840}), QSize(1080, 1920));
     }
 
     void stableNames()
@@ -104,6 +109,65 @@ private slots:
         QCOMPARE(links.state(QStringLiteral("m1"), LinkKind::Proxy, original), LinkState::Missing);
         links.clearLink(QStringLiteral("m1"), LinkKind::Proxy);
         QCOMPARE(links.size(), 0);
+    }
+
+    /// A proxy / optimized file must have the original's display aspect (src/export/readme.md:
+    /// display-equivalent). Kinoklip before the display size was saved to project files generated
+    /// landscape-with-bars files for rotated sources, and hand-linked files can have any aspect:
+    /// both are reported and never played.
+    void wrongAspectIsReportedAndNeverUsed()
+    {
+        QTemporaryDir dir;
+        const QString original = dir.filePath(QStringLiteral("clip.mp4"));
+        const QString proxy = dir.filePath(QStringLiteral("clip_proxy.mov"));
+        writeBytes(original, "original");
+        writeBytes(proxy, "proxy");
+        // A DJI / phone clip: coded 3840x2160 with a 90 degrees matrix, displayed 2160x3840.
+        const QSize portraitDisplay(2160, 3840);
+
+        MediaLinks links;
+        MediaLink good;
+        good.path = proxy;
+        good.source = SourceFingerprint::of(original);
+        good.size = proxySize(ProxyResolution::Auto, portraitDisplay); // 540x960, portrait
+        good.format = QStringLiteral("h264");
+        links.setLink(QStringLiteral("m1"), LinkKind::Proxy, good);
+        QCOMPARE(links.state(QStringLiteral("m1"), LinkKind::Proxy, original, portraitDisplay),
+            LinkState::Ready);
+
+        // The same clip's proxy as an older Kinoklip made it: the CODED landscape size, so the
+        // portrait picture sits in bars. Not used, and shown as a problem to fix.
+        MediaLink old = good;
+        old.size = proxySize(ProxyResolution::Auto, QSize(3840, 2160)); // 960x540
+        links.setLink(QStringLiteral("m1"), LinkKind::Proxy, old);
+        QCOMPARE(links.state(QStringLiteral("m1"), LinkKind::Proxy, original, portraitDisplay),
+            LinkState::Mismatch);
+
+        // Hand-linked files (no format stored) are reported the same way; a link or an item whose
+        // size is unknown cannot be checked and stays Ready.
+        MediaLink hand;
+        hand.path = proxy;
+        hand.source = good.source;
+        hand.size = QSize(1080, 1920); // a .LRF of the same clip: matches, portrait
+        links.setLink(QStringLiteral("m1"), LinkKind::Proxy, hand);
+        QCOMPARE(links.state(QStringLiteral("m1"), LinkKind::Proxy, original, portraitDisplay),
+            LinkState::Ready);
+        hand.size = QSize(1920, 1080); // a landscape file: it would stretch the picture
+        links.setLink(QStringLiteral("m1"), LinkKind::Proxy, hand);
+        QCOMPARE(links.state(QStringLiteral("m1"), LinkKind::Proxy, original, portraitDisplay),
+            LinkState::Mismatch);
+        hand.size = {};
+        links.setLink(QStringLiteral("m1"), LinkKind::Proxy, hand);
+        QCOMPARE(links.state(QStringLiteral("m1"), LinkKind::Proxy, original, portraitDisplay),
+            LinkState::Ready);
+        QCOMPARE(links.state(QStringLiteral("m1"), LinkKind::Proxy, original), LinkState::Ready);
+
+        // Only a real difference counts: the even-pixel rounding of proxySize() and a source with
+        // square pixels never trip the check.
+        QVERIFY(!linkAspectMismatch(
+            MediaLink {.size = proxySize(ProxyResolution::Half, {1081, 607})}, {1081, 607}));
+        QVERIFY(!linkAspectMismatch(MediaLink {.size = {960, 540}}, {1920, 1080}));
+        QVERIFY(linkAspectMismatch(MediaLink {.size = {960, 540}}, {2160, 3840}));
     }
 
     void sidecarAndAutoLink()

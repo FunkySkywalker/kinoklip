@@ -10,6 +10,7 @@
 #include "core/Retime.h"
 #include "core/SmartBins.h"
 #include "core/ViewerGuides.h"
+#include "media/MediaInfo.h"
 #include "media/MediaSource.h"
 
 #include <QCoreApplication>
@@ -1009,6 +1010,13 @@ QJsonObject mediaInfoToJson(const media::MediaInfo& info)
     };
     if (!info.startTimecode.isEmpty())
         o[QLatin1String("timecode")] = info.startTimecode;
+    // The sample aspect ratio (written only when it is not 1:1, which is what older files and
+    // most clips mean) plus the rotation are enough to rebuild the display size on load:
+    // displayWidth / displayHeight are never stored themselves.
+    if (info.sampleAspectRatio != Rational {1, 1}) {
+        o[QLatin1String("sar")] = QJsonObject {{QLatin1String("num"), info.sampleAspectRatio.num},
+            {QLatin1String("den"), info.sampleAspectRatio.den}};
+    }
     if (info.audioStreams.size() > 1) { // one stream is what projects without the list mean
         QJsonArray streams;
         for (const media::AudioStreamInfo& s : info.audioStreams) {
@@ -1047,6 +1055,12 @@ media::MediaInfo mediaInfoFromJson(const QJsonObject& o)
     info.audioCodec = o.value(QLatin1String("audioCodec")).toString();
     info.container = o.value(QLatin1String("container")).toString();
     info.startTimecode = o.value(QLatin1String("timecode")).toString();
+    const QJsonObject sar = o.value(QLatin1String("sar")).toObject();
+    info.sampleAspectRatio = Rational {
+        sar.value(QLatin1String("num")).toInt(1), sar.value(QLatin1String("den")).toInt(1)};
+    // The project file has no display size: probe() would be the only other way to get it, and
+    // re-probing every clip at load is too slow for big projects (spec 229.1).
+    media::applyDisplaySize(info);
     for (const QJsonValue& v : o.value(QLatin1String("audioStreams")).toArray()) {
         const QJsonObject so = v.toObject();
         media::AudioStreamInfo s;

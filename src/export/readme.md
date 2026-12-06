@@ -167,7 +167,13 @@ vp9 `_vaapi`, `_qsv`.
 
 Both are *display-equivalent*: rendered by the compositor from a one-clip timeline the size of
 the proxy, i.e. upright, square pixels, same display aspect, frame k at k / fps of the source
-rate, the source's sound as PCM 16-bit. The renderer decodes them with the original's geometry
+rate, the source's sound as PCM 16-bit. "Same display aspect" includes rotated sources: the
+proxy keeps the original's display aspect, so a 3840x2160 file with a 90 degrees matrix
+(displays 2160x3840) gets a portrait proxy, never a landscape file with bars in it. A linked
+file whose aspect differs from the clip's display aspect is never played and reported in the
+media pool ("Wrong aspect ratio", badge "P!"); Kinoklip-made proxies of rotated media that
+older versions generated from the coded size are found that way and are flagged for
+regeneration (Generate Proxy Media again). The renderer decodes them with the original's geometry
 (`ProxyRef::displaySize`), so crop values, fitting and rotation behave exactly as with the
 original. Stale detection: `MediaLink::source` = size + mtime of the original when the file was
 made (core/MediaLinks.h).
