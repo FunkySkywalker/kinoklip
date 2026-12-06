@@ -9,6 +9,7 @@
 
 #include <QElapsedTimer>
 #include <QThread>
+#include <atomic>
 #include <QThreadPool>
 
 extern "C" {
@@ -450,6 +451,10 @@ bool VideoEncoder::open(const VideoEncoderConfig& config, QString* error)
         return true;
     }
 
+    if (!hdrOut && openBands(ctx, jpeg)) {
+        return true;
+    }
+
     SwsContext* sws = sws_alloc_context();
     av_opt_set_int(sws, "srcw", ctx->width, 0);
     av_opt_set_int(sws, "srch", ctx->height, 0);
@@ -536,7 +541,7 @@ bool VideoEncoder::convert(const QImage& input)
         m_straight = input.convertToFormat(QImage::Format_ARGB32);
         source = &m_straight;
     }
-    if (av_frame_make_writable(m_frame.get()) < 0) {
+    if (!prepareFrame()) {
         return false;
     }
     if (!m_srgbToLinear.empty()) {
@@ -584,6 +589,9 @@ bool VideoEncoder::convert(const QImage& input)
         rgb.linesize[0] = w * 6;
         return sws_scale_frame(m_sws.get(), m_frame.get(), &rgb) >= 0;
     }
+    if (m_bandsOn) {
+        return convertBands(source->constBits(), int(source->bytesPerLine()));
+    }
     // Wrap the QImage memory in an AVFrame without copying.
     AVFrame src {};
     src.format = kImageFormat;
@@ -592,6 +600,68 @@ bool VideoEncoder::convert(const QImage& input)
     src.data[0] = const_cast<uint8_t*>(source->constBits());
     src.linesize[0] = int(source->bytesPerLine());
     return sws_scale_frame(m_sws.get(), m_frame.get(), &src) >= 0;
+}
+
+bool VideoEncoder::prepareFrame()
+{
+    // The encoder may still hold the previous frame (frame threads, lookahead). Writing into it
+    // would need av_frame_make_writable(), which allocates a new buffer and copies the old
+    // picture (about 3 ms per 1080p frame) although every pixel is overwritten anyway: use a
+    // recycled frame that the encoder has let go, or allocate one.
+    if (av_frame_is_writable(m_frame.get())) {
+        return true;
+    }
+    for (FramePtr& spare : m_spares) {
+        if (av_frame_is_writable(spare.get())) {
+            std::swap(spare, m_frame);
+            return true;
+        }
+    }
+    FramePtr fresh(av_frame_alloc());
+    fresh->format = m_frame->format;
+    fresh->width = m_frame->width;
+    fresh->height = m_frame->height;
+    if (av_frame_get_buffer(fresh.get(), 0) < 0) {
+        return false;
+    }
+    m_spares.push_back(std::move(m_frame));
+    m_frame = std::move(fresh);
+    return true;
+}
+
+bool VideoEncoder::openBands(const AVCodecContext* ctx, bool jpeg)
+{
+    // Planar 4:2:2 from the sRGB-ish compositor output (BT.709, limited range): the dedicated
+    // converter replaces swscale, whose C-only RGB32 -> YUV path is ~5x slower; it runs in
+    // bands on a thread pool like the 4:2:0 fast path.
+    const bool bandable = m_swFormat == AV_PIX_FMT_YUV422P || m_swFormat == AV_PIX_FMT_YUV422P10LE;
+    if (!bandable || jpeg || ctx->width % 2 != 0 || ctx->height < 64) {
+        return false;
+    }
+    m_pool = std::make_unique<QThreadPool>();
+    m_pool->setMaxThreadCount(swsThreads());
+    m_bandsOn = true;
+    return true;
+}
+
+bool VideoEncoder::convertBands(const uint8_t* bits, int stride)
+{
+    AVFrame* f = m_frame.get();
+    Yuv422Planes planes {f->data[0], f->linesize[0], f->data[1], f->linesize[1], f->data[2],
+        f->linesize[2], m_swFormat == AV_PIX_FMT_YUV422P10LE ? 10 : 8};
+    const int width = f->width;
+    const int height = f->height;
+    const int bands = m_pool->maxThreadCount() + 1;
+    const int bandRows = (height + bands - 1) / bands;
+    for (int b = 1; b < bands; ++b) {
+        const int begin = std::min(height, b * bandRows);
+        const int end = std::min(height, (b + 1) * bandRows);
+        if (begin < end)
+            m_pool->start([=] { rgb32ToYuv422(bits, stride, width, begin, end, planes); });
+    }
+    rgb32ToYuv422(bits, stride, width, 0, std::min(height, bandRows), planes);
+    m_pool->waitForDone();
+    return true;
 }
 
 void VideoEncoder::convertExr(const QImage& image)

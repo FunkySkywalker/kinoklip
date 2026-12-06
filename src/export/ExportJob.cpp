@@ -30,6 +30,19 @@
 
 namespace kk {
 
+namespace {
+/// Editing / archive codecs: files of hundreds of MB to GB that are edited from disk, not
+/// streamed. "faststart" would copy the whole finished file once more just to move the index
+/// to the front (about as long as the render itself), so the index stays at the end, which
+/// every editor and FFmpeg's own QuickTime muxer default accept.
+bool isMasteringCodec(const QString& codec)
+{
+    return codec == QLatin1String("prores") || codec == QLatin1String("dnxhr")
+        || codec == QLatin1String("ffv1");
+}
+} // namespace
+
+
 using namespace kk::exporter;
 
 namespace {
@@ -381,7 +394,7 @@ ExportResult ExportJob::runStreams(const ProgressCallback& progress)
             subtitleEncoders.push_back(std::move(encoder));
         }
     }
-    if (!writer.writeHeader(container->faststart, 0, &error)) {
+    if (!writer.writeHeader(container->faststart && !isMasteringCodec(s.video.codec), 0, &error)) {
         result.error = error;
         writer.abort();
         QFile::remove(result.outputPath);
@@ -418,8 +431,14 @@ ExportResult ExportJob::runStreams(const ProgressCallback& progress)
     QString writeError;
     const AVRational videoTb = s.hasVideo() ? video.context()->time_base : AVRational {1, 1};
     const AVRational audioTb = s.hasAudio() ? audio.context()->time_base : AVRational {1, 1};
-    const PacketSink videoSink
-        = [&](AVPacket* p) { return writer.write(p, videoStream, videoTb, &writeError); };
+    double writeMs = 0;
+    const PacketSink videoSink = [&](AVPacket* p) {
+        QElapsedTimer wt;
+        wt.start();
+        const bool ok = writer.write(p, videoStream, videoTb, &writeError);
+        writeMs += double(wt.nsecsElapsed()) / 1e6;
+        return ok;
+    };
     const PacketSink audioSink
         = [&](AVPacket* p) { return writer.write(p, audioStream, audioTb, &writeError); };
 
@@ -467,6 +486,7 @@ ExportResult ExportJob::runStreams(const ProgressCallback& progress)
     int64_t requested = 0;
     int64_t done = 0;
     QImage converted; // reused when the compositor delivers another format
+    double audioMs = 0, waitMs = 0, sumRender = 0, sumDecode = 0, sumUpload = 0, sumComposite = 0, sumOutput = 0;
     while (done < total) {
         if (isCancelled()) {
             return failWith({}, true);
@@ -491,8 +511,18 @@ ExportResult ExportJob::runStreams(const ProgressCallback& progress)
                 inFlight.push_back(m_compositor->renderAsync(std::move(request)));
                 ++requested;
             }
+            QElapsedTimer waitTimer;
+            waitTimer.start();
             const RenderedFramePtr frame = inFlight.front().get();
             inFlight.pop_front();
+            waitMs += double(waitTimer.nsecsElapsed()) / 1e6;
+            if (frame) {
+                sumRender += frame->renderMs;
+                sumDecode += frame->decodeMs;
+                sumUpload += frame->uploadMs;
+                sumComposite += frame->compositeMs;
+                sumOutput += frame->outputMs;
+            }
             if (!frame || !frame->ok || frame->image.isNull()) {
                 return failWith(tr("Rendering frame %1 failed.").arg(first + done), false);
             }
@@ -511,7 +541,11 @@ ExportResult ExportJob::runStreams(const ProgressCallback& progress)
         } else {
             step = std::min(kAudioOnlyStep, total - done);
         }
-        if (s.hasAudio() && !encodeAudioUntil(done + step)) {
+        QElapsedTimer audioTimer;
+        audioTimer.start();
+        const bool audioOk = !s.hasAudio() || encodeAudioUntil(done + step);
+        audioMs += double(audioTimer.nsecsElapsed()) / 1e6;
+        if (!audioOk) {
             return failWith(
                 writeError.isEmpty() ? tr("Audio encoding failed: %1").arg(error) : writeError,
                 false);
@@ -555,6 +589,10 @@ ExportResult ExportJob::runStreams(const ProgressCallback& progress)
         return result;
     }
     if (s.hasVideo()) {
+        qCDebug(lcExport) << "per frame ms: write" << writeMs / double(total) << "audio" << audioMs / double(total) << "wait" << waitMs / double(total) << "render"
+                         << sumRender / double(total) << "decode" << sumDecode / double(total)
+                         << "upload" << sumUpload / double(total) << "composite"
+                         << sumComposite / double(total) << "output" << sumOutput / double(total);
         qCDebug(lcExport) << "pixel conversion" << video.convertMs() / double(total)
                           << "ms/frame, encoder" << video.encodeMs() / double(total) << "ms/frame";
     }

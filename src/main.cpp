@@ -183,6 +183,19 @@ bool commandNeedsOpenGl(const QStringList& arguments)
         || (verb == QLatin1String("validate") && !arguments.contains(QLatin1String("--static")));
 }
 
+/// Commands that draw frames (render, frame export / view): with a desktop session they run on the
+/// session's platform so the compositor gets the real GPU, as the window's export does; Qt's
+/// offscreen platform only offers Mesa's software rasteriser, about 2-4 times slower. Set
+/// KK_CLI_OFFSCREEN=1 to force the offscreen platform.
+bool commandDrawsFrames(const QStringList& arguments)
+{
+    const QString first = arguments.value(0);
+    return first == QLatin1String("render")
+        || (first == QLatin1String("frame")
+            && (arguments.value(1) == QLatin1String("export")
+                || arguments.value(1) == QLatin1String("view")));
+}
+
 /// Runs this command again under xvfb-run with the xcb platform (the way the GL tests do) when
 /// the session has no display. Returns the exit code, or -1 when that is not possible.
 int rerunUnderXvfb(const QStringList& arguments)
@@ -215,7 +228,9 @@ int runCommandLine(int argc, char** argv, const QStringList& arguments)
     const bool hasDisplay = !qEnvironmentVariableIsEmpty("DISPLAY")
         || !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY");
     const bool needsGl = commandNeedsOpenGl(arguments);
-    if (!needsGl || !hasDisplay) {
+    const bool gpuFrames = hasDisplay && commandDrawsFrames(arguments)
+        && qEnvironmentVariableIsEmpty("KK_CLI_OFFSCREEN");
+    if (!gpuFrames && (!needsGl || !hasDisplay)) {
         qputenv("QT_QPA_PLATFORM", "offscreen"); // headless whatever the session says
         // Without a display the OpenGL commands start again under xvfb-run, where a context
         // exists (the answer, files and exit code are the same).

@@ -31,4 +31,25 @@ struct Yuv420Planes
 void rgb32ToYuv420(const uint8_t* src, int srcStride, int width, int rowBegin, int rowEnd,
     const Yuv420Planes& dst);
 
+/// Destination planes of a planar 4:2:2 frame (Y, U, V). Samples are bytes for 8-bit and
+/// little-endian 16-bit words (10 significant bits) for 10-bit.
+struct Yuv422Planes
+{
+    uint8_t* y = nullptr;
+    int yStride = 0;
+    uint8_t* u = nullptr;
+    int uStride = 0;
+    uint8_t* v = nullptr;
+    int vStride = 0;
+    int bits = 8; ///< 8 or 10
+};
+
+/// RGB32 -> planar 4:2:2 BT.709 limited range for rows [rowBegin, rowEnd), any rows; width must
+/// be even. Chroma is the average of each horizontal pixel pair. Same fixed-point maths as
+/// rgb32ToYuv420 (scaled by 4 for 10-bit), so it is within one code value of swscale's
+/// ACCURATE_RND conversion, at a fraction of the time (swscale runs C code for this input).
+/// Thread-safe for disjoint row ranges.
+void rgb32ToYuv422(const uint8_t* src, int srcStride, int width, int rowBegin, int rowEnd,
+    const Yuv422Planes& dst);
+
 } // namespace kk::exporter

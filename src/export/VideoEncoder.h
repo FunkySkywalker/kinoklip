@@ -75,6 +75,9 @@ public:
 private:
     bool openGifGraph(QString* error);
     bool convert(const QImage& image);
+    bool prepareFrame();
+    bool openBands(const AVCodecContext* ctx, bool jpeg);
+    bool convertBands(const uint8_t* bits, int stride);
     void convertExr(const QImage& image);
     bool sendFrame(AVFrame* frame, const PacketSink& sink, QString* error);
     bool drainGif(const PacketSink& sink, QString* error);
@@ -87,6 +90,8 @@ private:
     FramePtr m_filtered; ///< GIF: palettised frames from the filter graph
     BufferRefPtr m_hwFrames; ///< VAAPI frames context
     SwsPtr m_sws;
+    std::vector<FramePtr> m_spares; ///< converted frames the encoder still held (recycled)
+    bool m_bandsOn = false; ///< 4:2:2 output through rgb32ToYuv422 bands on m_pool
     FilterGraphPtr m_graph; ///< GIF only
     AVFilterContext* m_bufferSrc = nullptr;
     AVFilterContext* m_bufferSink = nullptr;
