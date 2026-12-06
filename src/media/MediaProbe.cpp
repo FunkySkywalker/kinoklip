@@ -39,8 +39,10 @@ constexpr std::array<Rational, 12> kStandardFrameRates = {{
     {120, 1},
 }};
 
-/// Relative tolerance for snapping to kStandardFrameRates (0.1 %).
-constexpr double kFrameRateSnapTolerance = 0.001;
+/// Relative tolerance for snapping to kStandardFrameRates (0.04 %). Neighbouring standard rates
+/// differ by 0.1 % (24 and 24000/1001), so the tolerance must stay below that or an exact 24 would
+/// snap to 23.976.
+constexpr double kFrameRateSnapTolerance = 0.0004;
 
 Rational snapFrameRate(AVRational rate)
 {
@@ -48,11 +50,17 @@ Rational snapFrameRate(AVRational rate)
         return {0, 1};
     }
     const double value = av_q2d(rate);
+    const Rational* best = nullptr;
+    double bestError = 0.0;
     for (const Rational& standard : kStandardFrameRates) {
-        if (std::abs(value - standard.toDouble())
-            <= standard.toDouble() * kFrameRateSnapTolerance) {
-            return standard;
+        const double error = std::abs(value - standard.toDouble()) / standard.toDouble();
+        if (error <= kFrameRateSnapTolerance && (!best || error < bestError)) {
+            best = &standard;
+            bestError = error;
         }
+    }
+    if (best) {
+        return *best;
     }
     AVRational reduced {};
     av_reduce(&reduced.num, &reduced.den, rate.num, rate.den, INT32_MAX);
