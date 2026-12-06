@@ -75,4 +75,55 @@ void rgb32ToYuv420(
     }
 }
 
+namespace {
+
+template<int Bits>
+void convert422(const uint8_t* src, int srcStride, int width, int rowBegin, int rowEnd,
+    const Yuv422Planes& dst)
+{
+    // 10-bit codes are the 8-bit ones times 4, so every coefficient and offset is scaled by 4.
+    constexpr int kScale = Bits == 10 ? 4 : 1;
+    constexpr int kShift = 16;
+    for (int y = rowBegin; y < rowEnd; ++y) {
+        const uint8_t* row = src + qsizetype(y) * srcStride;
+        uint8_t* yRow = dst.y + qsizetype(y) * dst.yStride;
+        uint8_t* uRow = dst.u + qsizetype(y) * dst.uStride;
+        uint8_t* vRow = dst.v + qsizetype(y) * dst.vStride;
+        for (int x = 0; x < width; x += 2) {
+            const uint8_t* a = row + x * 4;
+            const uint8_t* b = a + 4;
+            const int ya = (kYR * a[kR] + kYG * a[kG] + kYB * a[kB]) * kScale + (1 << 15) + (16 * kScale << 16);
+            const int yb = (kYR * b[kR] + kYG * b[kG] + kYB * b[kB]) * kScale + (1 << 15) + (16 * kScale << 16);
+            const int r = a[kR] + b[kR];
+            const int g = a[kG] + b[kG];
+            const int bl = a[kB] + b[kB];
+            const int cb = ((kUR * r + kUG * g + kUB * bl) * kScale + (128 * kScale << 17) + (1 << 16)) ;
+            const int cr = ((kVR * r + kVG * g + kVB * bl) * kScale + (128 * kScale << 17) + (1 << 16)) ;
+            if constexpr (Bits == 8) {
+                yRow[x] = uint8_t(ya >> kShift);
+                yRow[x + 1] = uint8_t(yb >> kShift);
+                uRow[x / 2] = uint8_t(cb >> 17);
+                vRow[x / 2] = uint8_t(cr >> 17);
+            } else {
+                auto* y16 = reinterpret_cast<uint16_t*>(yRow);
+                y16[x] = uint16_t(ya >> kShift);
+                y16[x + 1] = uint16_t(yb >> kShift);
+                reinterpret_cast<uint16_t*>(uRow)[x / 2] = uint16_t(cb >> 17);
+                reinterpret_cast<uint16_t*>(vRow)[x / 2] = uint16_t(cr >> 17);
+            }
+        }
+    }
+}
+
+} // namespace
+
+void rgb32ToYuv422(const uint8_t* src, int srcStride, int width, int rowBegin, int rowEnd,
+    const Yuv422Planes& dst)
+{
+    if (dst.bits == 10)
+        convert422<10>(src, srcStride, width, rowBegin, rowEnd, dst);
+    else
+        convert422<8>(src, srcStride, width, rowBegin, rowEnd, dst);
+}
+
 } // namespace kk::exporter

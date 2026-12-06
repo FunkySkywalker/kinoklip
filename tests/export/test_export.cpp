@@ -179,6 +179,66 @@ private Q_SLOTS:
             double(timer.nsecsElapsed()) / 1e6 / 20);
     }
 
+    void yuv422MatchesSwscale_data()
+    {
+        QTest::addColumn<int>("bits");
+        QTest::newRow("8-bit") << 8;
+        QTest::newRow("10-bit") << 10;
+    }
+
+    void yuv422MatchesSwscale()
+    {
+        // Dedicated 4:2:2 converter (ProRes / DNxHR) against swscale: luma within one 8-bit
+        // step, chroma unbiased and close.
+        QFETCH(int, bits);
+        constexpr int w = 64;
+        constexpr int h = 24;
+        QImage image(w, h, QImage::Format_ARGB32_Premultiplied);
+        uint32_t seed = 777;
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                seed = seed * 1664525u + 1013904223u;
+                image.setPixel(x, y, 0xff000000u | (seed >> 8));
+            }
+        }
+        const int bytes = bits == 10 ? 2 : 1;
+        std::vector<uint8_t> y1(w * h * bytes), u1(w / 2 * h * bytes), v1(w / 2 * h * bytes);
+        std::vector<uint8_t> y2(y1.size()), u2(u1.size()), v2(v1.size());
+        exporter::rgb32ToYuv422(image.constBits(), int(image.bytesPerLine()), w, 0, h,
+            {y1.data(), w * bytes, u1.data(), w / 2 * bytes, v1.data(), w / 2 * bytes, bits});
+        SwsContext* sws = sws_getContext(w, h, AV_PIX_FMT_RGB32, w, h,
+            bits == 10 ? AV_PIX_FMT_YUV422P10LE : AV_PIX_FMT_YUV422P,
+            SWS_BILINEAR | SWS_ACCURATE_RND, nullptr, nullptr, nullptr);
+        sws_setColorspaceDetails(sws, sws_getCoefficients(SWS_CS_DEFAULT), 1,
+            sws_getCoefficients(SWS_CS_ITU709), 0, 0, 1 << 16, 1 << 16);
+        const uint8_t* src[] = {image.constBits()};
+        const int srcStride[] = {int(image.bytesPerLine())};
+        uint8_t* dst[] = {y2.data(), u2.data(), v2.data()};
+        const int dstStride[] = {w * bytes, w / 2 * bytes, w / 2 * bytes};
+        sws_scale(sws, src, srcStride, 0, h, dst, dstStride);
+        sws_freeContext(sws);
+        auto at = [&](const std::vector<uint8_t>& p, size_t i) {
+            return bits == 10 ? int(reinterpret_cast<const uint16_t*>(p.data())[i]) : int(p[i]);
+        };
+        const int scale = bits == 10 ? 4 : 1;
+        int maxY = 0;
+        for (size_t i = 0; i < size_t(w) * h; ++i)
+            maxY = std::max(maxY, std::abs(at(y1, i) - at(y2, i)));
+        QVERIFY2(maxY <= scale, qPrintable(QStringLiteral("luma differs by %1").arg(maxY)));
+        double du = 0;
+        double dv = 0;
+        int maxC = 0;
+        const size_t chroma = size_t(w) / 2 * h;
+        for (size_t i = 0; i < chroma; ++i) {
+            du += at(u1, i) - at(u2, i);
+            dv += at(v1, i) - at(v2, i);
+            maxC = std::max({maxC, std::abs(at(u1, i) - at(u2, i)), std::abs(at(v1, i) - at(v2, i))});
+        }
+        QVERIFY(std::abs(du / double(chroma)) < scale);
+        QVERIFY(std::abs(dv / double(chroma)) < scale);
+        QVERIFY2(maxC <= 3 * scale, qPrintable(QStringLiteral("chroma differs by %1").arg(maxC)));
+    }
+
     void presetsLoad()
     {
         const QList<ExportPreset>& builtins = ExportPresets::builtinPresets();
