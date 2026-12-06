@@ -7,6 +7,9 @@ tests/data/generated
 compile_commands.json
 logs/
 
+# JetBrains IDE settings (workspace, module files, inspection profiles): machine-local
+/.idea/
+
 # Local-only material (owner feedback screenshots with private content): never committed
 /local/
 __pycache__/
