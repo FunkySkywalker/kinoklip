@@ -46,6 +46,9 @@
 #include "ui/dialogs/PreferencesDialog.h"
 
 #include <QApplication>
+#include <QLibrary>
+#include <QFileInfo>
+#include <QDir>
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QMessageBox>
@@ -196,6 +199,42 @@ bool commandDrawsFrames(const QStringList& arguments)
                 || arguments.value(1) == QLatin1String("view")));
 }
 
+/// True if a window system answers: the X server named by DISPLAY accepts a connection (with
+/// this user's credentials), or the Wayland socket exists. A stale DISPLAY (ssh, cron, a
+/// container) must not abort a command that can render offscreen. libxcb is opened at run time
+/// so the program does not depend on it.
+bool displayIsUsable()
+{
+    const QString wayland = qEnvironmentVariable("WAYLAND_DISPLAY");
+    if (!wayland.isEmpty()) {
+        const QString path = QDir::isAbsolutePath(wayland)
+            ? wayland
+            : qEnvironmentVariable("XDG_RUNTIME_DIR") + QLatin1Char('/') + wayland;
+        if (QFileInfo::exists(path))
+            return true;
+    }
+    const QByteArray display = qgetenv("DISPLAY");
+    if (display.isEmpty())
+        return false;
+    QLibrary xcb(QStringLiteral("xcb"), 1);
+    if (!xcb.load())
+        return false;
+    using Connect = void* (*)(const char*, int*);
+    using HasError = int (*)(void*);
+    using Disconnect = void (*)(void*);
+    const auto connect = reinterpret_cast<Connect>(xcb.resolve("xcb_connect"));
+    const auto hasError = reinterpret_cast<HasError>(xcb.resolve("xcb_connection_has_error"));
+    const auto disconnect = reinterpret_cast<Disconnect>(xcb.resolve("xcb_disconnect"));
+    if (!connect || !hasError || !disconnect)
+        return false;
+    void* connection = connect(display.constData(), nullptr);
+    if (!connection)
+        return false;
+    const bool ok = hasError(connection) == 0;
+    disconnect(connection);
+    return ok;
+}
+
 /// Runs this command again under xvfb-run with the xcb platform (the way the GL tests do) when
 /// the session has no display. Returns the exit code, or -1 when that is not possible.
 int rerunUnderXvfb(const QStringList& arguments)
@@ -228,8 +267,12 @@ int runCommandLine(int argc, char** argv, const QStringList& arguments)
     const bool hasDisplay = !qEnvironmentVariableIsEmpty("DISPLAY")
         || !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY");
     const bool needsGl = commandNeedsOpenGl(arguments);
-    const bool gpuFrames = hasDisplay && commandDrawsFrames(arguments)
+    bool gpuFrames = hasDisplay && commandDrawsFrames(arguments)
         && qEnvironmentVariableIsEmpty("KK_CLI_OFFSCREEN");
+    if (gpuFrames && !displayIsUsable()) {
+        std::fprintf(stderr, "kinoklip: no usable display, rendering on the offscreen platform\n");
+        gpuFrames = false;
+    }
     if (!gpuFrames && (!needsGl || !hasDisplay)) {
         qputenv("QT_QPA_PLATFORM", "offscreen"); // headless whatever the session says
         // Without a display the OpenGL commands start again under xvfb-run, where a context
