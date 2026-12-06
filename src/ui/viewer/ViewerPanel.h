@@ -148,6 +148,18 @@ public:
     static void zoomTargetToFit();
     /// Shows/hides header, scrub bar and transport (full-screen viewer shows only the picture).
     void setChromeVisible(bool visible);
+    /// The Cut page's look (Resolve 21): 30 px header, no scrub bar (the overview timeline
+    /// scrubs), a 44 px transport row.
+    void setCutPageLook(bool on);
+    /// Media and Cut page look: one header row of @p titleHeight px. The zoom, the proxy mark and
+    /// the preview quality move from the tool row into the title bar and the tool row is hidden.
+    void mergeToolRowIntoTitle(int titleHeight);
+    /// The Deliver page's look (Resolve 21): a 24 px header, a 26 px scrub strip, a 33 px
+    /// transport row with the big timecode at its left.
+    void setDeliverPageLook(bool on);
+    /// Puts @p row between the header and the picture (the Deliver page's in / out / duration
+    /// row); the viewer does not own its content.
+    void setHeaderRow(QWidget* row);
 
     /// Makes this viewer the target of the global transport actions (ViewerTransport).
     void activate();
@@ -361,6 +373,10 @@ private:
     MulticamShown m_mc;
     QWidget* m_body = nullptr;
     ScrubBar* m_scrub = nullptr;
+    bool m_toolRowMerged = false;
+    int m_toolRowTitleHeight = 0;
+    bool m_cutLook = false; ///< setCutPageLook()
+    QLabel* m_bigTimecode = nullptr; ///< setDeliverPageLook(): the timecode in the transport row
     QWidget* m_transport = nullptr;
     QLabel* m_proxyLabel = nullptr; ///< "Proxy" indicator in the title bar
     QLabel* m_timecode = nullptr;

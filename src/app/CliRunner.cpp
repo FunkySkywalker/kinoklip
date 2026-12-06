@@ -152,7 +152,11 @@ bool isCommand(const QStringList& arguments)
     if (arguments.isEmpty())
         return false;
     const QString first = arguments.first();
-    if (first.startsWith(QLatin1Char('-')) || QFileInfo::exists(first))
+    if (first.startsWith(QLatin1Char('-')))
+        return false;
+    // A file or folder with the name of a command ("media" in the current folder) is the project
+    // to open only when it is the one argument; `kinoklip media import --file ...` is the command.
+    if (QFileInfo::exists(first) && arguments.size() == 1)
         return false;
     if (first == QLatin1String("commands") || first == QLatin1String("help")
         || first == QLatin1String("mcp"))

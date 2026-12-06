@@ -993,6 +993,27 @@ bool ColorSession::clearTrack()
     return setTrack(0, t, tr("Clear Track"));
 }
 
+GradeMagicMask ColorSession::magicMask() const
+{
+    const GradeNode* n = m_grade.node(m_selected);
+    return n ? n->magic : GradeMagicMask {};
+}
+
+bool ColorSession::setMagicMask(quint64 nodeId, const GradeMagicMask& magic, const QString& label)
+{
+    if (!hasGrade())
+        return false;
+    quint64 node = 0;
+    ClipGrade g = editableGrade(nodeId, &node);
+    GradeNode* n = g.node(node);
+    if (!n || n->isMixer())
+        return false;
+    n->magic = magic;
+    if (g == m_grade)
+        return false;
+    return commit(g, label);
+}
+
 bool ColorSession::trackRange(int64_t* firstFrame, int64_t* lastFrame, int64_t* timelineOffset) const
 {
     if (!hasGrade())

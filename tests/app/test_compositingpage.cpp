@@ -35,6 +35,9 @@
 #include "ui/comp/CompTransport.h"
 #include "ui/comp/CompViewOptions.h"
 #include "ui/comp/CompViewer.h"
+#include "ui/comp/CompPointsBox.h"
+#include <QComboBox>
+#include <QDoubleSpinBox>
 #include "ui/comp/CompViewerOverlay.h"
 #include "ui/comp/MakeMacroDialog.h"
 #include "ui/comp/NodeEditor.h"
@@ -781,6 +784,153 @@ private slots:
         QVERIFY(value(1, false) > 0.75 + 0.01);
     }
 
+    void polygonViewerPointsAreEdited()
+    {
+        // Spec 228: a Polygon shows a handle on every point; pressing on a side inserts a point
+        // there (and the drag moves it), Delete removes the selected point (never below three),
+        // Shift keeps the side from the previous point horizontal / vertical / at 45 degrees.
+        Fixture f;
+        f.project.timeline()->setPlayhead(20);
+        f.showPage();
+        f.session()->setSelection({f.nodeNamed(QStringLiteral("MediaIn1"))});
+        const quint64 t = f.session()->addNode(nodetypes::PolygonMask);
+        QVERIFY(t);
+        f.session()->setSelection({t});
+        CompViewerOverlay* overlay = f.page()->viewer(1)->controls();
+        QVERIFY(overlay->hasControls());
+        auto send = [overlay](QEvent::Type type, QPointF p, Qt::MouseButton b, Qt::MouseButtons bs,
+                        Qt::KeyboardModifiers mods = Qt::NoModifier) {
+            QMouseEvent e(type, p, overlay->mapToGlobal(p), b, bs, mods);
+            QApplication::sendEvent(overlay, &e);
+        };
+        const int64_t frame = f.session()->compFrame();
+        auto path = [&] { return f.comp().node(t)->path.at(double(frame)); };
+        QCOMPARE(int(path().size()), 5);
+        // A press on the side between points 0 and 1 inserts point 1.
+        const QPointF p0 = *overlay->handlePos(CompViewerOverlay::Handle::Point, 0);
+        const QPointF p1 = *overlay->handlePos(CompViewerOverlay::Handle::Point, 1);
+        const QPointF mid = (p0 + p1) / 2;
+        int index = -1;
+        QCOMPARE(overlay->handleAt(mid, &index), CompViewerOverlay::Handle::Segment);
+        QCOMPARE(index, 0);
+        int before = f.steps();
+        send(QEvent::MouseButtonPress, mid, Qt::LeftButton, Qt::LeftButton);
+        send(QEvent::MouseButtonRelease, mid, Qt::LeftButton, Qt::NoButton);
+        QCOMPARE(f.steps(), before + 1);
+        QCOMPARE(int(path().size()), 6);
+        QCOMPARE(f.session()->pointSelection(), 1);
+        const QPointF added = *overlay->handlePos(CompViewerOverlay::Handle::Point, 1);
+        QVERIFY(std::abs(added.x() - mid.x()) < 1.5 && std::abs(added.y() - mid.y()) < 1.5);
+        // Delete removes the selected point; three points stay.
+        before = f.steps();
+        QTest::keyClick(overlay, Qt::Key_Delete);
+        QCOMPARE(f.steps(), before + 1);
+        QCOMPARE(int(path().size()), 5);
+        QCOMPARE(f.session()->pointSelection(), -1);
+        // Shift: dragging point 1 off to the lower right puts it level with point 0.
+        const QPointF q1 = *overlay->handlePos(CompViewerOverlay::Handle::Point, 1);
+        const QPointF target = *overlay->handlePos(CompViewerOverlay::Handle::Point, 0) + QPointF(60, 9);
+        before = f.steps();
+        send(QEvent::MouseButtonPress, q1, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(QEvent::MouseMove, (q1 + target) / 2, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(QEvent::MouseMove, target, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(QEvent::MouseButtonRelease, target, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+        QCOMPARE(f.steps(), before + 1);
+        QVERIFY2(std::abs(path()[1].y - path()[0].y) < 1e-6, "the side stays horizontal");
+        QVERIFY(path()[1].x > path()[0].x + 20);
+        // Delete stops at three points.
+        for (int i = 0; i < 4; ++i) {
+            f.session()->setPointSelection(0);
+            QTest::keyClick(overlay, Qt::Key_Delete);
+        }
+        QCOMPARE(int(path().size()), 3);
+    }
+
+    void polygonIsDrawnPointByPoint()
+    {
+        // Spec 228: Draw puts a click-built shape in place of the old one in one undo step;
+        // a click on the first point closes it, Shift aligns a side, Escape cancels.
+        Fixture f;
+        f.project.timeline()->setPlayhead(20);
+        f.showPage();
+        f.session()->setSelection({f.nodeNamed(QStringLiteral("MediaIn1"))});
+        const quint64 t = f.session()->addNode(nodetypes::PolygonMask);
+        f.session()->setSelection({t});
+        CompViewerOverlay* overlay = f.page()->viewer(1)->controls();
+        auto click = [overlay](QPointF p, Qt::KeyboardModifiers mods = Qt::NoModifier) {
+            QMouseEvent press(QEvent::MouseButtonPress, p, overlay->mapToGlobal(p), Qt::LeftButton,
+                Qt::LeftButton, mods);
+            QApplication::sendEvent(overlay, &press);
+            QMouseEvent release(QEvent::MouseButtonRelease, p, overlay->mapToGlobal(p),
+                Qt::LeftButton, Qt::NoButton, mods);
+            QApplication::sendEvent(overlay, &release);
+        };
+        const int64_t frame = f.session()->compFrame();
+        auto path = [&] { return f.comp().node(t)->path.at(double(frame)); };
+        const QPointF c = *overlay->handlePos(CompViewerOverlay::Handle::Point, 0);
+        // Escape cancels and leaves the pentagon.
+        f.session()->requestDrawPolygon();
+        QVERIFY(overlay->isDrawing());
+        click(c + QPointF(20, 20));
+        QTest::keyClick(overlay, Qt::Key_Escape);
+        QVERIFY(!overlay->isDrawing());
+        QCOMPARE(int(path().size()), 5);
+        // Draw a four-sided shape; the third click is Shift-aligned with the second.
+        const int before = f.steps();
+        f.session()->requestDrawPolygon();
+        QVERIFY(overlay->isDrawing());
+        const QPointF a = c + QPointF(0, 40), b = c + QPointF(120, 40), d = c + QPointF(125, 130),
+                      e = c + QPointF(0, 130);
+        click(a);
+        click(b);
+        click(d, Qt::ShiftModifier); // nearest direction from b is straight down
+        click(e);
+        QCOMPARE(int(overlay->drawnPoints().size()), 4);
+        QVERIFY(std::abs(overlay->drawnPoints()[2].x() - overlay->drawnPoints()[1].x()) < 1e-6);
+        QCOMPARE(f.steps(), before); // nothing stored until it is closed
+        click(a); // the first point closes the shape
+        QVERIFY(!overlay->isDrawing());
+        QCOMPARE(f.steps(), before + 1);
+        QCOMPARE(int(path().size()), 4);
+        // The Inspector lists the points with exact positions.
+        f.session()->setPointSelection(1);
+        auto* box = f.page()->inspector()->findChild<CompPointsBox*>();
+        QVERIFY(box);
+        QCOMPARE(box->pointCombo()->count(), 4);
+        QCOMPARE(box->shownPoint(), 1);
+        QVERIFY(std::abs(box->xField()->value() - path()[1].x) < 0.01);
+        QVERIFY(std::abs(box->yField()->value() + path()[1].y) < 0.01);
+        const int steps = f.steps();
+        box->xField()->setValue(123.5);
+        box->yField()->setValue(-40.0);
+        QCOMPARE(f.steps(), steps + 2);
+        QVERIFY(std::abs(path()[1].x - 123.5) < 1e-6);
+        QVERIFY(std::abs(path()[1].y - 40.0) < 1e-6); // the field is y up
+    }
+
+    void polygonHelpersConstrainAndKeepPointCounts()
+    {
+        using namespace compops;
+        const QPointF a(10, 10);
+        QVERIFY(constrainToAngles(a, QPointF(100, 18)).y() == 10.0);
+        QVERIFY(std::abs(constrainToAngles(a, QPointF(12, 90)).x() - 10.0) < 1e-9);
+        const QPointF d = constrainToAngles(a, QPointF(60, 45));
+        QVERIFY(std::abs((d.x() - 10) - (d.y() - 10)) < 1e-9); // 45 degrees
+        QVERIFY(std::abs(std::hypot(d.x() - 10, d.y() - 10) - std::hypot(50, 35)) < 1e-9);
+        CompNode n;
+        setPolygonPoints(n, {{0, 0}, {10, 0}, {10, 10}, {0, 10}});
+        n.path.setKey(0);
+        n.path.setKey(10, MaskPath {{0, 0}, {20, 0}, {20, 20}, {0, 20}});
+        QCOMPARE(insertPolygonPoint(n, 3, 0.5), 4); // the closing side
+        for (const MaskPath& shape : n.path.shapes)
+            QCOMPARE(int(shape.size()), 5);
+        QVERIFY(removePolygonPoint(n, 4));
+        QVERIFY(removePolygonPoint(n, 0));
+        QVERIFY(!removePolygonPoint(n, 0)); // three points stay
+        QCOMPARE(int(n.path.pointCount()), 3);
+        QVERIFY(!setPolygonPoint(n, 0, 7, QPointF()));
+    }
+
     void gridWarpViewerPointsAreDragged()
     {
         // Spec 114.4: a Grid Warp shows its grid with a handle on every point; dragging a point
@@ -1206,6 +1356,58 @@ private slots:
         host->setParamExpression(
             [&] { ParamRef r; r.key = nodekeys::Size; return r; }(), ParamDescriptor {}, QString());
         QVERIFY(!modifiers::first(f.comp().node(a)->params, nodekeys::Size, ModifierKind::Expression));
+    }
+
+    void inspectorGroupsParametersInCollapsibleSections()
+    {
+        // Issue 22 (spec 225.2): the Text node's many parameters sit in collapsible sections.
+        Fixture f;
+        f.project.timeline()->setPlayhead(20);
+        f.showPage();
+        f.session()->setSelection({f.nodeNamed(QStringLiteral("MediaIn1"))});
+        f.session()->addNode(nodetypes::Text);
+        const quint64 tx = f.nodeOfType(nodetypes::Text);
+        QVERIFY(tx);
+        f.session()->setSelection({tx});
+        CompInspector* inspector = f.page()->inspector();
+        QCOMPARE(inspector->shownNode(), tx);
+        const QVector<ParamGroupBox*> sections = inspector->sections();
+        QVERIFY(sections.size() >= 4);
+        QCOMPARE(sections.first(), inspector->group());
+        QStringList titles;
+        for (ParamGroupBox* box : sections) {
+            QVERIFY(!box->rows().isEmpty());
+            titles << box->title();
+        }
+        QVERIFY(titles.contains(QStringLiteral("Text")));
+        QVERIFY(titles.contains(QStringLiteral("Layout")));
+        QVERIFY(titles.contains(QStringLiteral("Transform")));
+        // The text itself and the layout choice are in different sections.
+        auto sectionOf = [&](const QString& key) -> ParamGroupBox* {
+            for (ParamGroupBox* box : sections)
+                for (ParamRow* row : box->rows())
+                    if (row->ref().key == key)
+                        return box;
+            return nullptr;
+        };
+        ParamGroupBox* textBox = sectionOf(nodekeys::Text);
+        ParamGroupBox* layoutBox = sectionOf(nodekeys::LayoutType);
+        QVERIFY(textBox && layoutBox && textBox != layoutBox);
+        // Collapsing hides the rows; the state is kept when the node is shown again.
+        QVERIFY(layoutBox->rows().first()->vimWidgets().first()->isVisibleTo(layoutBox));
+        layoutBox->findChild<QToolButton*>()->click(); // the chevron
+        QVERIFY(layoutBox->isCollapsed());
+        QVERIFY(!layoutBox->rows().first()->vimWidgets().first()->isVisibleTo(layoutBox));
+        QVERIFY(!textBox->isCollapsed());
+        f.session()->setSelection({});
+        f.session()->setSelection({tx});
+        QVERIFY(inspector->sections().size() >= 4);
+        ParamGroupBox* again = nullptr;
+        for (ParamGroupBox* box : inspector->sections())
+            if (box->title() == QStringLiteral("Layout"))
+                again = box;
+        QVERIFY(again && again->isCollapsed());
+        again->findChild<QToolButton*>()->click(); // open again for the other tests
     }
 
     void groupsCollapseMoveAndUngroup()
@@ -1755,7 +1957,9 @@ private slots:
         button("CompDiskCache")->click();
         QVERIFY(CompViewOptions::instance().options().diskCache);
         f.project.timeline()->setPlayhead(25);
-        QTRY_VERIFY_WITH_TIMEOUT(v->cacheMisses() > 0, 10000);
+        // cacheMisses() describes only the viewer's latest render: a repeat render of the same state
+        // (queued while the first one ran) finds the picture already stored and reports 0 misses, so
+        // a fast machine can skip past the miss. A stored file is the lasting proof of the miss.
         QTRY_VERIFY_WITH_TIMEOUT(viewercache::usage().files > 0, 10000);
         QTRY_VERIFY_WITH_TIMEOUT(!f.page()->viewer(0)->lastRenderSize().isEmpty(), 10000);
         f.project.timeline()->setPlayhead(26);
@@ -2659,8 +2863,9 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(f.window.get()));
         f.action("view.page_compositing")->trigger();
         QCoreApplication::processEvents();
+        // The tool row moved into the viewer header (Buffer and Channels menus, the "..." menu).
         for (int i = 0; i < 2; ++i) {
-            QToolBar* bar = f.page()->viewer(i)->toolBar();
+            QWidget* bar = f.page()->viewer(i)->titleBar();
             QVERIFY(bar->isVisible());
             const QRect barRect(bar->mapTo(f.window.get(), QPoint(0, 0)), bar->size());
             QVERIFY(f.window->rect().contains(barRect));
@@ -2669,10 +2874,11 @@ private slots:
                 if (!b->isVisible())
                     continue;
                 const QRect r(b->mapTo(f.window.get(), QPoint(0, 0)), b->size());
-                QVERIFY2(barRect.contains(r), qPrintable(b->text())); // nothing cut off
+                QVERIFY2(barRect.contains(r), qPrintable(b->objectName())); // nothing cut off
                 rects << r;
             }
             QVERIFY(rects.size() >= 2);
+            QVERIFY(bar->findChild<QToolButton*>(QStringLiteral("CompViewerMore")));
             for (int a = 0; a < rects.size(); ++a)
                 for (int b = a + 1; b < rects.size(); ++b)
                     QVERIFY2(!rects[a].intersects(rects[b]), "viewer tool buttons overlap");

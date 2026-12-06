@@ -66,6 +66,23 @@ Save your work often with **File > Save Project** (**Ctrl+S**).
 The buttons at the top of the window show or hide panels: **Media Pool**, **Effects**,
 **Inspector** and more.
 
+## Switching pages on a small screen
+
+The page bar at the bottom (Media, Cut, Edit, Compositing, Color, Audio, Deliver) takes some of the
+height your timeline could use. On a small screen, such as 1366 x 768, you can make it smaller:
+
+- Right-click the page bar and choose **Show Icons Only** (**Show Icons and Labels** brings the
+  names back).
+- Right-click the page bar and choose **Page Switcher in the Menu Bar**. The bar at the bottom goes
+  away and a small drop-down at the right end of the menus shows the page you are on; click it to
+  see every page with its icon and shortcut. (With a desktop-wide global menu bar this is not
+  available.) **Page Bar at the Bottom**, in the same drop-down, puts the bar back.
+- **Workspace > Show Page Navigation** hides the page navigation altogether. The page shortcuts
+  (**Shift+2** to **Shift+8**) and **Workspace > Switch to Page** still work.
+
+The same choices are in **Preferences > User > UI Settings > Appearance** (Page navigation and Page
+switcher).
+
 ## The welcome window
 
 The first time you start Kinoklip, a welcome window asks a few short questions about what is

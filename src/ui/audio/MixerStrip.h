@@ -90,8 +90,19 @@ public:
     /// Re-reads the strip's values at timeline frame @p frame.
     void refresh(int64_t frame);
 
+    /// The labelled rows of the strip, top to bottom (the Mixer panel draws their names at the
+    /// left); each widget lies inside this strip.
+    [[nodiscard]] const QVector<std::pair<QString, QWidget*>>& rowWidgets() const
+    {
+        return m_rowWidgets;
+    }
+
+
     /// Strip width (px).
-    static constexpr int kWidth = 92;
+    static constexpr int kWidthR21 = 67;
+    /// Strip width without the Resolve look.
+    static constexpr int kWidthClassic = 92;
+    [[nodiscard]] static int stripWidth();
 
     /// Asks for a new name (a double-click on the strip's name, or the menu's Rename), given
     /// the current one; nothing = cancelled. The default is an input dialog; tests replace it.
@@ -103,6 +114,8 @@ public:
     void askRename();
 
 signals:
+    /// The rows moved or changed height (effect slots added or removed).
+    void rowsChanged();
     /// The strip was clicked (or one of its effect controls was used): the Inspector shows its
     /// track's effects.
     void selectRequested(const MixTarget& target);
@@ -127,6 +140,7 @@ private:
     MeterModel* m_meters;
     MixTarget m_target;
     QLabel* m_input = nullptr;
+    QLabel* m_inputName = nullptr; ///< the Input row: the microphone while armed
     QToolButton* m_eq = nullptr;
     QToolButton* m_dynamics = nullptr;
     QToolButton* m_bus = nullptr;
@@ -137,6 +151,8 @@ private:
     QComboBox* m_automation = nullptr;
     QToolButton* m_addEffect = nullptr;
     QVBoxLayout* m_slotLayout = nullptr;
+    QWidget* m_fxBox = nullptr; ///< the Effects row's content (tracks only)
+    QVector<std::pair<QString, QWidget*>> m_rowWidgets; ///< row label and row, top to bottom
     QVector<quint64> m_slotIds; ///< effect ids of the slots shown
     QVector<bool> m_slotOn; ///< their enabled state at the last refresh
     bool m_selected = false;

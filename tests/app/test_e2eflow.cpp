@@ -80,6 +80,8 @@ struct App
         wo.restoreLayout = false;
         wo.saveLayout = false;
         window = std::make_unique<MainWindow>(ctx, wo);
+        // The Inspector starts closed (Resolve's default); these tests drive it.
+        window->editPage()->setPanelVisible(PanelId::Inspector, true);
     }
     void trigger(const char* id) { actions.action(QLatin1String(id))->trigger(); }
     const TimelineData& tl() const { return project.timeline()->data(); }

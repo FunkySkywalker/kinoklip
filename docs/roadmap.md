@@ -102,7 +102,8 @@ Shipped in 1.4 ([release notes](releases/v1.4.0.md)):
 
 - [x] Compositing: a Spline panel (Fusion-style curve editor for every animated node value) and a Keyframes panel on the page, with keyframe loops: Loop, Ping-Pong and Relative (repeat with offset) before and after the keys, Reverse and Time Stretch; the loop commands also in the Edit page's Curves view
 - [x] Compositing: dropping an output onto a connected node adds a Merge; Merge has Flip Horizontal and Flip Vertical
-- [ ] Edit: change Transform and Crop of several selected clips at once (Inspector and viewer handles); copy transitions with all their settings (Alt-drag, Ctrl+C / Ctrl+V); audio plays after a big paste without a restart
+- [x] Edit: change Transform and Crop of several selected clips at once (Inspector and viewer handles); copy transitions with all their settings (Alt-drag, Ctrl+C / Ctrl+V) (spec 179.1, 24.1, 24.11, 13.17, 13.20)
+- [ ] Edit: audio plays after a big paste without a restart (guarded by tests, spec 16.8; the owner's failure was never reproduced: needs the owner's project)
 - [x] Background Removal: a general model for pictures and any subject (BiRefNet)
 - [x] Media Pool: Save a Copy to Computer for media stored in a single-file project
 - [x] Timeline: thumbnails come back quickly after zooming
@@ -213,14 +214,16 @@ Still to do:
 - [x] Color: Color Warper palette: Hue - Sat and Chroma - Luma pin grids (Low / Medium / High resolution; select, drag, nudge, reset pins; same maths on GPU and CPU, saved in the project, one undo step per drag) (spec 147)
 - [x] Color: HDR palette: Global, Shadow, Light, Highlight and Specular zones (wheel, exposure, saturation, range and falloff) and a Black Offset (keyframes, undo, same maths on GPU and CPU) (spec 147)
 - [ ] Color: Motion Effects palette: temporal and spatial Noise Reduction with Better / Faster modes
-- [ ] Color: Magic Mask palette: draw a stroke on a person or object and it follows (local open model, optional)
+- [x] Color: Magic Mask palette: draw a stroke on a person or object and it follows (local open model, optional) (spec 226)
 - [ ] Color: Color Match palette: Shot Match to another clip, and a colour chart
+- [ ] Color: Effects library on the Color page: drop video effects and OpenFX plugins onto Color nodes (requested on Discord)
 - [x] Color: Generate 3D LUT (CUBE) from a grade, in the clip strip's context menu with 17, 33 and 65 point cubes (spec 146; windows, qualifiers and blur are not part of a LUT)
 - [x] Color: node types Outside, Key Mixer, Splitter / Combiner and Compound Node, typed node labels, and an Alpha Output node with key input and output ports
 - [x] Color: Gallery albums, Memories A to Z, Power Grade albums, Import Still and Export Still (image and our own grade file; Resolve DRX is not read; spec 151)
 - [ ] Color: Versions of a grade (Local and Remote), Groups with Pre-Clip and Post-Clip grades
 - [x] Color: CIE Chromaticity scope (spectral locus, Rec. 709 / DCI-P3 / Rec. 2020 triangles, D65) and scope settings (Scale 0 - 1023 / 0 - 255 / percent / 0.0 - 1.0, Gain), remembered per scope (spec 146)
-- [ ] Color: Color Space Transform, ACES Transform, Gamut Mapping and Chromatic Adaptation effects, Color Management in Project Settings and Input Color Space in Clip Attributes
+- [x] Color: Color Space Transform, ACES Transform, Gamut Mapping, Chromatic Adaptation and Color Compressor effects, DCTL and DCTL Transition (a .dctl file translated to GLSL; GPU only; spec 205 to 207)
+- [ ] Color: Color Management in Project Settings (DaVinci YRGB Color Managed) and Input Color Space in Clip Attributes
 - [ ] Color: Face Refinement, Depth Map, Relight and Sky Replacement effects (optional local open models)
 - [ ] Color: Resolve FX palette: put an effect (Glow, Lens Blur, Film Grain, Halation, Film Look) on a node so its window or qualifier limits it
 - [x] Color: Keyframes palette and strip on the Color page (a row per node, Input and Output Sizing, Static and Dynamic keys, dissolve types, Auto Keyframe, move / add / delete) and a Sizing palette (Zoom, Width, Height, Pan, Tilt, Rotate, Flip; Input Sizing is the clip's Inspector transform, Output Sizing the timeline's; Pitch and Yaw not yet) (spec 148)
@@ -233,7 +236,8 @@ Still to do:
 
 User requests first; the open lines of the section above carry over.
 
-- [ ] Deliver: HDR export (user request). Done so far: Rec.2020 and PQ / HLG choices stay consistent (PQ / HLG select Rec.2020, Rec.709 sets the gamma back to Rec.709), hardware encoders are disabled with a note while HDR is on, and the exported file is checked with ffprobe (test_hdrfile). Known limit: HDR source footage is still mapped to SDR in the render pipeline (needs a half-float path), so only the file format and tags are HDR for now. First slice: Color space tag Rec.2020 and Gamma tag PQ / HLG in Render Settings, 10-bit H.265 / AV1 (software encoders) with colour tags and HDR10 mastering display + MaxCLL / MaxFALL, saved in settings and presets (test_hdrexport); an SDR picture is placed in the PQ / HLG container (203 nits white), the half-float render path that keeps HDR footage HDR is still open. Rec. 2020 colour space with PQ (ST 2084) and HLG gamma in Render Settings' Color space and Gamma tags; the render path keeps HDR footage HDR instead of mapping it to SDR (half-float or 10-bit pipeline); 10-bit H.265 (Main 10) and AV1 with the colour tags and HDR10 metadata (mastering display, MaxCLL / MaxFALL); the timeline colour space in Project Settings; a viewer that shows the HDR picture on an HDR monitor (Wayland colour management) or tone-maps it for SDR; scopes in nits (PQ scale)
+- [x] Deliver: HDR export (user request), first part: Rec.2020 colour space tag and PQ / HLG gamma tag in Render Settings, 10-bit H.265, AV1 (software encoders) and ProRes 422 / 4444 with the colour tags, HDR10 mastering display (P3-D65 or Rec.2020 primaries) and MaxCLL / MaxFALL, saved in settings and presets; the files are checked with ffprobe (spec 185; test_hdrexport, test_hdrfile)
+- [ ] Deliver: HDR export, rest: the render path keeps HDR footage HDR (half-float or 10-bit pipeline; today an SDR picture is placed in the PQ / HLG container at 203 nits white), MaxCLL / MaxFALL measured from the render, hardware 10-bit encoders (P010), the timeline colour space in Project Settings, a viewer that shows the HDR picture on an HDR monitor (Wayland colour management) or tone-maps it for SDR, scopes in nits (PQ scale)
 - [x] Media Pool: right-click > 3D LUT sets a LUT on a clip's media (None, the Color page's LUT library, Browse...), also on the Color page clip thumbnails; it is applied before the node graph in the Media Pool poster, every viewer, render and export, GPU and CPU alike, undoable, saved as an optional key (user request; spec 148.1 - 148.3)
 - [x] Metadata panel: "Show All Metadata" in its options menu lists everything in the file (container and stream properties, all tags including non-standard ones such as `com.dji.camera.ColorGammaSxS : D-Log`, chapters, side data), searchable and copyable (user request; spec 148.4)
 - [x] Media Pool: Relink with a preview table that matches files by other case, other extension, a find / replace pattern or the closest name, one undo step (user request; spec 148.5, 148.6)
@@ -249,11 +253,12 @@ The plugin system: [design](plugins/design.md), [writing plugins](plugins/writin
 - [x] Plugins: documentation an AI can write plugins from: reference, installing guide, a short prompt (`llms.txt`) and the manifest JSON Schema
 - [ ] Plugins: point parameters with on-screen handles, a second input and mask inputs, multi-pass effects (a puppet-pin warp, trackers) in plugin API 2
 - [x] Plugins: OpenFX host for video effects: bundles from `/usr/OFX/Plugins`, `~/.OFX/Plugins`, `OFX_PLUGIN_PATH` and the Kinoklip folder, Filter and General contexts, parameters with keyframes, premultiplied float CPU rendering with render scale, plugin thread-safety flags and the multi-thread suite, missing plugin kept as bypass, a probe process and cache with a bad-plugin list and Retry, Preferences > Plugins page, openfx-misc (spec 158, [openfx.md](plugins/openfx.md))
-- [ ] Plugins: OpenFX transition context, several inputs and masks, viewer overlays, regions of definition larger than the clip, G'MIC (openfx-gmic) tested and bundled packs
+- [x] Plugins: OpenFX Transition context (SourceFrom, SourceTo, the host-set "Transition" progress) and regions of definition larger than the clip (blurs and glows are no longer cut at the clip edge) (spec 161, [openfx.md](plugins/openfx.md))
+- [ ] Plugins: OpenFX several required inputs and masks, viewer overlays, a bundled G'MIC pack (built and tested through `scripts/build_gmic_ofx.sh`, but its licences keep it out of the AppImage, spec 161.7)
 - [x] Plugins: LV2 (lilv) and CLAP audio effects on the Audio page and the clip audio effects: parameters, track automation, undo, project files, export, latency compensation, a probe process with a bad-plugin list and Retry, LV2 / CLAP sections on the Plugins page, and the OpenFX, LV2 and CLAP scans run in the background, up to three probes at once (spec 159, [audio-plugins.md](plugins/audio-plugins.md))
 - [ ] Plugins: LV2 / CLAP plugin windows (their own interfaces), MIDI and instrument plugins, plugin state (presets saved by the plugin), side-chain inputs of plugins, surround plugins
-- [ ] Plugins: a bundled pack of gl-transitions (MIT) as plugins
-- [ ] Plugins: presets at an edit point (transition presets) and a Plugins folder in the Compositing node list that follows reloads
+- [x] Plugins: a bundled pack of gl-transitions (MIT) as plugins: 394 transitions with their uniforms as parameters in Effects library > Transitions > GL Transitions (spec 161, [design.md](plugins/design.md))
+- [x] Plugins: presets at an edit point (transition presets, `"target": "edit_point"`, `$left` / `$right` / `$edit`) and a Plugins folder in the Compositing node list that follows reloads (spec 161)
 
 ## Next big release
 
@@ -261,8 +266,10 @@ A large feature, so it gets its own big release. Smaller fix releases will come 
 
 - [ ] Media: stereo 3D: stereo footage support (clips with both eyes, a 3D viewer mode), then advanced stereo alignment for two-camera footage (vertical, rotation, scale and convergence correction, automatic from matched features, plus colour match between the eyes); builds on the tracker (user request)
 - [ ] Media: raw video: decode open raw formats (CinemaDNG, ProRes RAW where FFmpeg supports it) and a simple Darktable-style panel: exposure, white balance, highlights, shadows, and highlight recovery (user request)
-- [ ] Tracking: easy adaptable masks: a mask drawn once follows the subject by itself (tracked windows and shapes, built on the tracker) (user request)
-- [ ] Effects: hide people or objects that walk into a shot by filling the masked area from other frames (clean plate), steady shots first (user request)
+- [x] Tracking: easy adaptable masks on the Edit page: Follow Subject > Track in every mask group (and `mask follow`, so also the command line and the MCP server) makes a mask drawn once follow the subject under it, forward and back, with position, scale and rotation keys in one undo step (spec 187; Color page windows already have the Tracker palette, spec 107)
+- [ ] Tracking: easy adaptable masks, rest: the same one-click Track for the masks of the Compositing page, tracking a Color page node without a window, perspective (3D) following, keeping the mask's own keys
+- [x] Effects: Object Removal (Revival): hides a person or object that walks through a steady shot by filling the region from the frames before and after (temporal median, no AI model; spec 186; test_effects5)
+- [ ] Effects: Object Removal for moving cameras and a region that follows the object by itself (a mask or tracker input), filling from a chosen clean plate frame
 
 Rule for every AI-assisted tool: optional, clearly labelled, downloaded only when the user asks, runs locally (no cloud, no account), and only open-source code and model weights with GPL-compatible licences (for example [SAM 2](https://github.com/facebookresearch/sam2) and [LaMa](https://github.com/advimman/lama), Apache-2.0). No proprietary software or models.
 
@@ -274,30 +281,39 @@ when the owner asks for it.
 - [x] Color: AgX colour management, a native AgX node on the Color page and an output tone mapping in Project Settings > Color Management (user request, issue 10; spec 112; guide use-agx)
 - [x] Website on GitHub Pages (starts when the owner says): home page with a Download button for the latest AppImage, the guide as searchable pages built from docs/guide, new screenshots in Breeze Dark with real (not generated) people in the sample footage, and a simple bug report form that opens a GitHub issue for people who have no GitHub account
 
-- [ ] Audio: Bounce Mix to Track and Bounce Selected Tracks (Timeline menu): render the whole mix, or each selected track with its effects, into a new audio track as one clip
+- [x] Audio: Bounce Mix to Track and Bounce Selected Tracks (Timeline menu): render the whole mix, or each selected track with its effects, into a new audio track as one clip (spec 176; command `track bounce`, so also the command line and the MCP server)
 - [x] Edit: Auto Align Clips (clip context menu): line up selected clips on different tracks by timecode or by matching their sound (user request, issue 16; spec 153; command `clip align`, so also the command line and the MCP server; guide line-up-clips-by-sound)
+- [ ] Compositing: a MultiMerge node: one node that stacks any number of inputs as layers, each with its own blend mode, opacity and transform, instead of a chain of Merge nodes (user request)
+- [ ] Media: SVG import in the Media Pool: SVG files as resolution-independent stills, re-rendered at the project resolution and at any zoom; later, stroke-drawing animations and transitions from SVG paths (user request)
+- [ ] Titles: a font browser: a searchable list that shows each font's name in its own typeface with sample text, favourites, and filters (serif, sans, mono, script); used by the Text, Text+ and subtitle font pickers (user request)
 - [ ] Edit: Paste Mix to Current Track (Edit menu); its exact behaviour is read from public documentation first
-- [ ] Edit: Trim Editor as a window of its own: outgoing and incoming frames side by side with trim buttons
-- [ ] Project: Archive Project (File menu): copy the project and every media file it uses into one folder, and open such a folder again
-- [ ] Media: metadata import and export (File > Import / Export): clip metadata of the Media Pool to and from a CSV file
-- [ ] Interface: named layouts (Workspace > Layout > Save Layout / Load Layout): keep the panel sizes of every page under a name
-- [ ] Interface: translations: a language choice in Preferences and translation files that volunteers can fill in
-- [ ] Deliver: lossless FFV1 video and MP3 audio as export formats
-- [ ] Platform: `kinoklip --graphics-check`: draws a test picture with the graphics card, reads it back, says whether video decodes on the card and why not, and prints a report for bug reports
+- [x] Edit: Trim Editor as a window of its own: outgoing and incoming frames side by side with trim buttons (spec 197; Trim > Trim Editor)
+- [x] Project: Archive Project (File > Project Tools > Export Project Archive / Restore Project Archive): copy the project and every media file it uses into one .dra folder, optionally with proxy media, optimized media and render cache, and restore such a folder (spec 175; commands `project archive`, `project restore-archive`)
+- [ ] Project: archive only the media the timelines use; restore into the Project Manager's library (spec 175.6)
+- [x] Media: metadata import and export (File > Import / Export): clip metadata of the Media Pool to and from a CSV file (spec 166)
+- [x] Interface: named layouts (Workspace > Layout Presets > Save Layout as Preset / Load / Delete): keep the panels and sizes of every page under a name (spec 167)
+- [ ] Interface: layout presets: window size and position, and export / import of a preset file
+- [x] Interface: translations: a language choice in Preferences and translation files that volunteers can fill in (spec 100; de, es, ru, uk, zero unfinished; test_translations)
+- [x] Deliver: lossless FFV1 video (Matroska, QuickTime; preset Lossless FFV1 + FLAC) and MP3 audio as export formats (spec 165)
+- [x] Platform: `kinoklip --graphics-check`: draws a test picture with the graphics card, reads it back, says whether video decodes on the card and why not, and prints a report for bug reports (spec 177)
 - [ ] Platform: a Flathub submission (the Kinoklip Flatpak repository exists, see "Next version")
 - [ ] Pages: compare the Media, Cut, Compositing, Color, Audio and Deliver pages with Resolve and add what is missing
-- [ ] Media: clone tool on the Media page
-- [ ] Deliver: render presets per platform
+- [x] Media: clone tool on the Media page (spec 196; command `media.clone`)
+- [ ] Media: Clone Tool extras: ASC MHL reports, xxHash64, a queue of jobs
+- [x] Deliver: render presets per platform: YouTube, Vimeo, X, TikTok, Instagram, Facebook (spec 165.3)
 - [ ] Titles: automatic subtitles
-- [ ] Color: relative LUT paths, and packing LUTs into single-file projects
-- [ ] Color: thumbnails of the clip itself when a higher track covers it
+- [x] Color: relative LUT paths for grade node and input LUTs (spec 168.1)
+- [x] Color: packing LUTs into single-file projects (spec 175.5)
+- [x] Color: thumbnails of the clip itself when a higher track covers it (spec 178)
 - [ ] Audio: recording and ADR, plugins, surround formats, sound library
 - [ ] Audio: elastic wave, console mapping, VCAs, more effects
 - [ ] Project: pack with trimming (only the used parts of long clips plus handles) and image sequences inside single-file projects
-- [ ] Project: more than one project library, Open in a New Window, a cloud / shared library
-- [ ] Interchange: EDL export with more than one video track
-- [ ] Edit: type a marker Duration in the Edit Index table
-- [ ] Platform: cache shaped clip names so painting a 1,500-clip timeline is cheaper
+- [x] Project: more than one project library, Open in a New Window (spec 198)
+- [ ] Project: a cloud / shared project library
+- [x] Interchange: EDL export with more than one video track (spec 169.1)
+- [x] Edit: type a marker Duration in the Edit Index table (spec 169.2)
+- [x] Platform: cache shaped clip names so painting a 1,500-clip timeline is cheaper (spec 195)
+- [ ] Platform: measure the paint time after the clip name cache (spec 195.2) and keep the numbers
 - [ ] Edit: two-up trim view with the program look (effects, transforms) without lag
 - [ ] Platform: fewer dropped frames on the first play of 4K HEVC
 - [ ] Edit: every remaining Resolve behaviour and quirk, page by page, driven by [behavior-spec.md](behavior-spec.md) and the parity tests
@@ -404,6 +420,31 @@ when the owner asks for it.
 - [x] Interface: Menu layout option, Resolve or Streamlined (shorter menus grouped by task, a page menu, shorter context menus) (spec 82)
 - [x] Platform: single AppImage for x86_64 Linux on X11 and Wayland (release notes)
 - [x] Platform: privacy by design, no telemetry or automatic crash reports (privacy.md)
+
+## Studio parity (owner request 2026-12-05; table in [studio-parity.md](studio-parity.md))
+
+Everything Resolve Studio adds over the free Resolve, free in Kinoklip. AI items are optional, local and downloaded on demand.
+
+- [x] Color: Magic Mask palette: point and box prompts on a person or object, a local MobileSAM model follows it through the clip (forward and backward), invert, edge softness, limits the node like a window (user request; spec 226). Open: the Compositing mask node, edge refinement, SAM 2 memory
+- [ ] Titles: automatic subtitles and audio transcription with whisper.cpp (language choice, subtitle track, optional AI) (user request)
+- [ ] Edit: text-based editing: cut the timeline by editing the transcript
+- [ ] Titles: animated subtitles (word by word highlight from word timestamps)
+- [ ] Color: Motion Effects palette: temporal and spatial Noise Reduction (Better / Faster), see the Color line above (user request on the roadmap)
+- [ ] Color: effects and OpenFX plugins on Color nodes (user request)
+- [ ] Interface: pop-out panels for several monitors (user request)
+- [ ] Edit: Speed Warp: frame interpolation with a local RIFE model for retime (optional AI; Optical Flow exists)
+- [ ] Edit: Super Scale: Real-ESRGAN upscaling 2x to 4x (optional AI)
+- [ ] Cut: Scene Cut Detection: split a flattened clip into shots (FFmpeg scene score)
+- [ ] Color: Depth Map effect (Depth Anything V2 Small, optional AI) and CineFocus rack focus on top of it
+- [ ] Edit: Smart Reframe: re-crop to another aspect ratio following the subject
+- [ ] Audio: Music Remixer: fit a music track to a given length by rearranging bars
+- [ ] Edit: IntelliScript-style timeline from a script text, on top of transcription
+- [ ] Edit: Motion Deblur
+- [ ] Media: face grouping of clips in the Media Pool (optional AI)
+- [ ] Platform: multi-GPU rendering
+- [ ] Deliver: remote rendering on another computer through the command-line interface
+- [ ] Project: collaboration on one project (file-based merge through OpenTimelineIO)
+- [ ] Media: tutorials for newcomers: a start-here series in the guide and on the website (user request: "there is almost no tutorials for Kinoklip")
 
 ## Rename
 

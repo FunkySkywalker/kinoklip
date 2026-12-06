@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PageBar implementation.
 #include "app/PageBar.h"
+#include "app/AppInfo.h"
 
+#include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/SpringLoad.h"
 #include "ui/common/StyleTokens.h"
+#include "ui/common/UiFonts.h"
 
 #include <QAction>
+#include <algorithm>
+#include <QApplication>
+#include <QContextMenuEvent>
+#include <QMenu>
+#include <QLabel>
+#include <QPixmap>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QToolButton>
@@ -18,6 +27,32 @@ constexpr int kBarHeight = metrics::kPageBarHeight;
 constexpr int kIconSize = metrics::kTransportIconSize;
 /// Equal button widths keep the seven pages evenly spaced like Resolve's page bar.
 constexpr int kButtonMinWidth = 112;
+/// Heights of the bar with icons only, and of the slim bar that only carries the Vim mode line.
+constexpr int kIconsOnlyHeight = 30;
+constexpr int kVimOnlyHeight = 26;
+constexpr int kIconsOnlyButtonWidth = 56;
+/// The switcher in the menu bar: QMenuBar sizes its row from the corner widget's raw size hint
+/// (setFixedHeight does not reach it), so a style whose tool buttons are taller than the menu
+/// titles (Breeze) made the whole row taller. The hint is capped by the property kkMaxHeight.
+class SwitcherButton final : public QToolButton
+{
+public:
+    using QToolButton::QToolButton;
+    [[nodiscard]] QSize sizeHint() const override { return capped(QToolButton::sizeHint()); }
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        return capped(QToolButton::minimumSizeHint());
+    }
+
+private:
+    [[nodiscard]] QSize capped(QSize size) const
+    {
+        const int cap = property("kkMaxHeight").toInt();
+        if (cap > 0)
+            size.setHeight(std::min(size.height(), cap));
+        return size;
+    }
+};
 } // namespace
 
 PageBar::PageBar(QWidget* parent)
@@ -27,11 +62,153 @@ PageBar::PageBar(QWidget* parent)
     setFixedHeight(kBarHeight);
     m_root = new QHBoxLayout(this);
     m_root->setContentsMargins(metrics::kSpaceM, 0, metrics::kSpaceM, 0);
+    // Left: the app icon and name (R21 shows its own name there); right: small project buttons.
+    // Both sides get the same width so the page buttons sit in the middle of the window.
+    m_brand = new QWidget(this);
+    m_brand->setObjectName(QStringLiteral("PageBarBrand"));
+    auto* brand = new QHBoxLayout(m_brand);
+    brand->setContentsMargins(10, 0, 0, 0);
+    brand->setSpacing(6);
+    auto* logo = new QLabel(m_brand);
+    // The owner's pixel-art icon at its own 16 px size (the dev build has its own).
+    logo->setPixmap(QPixmap(QStringLiteral(":/icons/app/%1-16.png")
+            .arg(appinfo::devBuildCommit().isEmpty() ? QStringLiteral("kinoklip")
+                                                     : QStringLiteral("kinoklip-dev"))));
+    auto* name = new QLabel(QApplication::applicationDisplayName(), m_brand);
+    name->setObjectName(QStringLiteral("PageBarBrandName"));
+    name->setFont(uifonts::font(uifonts::Role::SmallEmphasis, name->font()));
+    brand->addWidget(logo);
+    brand->addWidget(name);
+    brand->addStretch(1);
+    m_root->addWidget(m_brand);
     m_root->addStretch(1);
     m_buttons = new QHBoxLayout;
     m_buttons->setSpacing(metrics::kSpaceM);
     m_root->addLayout(m_buttons);
     m_root->addStretch(1);
+    m_trailing = new QWidget(this);
+    m_trailingLayout = new QHBoxLayout(m_trailing);
+    m_trailingLayout->setContentsMargins(0, 0, 4, 0);
+    m_trailingLayout->setSpacing(14);
+    m_trailingLayout->addStretch(1);
+    m_root->addWidget(m_trailing);
+    constexpr int kSideWidth = 200;
+    m_brand->setFixedWidth(kSideWidth);
+    m_trailing->setFixedWidth(kSideWidth);
+}
+
+PageBar::~PageBar()
+{
+    delete m_switcher.data(); // may live in the menu bar by now
+}
+
+void PageBar::setIconsOnly(bool iconsOnly)
+{
+    if (m_iconsOnly == iconsOnly)
+        return;
+    m_iconsOnly = iconsOnly;
+    applyLook();
+}
+
+void PageBar::setPagesVisible(bool visible)
+{
+    m_pagesVisible = visible;
+    m_brand->setVisible(visible);
+    m_trailing->setVisible(visible);
+    for (QToolButton* b : std::as_const(m_pageButtons))
+        b->setVisible(visible);
+    applyLook();
+}
+
+void PageBar::setContextActions(const QList<QAction*>& actions)
+{
+    m_contextActions = actions;
+    if (m_switcher)
+        fillSwitcherMenu();
+}
+
+void PageBar::contextMenuEvent(QContextMenuEvent* event)
+{
+    if (m_contextActions.isEmpty())
+        return;
+    QMenu menu(this);
+    for (QAction* action : std::as_const(m_contextActions)) {
+        if (action)
+            menu.addAction(action);
+        else
+            menu.addSeparator();
+    }
+    menu.exec(event->globalPos());
+    event->accept();
+}
+
+QToolButton* PageBar::switcherButton()
+{
+    if (m_switcher)
+        return m_switcher;
+    m_switcher = new SwitcherButton(this);
+    m_switcher->setObjectName(QStringLiteral("PageSwitcher"));
+    m_switcher->hide();
+    m_switcher->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_switcher->setPopupMode(QToolButton::InstantPopup);
+    m_switcher->setAutoRaise(true);
+    m_switcher->setFocusPolicy(Qt::NoFocus);
+    m_switcher->setProperty("kkFrameless", true);
+    m_switcher->setProperty("kkPageSwitcher", true);
+    m_switcher->setToolTip(tr("Switch page"));
+    m_switcherMenu = new QMenu(m_switcher);
+    m_switcherMenu->setProperty("kkIconChecked", true); // keep the page icon, mark the current page
+    m_switcher->setMenu(m_switcherMenu);
+    fillSwitcherMenu();
+    updateSwitcher();
+    return m_switcher;
+}
+
+void PageBar::fillSwitcherMenu()
+{
+    m_switcherMenu->clear();
+    for (QAction* action : std::as_const(m_pageActions))
+        m_switcherMenu->addAction(action);
+    if (!m_contextActions.isEmpty())
+        m_switcherMenu->addSeparator();
+    for (QAction* action : std::as_const(m_contextActions)) {
+        if (action)
+            m_switcherMenu->addAction(action);
+        else
+            m_switcherMenu->addSeparator();
+    }
+}
+
+void PageBar::updateSwitcher()
+{
+    if (!m_switcher)
+        return;
+    QAction* current = nullptr;
+    for (QAction* action : std::as_const(m_pageActions)) {
+        if (action->isChecked())
+            current = action;
+    }
+    if (!current && !m_pageActions.isEmpty())
+        current = m_pageActions.first();
+    if (!current)
+        return;
+    m_switcher->setIcon(current->icon());
+    m_switcher->setText(current->iconText());
+    m_switcher->setIconSize(QSize(14, 14));
+}
+
+void PageBar::addTrailingAction(QAction* action, const QString& iconName)
+{
+    auto* button = new QToolButton(m_trailing);
+    button->setIcon(kk::icon(iconName));
+    button->setIconSize(QSize(14, 14));
+    button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setProperty("kkFrameless", true);
+    button->setToolTip(QString(action->text()).remove(QLatin1Char('&')).remove(QChar(0x2026)));
+    connect(button, &QToolButton::clicked, action, &QAction::trigger);
+    m_trailingLayout->addWidget(button);
+    m_trailingButtons.append(button);
 }
 
 void PageBar::setLeadingWidget(QWidget* widget)
@@ -68,6 +245,15 @@ void PageBar::addPageAction(QAction* pageAction)
     new SpringLoad(button); // hovering a drag over the page switches to it (spec 71)
     m_buttons->addWidget(button);
     m_pageButtons.append(button);
+    m_pageActions.append(pageAction);
+    // The switcher names the current page; rebuilt lists keep it in step.
+    connect(pageAction, &QAction::changed, this, [this] { updateSwitcher(); });
+    connect(pageAction, &QAction::toggled, this, [this] { updateSwitcher(); });
+    if (m_switcher) {
+        fillSwitcherMenu();
+        updateSwitcher();
+    }
+    button->setVisible(m_pagesVisible);
     applyLook();
 }
 
@@ -84,16 +270,28 @@ void PageBar::changeEvent(QEvent* event)
 void PageBar::applyLook()
 {
     const bool kk = style::kinoklipActive();
-    setFixedHeight(kk ? style::kPageBarHeight : kBarHeight);
-    m_buttons->setSpacing(kk ? 0 : metrics::kSpaceM);
+    const int fullHeight = kk ? style::pageBarHeight() : kBarHeight;
+    const int barHeight = !m_pagesVisible ? kVimOnlyHeight
+        : m_iconsOnly                    ? std::min(fullHeight, kIconsOnlyHeight)
+                                         : fullHeight;
+    setFixedHeight(barHeight);
+    m_buttons->setSpacing(kk ? style::pageButtonGap() : metrics::kSpaceM);
     for (QToolButton* b : std::as_const(m_pageButtons)) {
         b->setProperty("kkPage", kk);
-        b->setToolButtonStyle(kk ? Qt::ToolButtonTextUnderIcon : Qt::ToolButtonTextBesideIcon);
-        const int icon = kk ? style::kPageIcon : kIconSize;
+        b->setToolButtonStyle(m_iconsOnly ? Qt::ToolButtonIconOnly
+                : kk                     ? Qt::ToolButtonTextUnderIcon
+                                         : Qt::ToolButtonTextBesideIcon);
+        const int icon = kk ? style::pageIcon() : kIconSize;
         b->setIconSize(QSize(icon, icon));
-        b->setMinimumWidth(kk ? style::kPageButtonWidth : kButtonMinWidth);
+        const QString name = b->defaultAction() ? b->defaultAction()->iconText() : QString();
+        if (b->defaultAction() && b->defaultAction()->toolTip().isEmpty())
+            b->setToolTip(name);
+        b->setMinimumWidth(m_iconsOnly ? kIconsOnlyButtonWidth : kk ? style::pageButtonWidth() : kButtonMinWidth);
+        b->setMaximumWidth(m_iconsOnly ? kIconsOnlyButtonWidth : kk ? style::pageButtonWidth() : QWIDGETSIZE_MAX);
+        // Labels under the icons are the 12 px body text, like R21 (cap height 9 px).
+        b->setFont(kk ? uifonts::font(style::resolveLook() ? uifonts::Role::Body : uifonts::Role::Tiny, QFont()) : QFont());
         if (kk) {
-            b->setFixedHeight(style::kPageBarHeight - 1); // the bar's own top line
+            b->setFixedHeight(barHeight - 1); // the bar's own top line
         } else {
             b->setMinimumHeight(0);
             b->setMaximumHeight(QWIDGETSIZE_MAX);

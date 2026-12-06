@@ -12,6 +12,10 @@ Breaking them is the most serious mistake a contributor can make here.
 - **Public, open specifications and libraries**: Qt, KDE Frameworks, FFmpeg, OpenGL, the
   freedesktop.org standards, file-format specifications, papers.
 - **Feedback from the project owner** in words and screenshots of Kinoklip itself.
+- **Public screenshots of Resolve as a layout reference** (owner decision, 2026-12-02): panel
+  arrangement, proportions, spacing, density and the colour values of its interface may be matched
+  by looking at published screenshots. Nothing is taken from them: icons and artwork are drawn
+  from scratch (rule 1), and the screenshots are never committed (rule 3).
 - **Other open-source projects.** Before building a new feature or fixing a hard problem, find
   an open-source project that already does it (Kdenlive, Shotcut, Olive, OpenShot, Blender's
   video editor, Natron, Ardour, Audacity, MLT, VLC, mpv, Neovim...), first confirm that theirs
@@ -27,10 +31,18 @@ Breaking them is the most serious mistake a contributor can make here.
    project files, configuration or keymap files, and no text from the manuals, help or website.
    No traced, redrawn or recoloured copies of their icons: our icons follow generic conventions (a
    play triangle, a razor blade) and are drawn from scratch.
-2. **Never install, run, disassemble, decompile or inspect Resolve** (or its bundles, libraries,
-   databases or file formats) while developing Kinoklip. The AI agents that write Kinoklip work
-   without any access to Resolve. (Resolve was once installed on the development machine before
-   this rule; it was removed on the owner's request without being inspected, see status.md.)
+2. **Never disassemble, decompile or inspect Resolve** (its bundles, libraries, databases,
+   configuration or file formats), and the agents that write Kinoklip never install or run it.
+   Since 2026-12-04 (owner decision) the work is split in two teams: a separate screenshot agent
+   may run an installed Resolve only to take screenshots of its interface; it reads no files of
+   Resolve, writes no code and passes on nothing but the screenshots. The coding agents work from
+   those screenshots as a layout and colour reference, as with public screenshots above, and never
+   touch Resolve itself. (Resolve was once installed on the development machine before this rule;
+   it was removed on the owner's request without being inspected, see status.md.)
+   Since 2026-12-05 (owner decision) a separate benchmark agent may also run Resolve, as an
+   ordinary user through its interface, only to time an export of the same test media that
+   Kinoklip exports; it reads no files of Resolve, writes no code and passes on nothing but the
+   timings and the settings used. Published comparisons name the versions, settings and hardware.
 3. **Never commit screenshots of Resolve** or other proprietary software. Screenshots in the
    repository show only Kinoklip, with media we generated ourselves or media that is openly
    licensed.
@@ -51,6 +63,12 @@ Every non-code asset (image, icon, font, colour scheme, sound, sample media, pre
 
 Every asset gets a row in [attribution.md](../attribution.md) in the same change. When in doubt,
 leave it out and make our own.
+
+## Notes
+- **Kinoklip icon set** (`resources/icons/kinoklip/`, `ColorGlyphs`, a few timeline glyphs): drawn
+  from scratch, style matched from screenshots. Only measurable style was taken (icon box, stroke
+  weight, round caps, idle grey, the coloured active page); each drawing was designed from the
+  idea of its button with its own construction, never traced, overlaid or nudged.
 
 ## Honesty about how Kinoklip is made
 A traditional clean room uses two separate teams: one studies the original, the other writes code

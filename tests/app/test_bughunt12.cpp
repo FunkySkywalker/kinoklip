@@ -463,8 +463,8 @@ private slots:
             offered = current;
             return QStringLiteral("  Dialogue ");
         });
-        auto* name = strip->findChildren<QLabel*>().last();
-        // The name plate is the last label of the strip.
+        auto* name = strip->findChild<QLabel*>(QStringLiteral("StripName"));
+        QVERIFY(name); // the name plate at the bottom of the strip
         const int steps = f.project.undoStack()->count();
         QMouseEvent e(QEvent::MouseButtonDblClick, QPointF(5, 5), name->mapToGlobal(QPointF(5, 5)),
             Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);

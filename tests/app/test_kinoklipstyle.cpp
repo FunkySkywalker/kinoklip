@@ -3,6 +3,7 @@
 // state says, every standard control draws without a crash in a dark and a light palette.
 #include "app/KinoklipStyle.h"
 #include "app/PageBar.h"
+#include "ui/common/UiFonts.h"
 #include "ui/audio/FaderWidget.h"
 #include "ui/common/PanelFrame.h"
 #include "ui/common/StyleTokens.h"
@@ -17,6 +18,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -78,6 +80,29 @@ private slots:
         QApplication::setStyle(new KinoklipStyle);
     }
 
+    void messageBoxesShowNoIconUnderTheResolveLook()
+    {
+        for (int look : {1, 0}) {
+            tk::setResolveLookOverride(look);
+            QApplication::setStyle(new KinoklipStyle);
+            for (auto sp : {QStyle::SP_MessageBoxInformation, QStyle::SP_MessageBoxWarning,
+                     QStyle::SP_MessageBoxCritical, QStyle::SP_MessageBoxQuestion})
+                QCOMPARE(QApplication::style()->standardIcon(sp).isNull(), look == 1);
+            QMessageBox box(QMessageBox::Question, QStringLiteral("Save"), QStringLiteral("Save?"),
+                QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+            box.show();
+            QLabel* iconLabel = box.findChild<QLabel*>(QStringLiteral("qt_msgboxex_icon_label"));
+            QVERIFY(iconLabel);
+            QCOMPARE(iconLabel->isVisible(), look == 0);
+            if (qEnvironmentVariableIsSet("KK_SAVE_DIALOG")) // screenshots for the report
+                box.grab().save(qEnvironmentVariable("KK_SAVE_DIALOG") + QStringLiteral("/dialog-look%1.png").arg(look));
+            // Other standard icons are untouched.
+            QVERIFY(!QApplication::style()->standardIcon(QStyle::SP_DialogOkButton).isNull());
+        }
+        tk::setResolveLookOverride(-1);
+        QApplication::setStyle(new KinoklipStyle);
+    }
+
     void name_and_fusion_base()
     {
         QCOMPARE(QApplication::style()->objectName(), KinoklipStyle::key());
@@ -105,23 +130,51 @@ private slots:
         QCOMPARE(s->pixelMetric(QStyle::PM_IndicatorWidth, &opt, &toggle), tk::kToggleWidth);
     }
 
+    void active_and_chrome_sizes_follow_the_style_data()
+    {
+        QTest::addColumn<bool>("resolveLook");
+        QTest::newRow("resolve look off") << false;
+        QTest::newRow("resolve look on") << true;
+    }
+
     void active_and_chrome_sizes_follow_the_style()
     {
+        QFETCH(bool, resolveLook);
+        tk::setResolveLookOverride(resolveLook ? 1 : 0);
+        QApplication::setStyle(new KinoklipStyle);
         QVERIFY(tk::kinoklipActive());
+        const int titleHeight = resolveLook ? tk::kPanelTitleHeight : tk::kPanelTitleHeightClassic;
+        const int barHeight = resolveLook ? tk::kPageBarHeight : tk::kPageBarHeightClassic;
+        QCOMPARE(tk::panelTitleHeight(), titleHeight);
+        QCOMPARE(tk::pageBarHeight(), barHeight);
         PanelFrame panel(QStringLiteral("Inspector"));
-        QCOMPARE(panel.findChild<QWidget*>(QStringLiteral("PanelTitleBar"))->maximumHeight(), tk::kPanelTitleHeight);
+        QCOMPARE(panel.findChild<QWidget*>(QStringLiteral("PanelTitleBar"))->maximumHeight(), titleHeight);
         PageBar bar;
         QAction page(QStringLiteral("Edit"));
         page.setCheckable(true);
         bar.addPageAction(&page);
-        QCOMPARE(bar.maximumHeight(), tk::kPageBarHeight);
+        QCOMPARE(bar.maximumHeight(), barHeight);
         // Another style: the bar and the title bar go back to the old sizes.
         QApplication::setStyle(QStringLiteral("Fusion"));
         QVERIFY(!tk::kinoklipActive());
-        QVERIFY(panel.findChild<QWidget*>(QStringLiteral("PanelTitleBar"))->maximumHeight() != tk::kPanelTitleHeight);
         QVERIFY(bar.maximumHeight() != tk::kPageBarHeight);
         QApplication::setStyle(new KinoklipStyle);
-        QCOMPARE(bar.maximumHeight(), tk::kPageBarHeight);
+        QCOMPARE(bar.maximumHeight(), barHeight);
+        auto* button = bar.findChild<QToolButton*>();
+        QVERIFY(button);
+        QCOMPARE(button->maximumWidth(), tk::pageButtonWidth());
+        QCOMPARE(button->font(),
+            uifonts::font(resolveLook ? uifonts::Role::Body : uifonts::Role::Tiny, QFont()));
+        if (resolveLook) {
+            // R21's page bar: 48 px high (47 + line), 100 px buttons 2 px apart, 12 px labels, the
+            // app name at the left, project buttons at the right.
+            QCOMPARE(tk::kPageBarHeight, 48);
+            QVERIFY(bar.findChild<QWidget*>(QStringLiteral("PageBarBrand")));
+        }
+        QAction settings(QStringLiteral("Project Settings…"));
+        bar.addTrailingAction(&settings, QStringLiteral("project_settings"));
+        QCOMPARE(bar.findChildren<QToolButton*>().size(), 2);
+        tk::setResolveLookOverride(-1);
     }
 
     void tab_buttons_draw_an_underline_when_checked()

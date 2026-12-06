@@ -127,6 +127,10 @@ constexpr double kMinReducedSigma = 1.5;
 /// Feather width → Gaussian sigma: the smoothstep over a width W has slope 1.5 / W at its
 /// centre, a Gaussian edge 1 / (σ √(2π)); equal slopes give σ = W / 3.76.
 constexpr double kFeatherToSigma = 1.0 / 3.76;
+/// Supersampled path coverage limits: 4x4 samples while the raster stays under this many pixels
+/// (1080p fits; larger frames get 2x2) and under this side length (texture size).
+constexpr int64_t kMaxSupersamplePixels = 34'000'000;
+constexpr int kMaxSupersampleSide = 8192;
 
 } // namespace
 
@@ -218,7 +222,21 @@ PooledTarget GlMasks::pathCoverage(
     const double fx = double(covSize.width()) / size.width();
     const double fy = double(covSize.height()) / size.height();
 
-    PooledTarget cov = kit.acquire(covSize, kCoverageFormat);
+    // A binary fan raster has stair-stepped edges (long one-pixel steps on a shallow side) that
+    // the small minimum blur cannot hide. Unreduced coverages are therefore rasterised at ss x ss
+    // samples per pixel and box-filtered down (exact 2x2 averages), giving ss * ss + 1 coverage
+    // levels along every edge. Reduced (heavily feathered) coverages are blurred far wider.
+    int ss = 1;
+    if (reduce == 1) {
+        const int64_t px = int64_t(covSize.width()) * covSize.height();
+        const int maxSide = std::max(covSize.width(), covSize.height());
+        if (px * 16 <= kMaxSupersamplePixels && maxSide * 4 <= kMaxSupersampleSide)
+            ss = 4;
+        else if (px * 4 <= kMaxSupersamplePixels && maxSide * 2 <= kMaxSupersampleSide)
+            ss = 2;
+    }
+    const QSize rasterSize(covSize.width() * ss, covSize.height() * ss);
+    PooledTarget cov = kit.acquire(rasterSize, kCoverageFormat);
     kit.bindTarget(*cov);
     kit.clearTransparent();
 
@@ -249,11 +267,11 @@ PooledTarget GlMasks::pathCoverage(
 
     m_vertices.resize(size_t(m_polygon.size()) * 2);
     for (qsizetype i = 0; i < m_polygon.size(); ++i) {
-        m_vertices[size_t(i) * 2] = float(m_polygon[i].x() * fx);
-        m_vertices[size_t(i) * 2 + 1] = float(m_polygon[i].y() * fy);
+        m_vertices[size_t(i) * 2] = float(m_polygon[i].x() * fx * ss);
+        m_vertices[size_t(i) * 2 + 1] = float(m_polygon[i].y() * fy * ss);
     }
     gl->glUseProgram(m_fan.id);
-    kit.setMatrix(m_fan.posMatrix, GlKit::pixelToNdc(covSize));
+    kit.setMatrix(m_fan.posMatrix, GlKit::pixelToNdc(rasterSize));
     kit.setMatrix(m_fan.uvMatrix, QTransform());
     gl->glEnable(GL_BLEND);
     gl->glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ZERO);
@@ -266,6 +284,10 @@ PooledTarget GlMasks::pathCoverage(
     gl->glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); // GlKit's default
     gl->glDisable(GL_BLEND);
 
+    for (int f = ss; f > 1; f /= 2) { // exact 2x2 box average per step
+        const RenderTarget* src = cov.get();
+        cov = kit.resample(*src, QSize(src->size.width() / 2, src->size.height() / 2));
+    }
     PooledTarget blurred = kit.gaussianBlur(*cov, sigma * fx);
     return blurred ? std::move(blurred) : std::move(cov);
 }

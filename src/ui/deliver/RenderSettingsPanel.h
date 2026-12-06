@@ -17,9 +17,11 @@ class QDoubleSpinBox;
 class QFormLayout;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QRadioButton;
 class QSpinBox;
+class QVBoxLayout;
 class QTabWidget;
 
 namespace kk {
@@ -27,6 +29,12 @@ namespace kk {
 struct AppContext;
 class ExportPresets;
 class RenderPresetRow;
+
+namespace deliver {
+class PresetButton;
+class SectionHeading;
+class SegmentedTabs;
+} // namespace deliver
 
 /// Render settings form. The widgets are a view of one ExportSettings value: every change
 /// rebuilds the value, normalises it (codec allowed by the container, quality in range) and
@@ -58,6 +66,11 @@ public:
     [[nodiscard]] bool isEditingJob() const { return m_editingJob; }
     /// Shows @p settings in the widgets.
     void setSettings(const ExportSettings& settings);
+    /// The "Render: Entire Timeline / In/Out Range" box; the page shows it in the timeline bar
+    /// (it is hidden until then).
+    [[nodiscard]] QComboBox* rangeCombo() const { return m_range; }
+    /// Text of the "Estimated File Size" value (bit rate times duration; an estimate).
+    [[nodiscard]] QString estimatedSizeText() const;
     /// Applies a preset by id (no-op for unknown ids).
     void applyPreset(const QString& id);
     /// Id of the preset last applied (empty after a manual change).
@@ -65,6 +78,8 @@ public:
 
     /// Detected hardware encoders: annotates the Encoder combo ("not available" entries).
     void setHardwareStatus(const QList<HwEncoderStatus>& status);
+    /// The test runs (the button waits) or is over.
+    void setHardwareTesting(bool testing);
     /// Default output folder and base name (e.g. after a project was opened).
     void setDefaultOutput(const QString& folder, const QString& baseName);
 
@@ -80,6 +95,8 @@ public:
     [[nodiscard]] static int qualityValue(const QString& codecId, QualityLevel level);
 
 Q_SIGNALS:
+    /// The user pressed "Test Hardware Encoders" (test again, whatever was remembered).
+    void testHardwareRequested();
     /// The user pressed "Add to Render Queue".
     void addToQueueRequested();
     /// The user pressed "Update Job" while editing a job.
@@ -91,10 +108,16 @@ Q_SIGNALS:
 
 private:
     QWidget* buildHeader();
+    QWidget* buildClassicHeader();
+    QWidget* buildResolveHeader();
     QWidget* buildVideoTab();
     QWidget* buildAudioTab();
     QWidget* buildFileTab();
+    void buildClassicPresetRow(QVBoxLayout* layout);
+    void buildResolvePresetBand(QVBoxLayout* layout);
     void rebuildPresetRow();
+    void setPresetName(const QString& name);
+    void updateSizeEstimate();
     void refresh(); ///< settings() → normalise → setSettings()
     void updateVisibility();
     void updateResultPath();
@@ -111,6 +134,9 @@ private:
     QString m_presetId;
     bool m_updating = false;
     QList<HwEncoderStatus> m_hwStatus;
+    QPushButton* m_hwTest = nullptr;
+    QLabel* m_hwNote = nullptr; ///< hardware encoder state: not tested, testing, a failure reason
+    bool m_hwTesting = false;
 
     RenderPresetRow* m_presetRow = nullptr;
     QLabel* m_presetName = nullptr;
@@ -151,6 +177,7 @@ private:
     QComboBox* m_dataLevels = nullptr;
     QComboBox* m_colorSpace = nullptr;
     QComboBox* m_gamma = nullptr;
+    QComboBox* m_masterPrimaries = nullptr; ///< HDR10 mastering display primaries (PQ only)
     QSpinBox* m_maxCll = nullptr; ///< HDR10 MaxCLL (PQ only)
     QSpinBox* m_maxFall = nullptr; ///< HDR10 MaxFALL (PQ only)
     QCheckBox* m_alpha = nullptr;
@@ -185,6 +212,13 @@ private:
     QComboBox* m_range = nullptr;
     QPushButton* m_addButton = nullptr;
     QPushButton* m_cancelEdit = nullptr;
+    QLabel* m_sizeEstimate = nullptr; ///< "Estimated File Size" value
+    QList<QWidget*> m_videoLines; ///< separator lines of the Video tab
+    deliver::PresetButton* m_presetButton = nullptr;
+    QMenu* m_presetMenu = nullptr;
+    deliver::SegmentedTabs* m_tabStrip = nullptr;
+    deliver::SectionHeading* m_advancedHeading = nullptr; ///< Video tab: proxy / optimized media
+    deliver::SectionHeading* m_subtitleHeading = nullptr; ///< File tab: subtitle rows
     bool m_editingJob = false;
 };
 

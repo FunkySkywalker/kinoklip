@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ScopeView / ScopesPanel — drawing the scope counts.
 #include "ui/scopes/ScopeView.h"
+#include "ui/common/ChromeBar.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/UiFonts.h"
 
 #include <QComboBox>
 #include <QFormLayout>
+#include <QLabel>
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QSlider>
@@ -203,10 +206,13 @@ void ScopeView::paintEvent(QPaintEvent*)
         traceRect = QRectF(area.center().x() - side / 2, area.center().y() - side / 2, side, side);
     }
     if (!m_trace.isNull()) {
+        p.save();
+        p.setClipRect(traceRect); // the trace never spills over the graticule labels or the edge
         p.setRenderHint(QPainter::SmoothPixmapTransform);
         p.setCompositionMode(QPainter::CompositionMode_Plus);
         p.drawImage(traceRect, m_trace);
         p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        p.restore();
     }
     // Graticule.
     p.setRenderHint(QPainter::Antialiasing);
@@ -313,13 +319,18 @@ void ScopeView::paintEvent(QPaintEvent*)
     }
 }
 
+namespace {
+constexpr int kHeaderHeight = 24; ///< R21 Color page panel header
+} // namespace
+
 ScopesPanel::ScopesPanel(const QString& settingsKey, QWidget* parent)
     : QWidget(parent)
     , m_settingsKey(settingsKey)
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(2);
+    const bool r21 = style::resolveLook();
+    layout->setSpacing(r21 ? 0 : 2);
     m_types = new QComboBox(this);
     m_types->setObjectName(QStringLiteral("ScopeType"));
     const std::pair<ScopeType, const char*> names[] = {
@@ -362,12 +373,33 @@ ScopesPanel::ScopesPanel(const QString& settingsKey, QWidget* parent)
     boxAction->setDefaultWidget(box);
     menu->addAction(boxAction);
     m_settings->setMenu(menu);
-    auto* top = new QHBoxLayout;
-    top->setContentsMargins(0, 0, 0, 0);
+    if (r21) {
+    // Header like the panel title bars of the Color page: a plain "Scopes" title at the left, the
+    // flat type menu and the settings button at the right.
+    m_header = new ChromeBar(ChromeBar::Fill::PanelTitle, ChromeBar::BottomLine, this);
+    m_header->setObjectName(QStringLiteral("ScopesHeader"));
+    m_header->setFixedHeight(kHeaderHeight);
+    auto* top = new QHBoxLayout(m_header);
+    top->setContentsMargins(10, 0, 4, 0);
+    top->setSpacing(2);
+    auto* title = new QLabel(tr("Scopes"), m_header);
+    m_title = title;
+    title->setObjectName(QStringLiteral("ScopesTitle"));
+    uifonts::bindLabel(title, uifonts::Role::PanelTitle);
+    m_types->setFrame(false); // flat: plain text and a chevron
+    top->addWidget(title);
+    top->addStretch(1);
     top->addWidget(m_types);
     top->addWidget(m_settings);
-    top->addStretch(1);
-    layout->addLayout(top);
+    layout->addWidget(m_header);
+    } else {
+        auto* top = new QHBoxLayout;
+        top->setContentsMargins(0, 0, 0, 0);
+        top->addWidget(m_types);
+        top->addWidget(m_settings);
+        top->addStretch(1);
+        layout->addLayout(top);
+    }
     layout->addWidget(m_view, 1);
     connect(m_scaleBox, &QComboBox::currentIndexChanged, this, [this](int index) {
         const QString id = m_scaleBox->itemData(index).toString();

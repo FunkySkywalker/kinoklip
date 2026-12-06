@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // MainWindow implementation: window chrome, page switching, panel toggles, persistence.
 #include "app/MainWindow.h"
+#include "core/StartupTrace.h"
 
 #include "app/AppInfo.h"
 #include "app/AutosaveController.h"
@@ -12,9 +13,12 @@
 #include "app/PluginHost.h"
 #include "app/ProjectController.h"
 #include "app/SettingsTransfer.h"
+#include "app/MediaMetadataFiles.h"
 #include "app/TimelineExport.h"
 #include "app/TimelineImport.h"
 #include "app/VimController.h"
+#include "ui/common/VimPicker.h"
+#include "ui/common/VimWhichKey.h"
 #include "app/commands/Command.h"
 #include "app/live/LiveServer.h"
 #include "app/pages/AudioPage.h"
@@ -32,6 +36,8 @@
 #include "ui/audio/VoiceOverController.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/AppContext.h"
+#include "app/Theme.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/ListKeyGuard.h"
 #include "ui/common/MediaManagement.h"
 #include "ui/common/MenuLayouts.h"
@@ -53,6 +59,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <algorithm>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDragEnterEvent>
@@ -60,8 +67,13 @@
 #include <QMimeData>
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QFrame>
 #include <QHash>
 #include <QMenuBar>
+#include <QSignalBlocker>
+#include <QToolButton>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPushButton>
@@ -98,9 +110,9 @@ constexpr PanelToggle kPanelToggles[] = {
     {"view.toggle_effects", PanelId::Effects, true, false},
     {"view.toggle_edit_index", PanelId::EditIndex, true, false},
     {"view.toggle_keyframes", PanelId::Keyframes, true, false}, // Resolve 20: top left
-    {"view.toggle_gallery", PanelId::Gallery, true, false}, // Color page
+    {"view.toggle_gallery", PanelId::Gallery, true, false}, // Color page; first with the Resolve look
     {"view.toggle_clips", PanelId::Clips, true, false}, // Color page
-    {"view.toggle_color_timeline", PanelId::ColorTimeline, true, false}, // Color page
+    {"view.toggle_color_timeline", PanelId::ColorTimeline, false, false}, // Color page: right group, before Nodes
     {"view.toggle_nodes", PanelId::Nodes, false, true}, // Compositing and Color page node editors
     {"view.toggle_spline", PanelId::Spline, false, false}, // Compositing page
     {"view.toggle_scopes", PanelId::Scopes, false, false}, // Color page
@@ -125,9 +137,10 @@ constexpr PageSlot kPageSlots[] = {
     {"view.page_deliver", "deliver"},
 };
 
-QString pageSettingsGroup(const QString& pageId)
+/// Panel sizes and visibility are kept per look: the Resolve look arranges the pages differently.
+QString pageSettingsGroup(const QString& pageId, bool resolveLook)
 {
-    return QStringLiteral("pages/") + pageId;
+    return (resolveLook ? QStringLiteral("pages/") : QStringLiteral("pages-classic/")) + pageId;
 }
 
 /// Closes an open menu when its title in the menu bar is clicked again, before QMenuBar does.
@@ -190,15 +203,14 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
     auto* layout = new QVBoxLayout(central);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    m_interfaceBar = new InterfaceBar(central);
+    m_centralLayout = layout;
     m_stack = new QStackedWidget(central);
-    m_pageBar = new PageBar(central);
-    layout->addWidget(m_interfaceBar);
     layout->addWidget(m_stack, 1);
-    layout->addWidget(m_pageBar);
+    createBars();
     setCentralWidget(central);
 
     m_projectController = new ProjectController(ctx, this);
+    startuptrace::mark("MainWindow: ProjectController done");
     if (ctx.voiceOver) {
         // Voice-over (spec 75): what the user must be told (a refused arm or Record, a failed
         // take). The result of a take is the clip on the track.
@@ -208,10 +220,8 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
             });
     }
     connectTimelineExportActions(ctx, this); // File > Export (EDL, OTIO, marker lists)
+    connectMediaMetadataActions(ctx, this); // File > Import / Export > Metadata (CSV)
     connectTimelineImportActions(ctx, this); // File > Import > Timeline (OTIO)
-    m_pageActions = new QActionGroup(this);
-    m_pageActions->setExclusive(true);
-
     // Panel sizes are stored shortly after a splitter drag, so a crash does not lose them.
     m_layoutSaveTimer = new QTimer(this);
     m_layoutSaveTimer->setSingleShot(true);
@@ -221,37 +231,14 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
             saveSettings();
     });
 
-    // ---- Pages (extension point: new pages are added here) ----
-    m_mediaPage = new MediaPage(ctx);
-    m_editPage = new EditPage(ctx);
-    // The Cut page edits with the Edit page's timeline controller (one tool / target state).
-    m_cutPage = new CutPage(ctx, m_editPage->timeline()->controller());
-    // The Audio page too: one tool / target state for every timeline view.
-    m_audioPage = new AudioPage(ctx, m_editPage->timeline()->controller());
-    m_compositingPage = new CompositingPage(ctx);
-    m_colorPage = new ColorPage(ctx);
-    m_deliverPage = new DeliverPage(ctx);
-    // The page bar in Resolve's order; pages not built yet are disabled placeholders.
-    const QHash<QString, Page*> built {{QStringLiteral("media"), m_mediaPage},
-        {QStringLiteral("cut"), m_cutPage}, {QStringLiteral("edit"), m_editPage},
-        {QStringLiteral("compositing"), m_compositingPage}, {QStringLiteral("color"), m_colorPage},
-        {QStringLiteral("audio"), m_audioPage}, {QStringLiteral("deliver"), m_deliverPage}};
-    for (const PageSlot& slot : kPageSlots) {
-        const QString actionId = QLatin1String(slot.actionId);
-        Page* page = slot.pageId ? built.value(QLatin1String(slot.pageId)) : nullptr;
-        if (page) {
-            addPage(page, actionId);
-            continue;
-        }
-        QAction* placeholder = ctx.actions->action(actionId);
-        placeholder->setToolTip(
-            tr("%1 page — coming in a later version").arg(placeholder->iconText()));
-        m_pageBar->addPageAction(placeholder);
-    }
+    // ---- Pages (extension point: new pages are added in buildPages()) ----
+    m_builtLook = style::resolveLook();
+    buildPages();
 
     describeStandardActions(*ctx.actions); // status tips; the menu reference reads them
     m_menuLayout = menulayout::layout();
     buildMenus();
+    startuptrace::mark("MainWindow: buildMenus done");
     // The page menu of the Streamlined layout follows the page shown.
     connect(m_stack, &QStackedWidget::currentChanged, this, &MainWindow::updatePageMenu);
     // Preferences > UI Settings > Menu layout: the menu bar is rebuilt at once.
@@ -263,12 +250,14 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
         ctx.actions, &ActionRegistry::activeProfileChanged, this, &MainWindow::updateMenuMnemonics);
     buildInterfaceBar();
     connectAppActions();
+    startuptrace::mark("MainWindow: buildInterfaceBar done");
     connectPanelToggles();
     // Playback-owned actions (transport.*, view.fullscreen_viewer) -> the active viewer.
     m_transport = new ViewerTransport(ctx, this);
     m_transport->connectActions();
     // In-app help (src/ui/help): F1, Help > Guide, the "?" buttons of the panels.
     m_help = new HelpController(*ctx.actions, this, [this] { return currentPageId(); }, this);
+    startuptrace::mark("MainWindow: HelpController done");
 
     connect(ctx.project, &Project::nameChanged, this, &MainWindow::updateTitle);
     connect(ctx.project, &Project::dirtyChanged, this, &MainWindow::updateTitle);
@@ -278,12 +267,14 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
 
     // The stack shows the first added page (Media) until told otherwise, so without a restored
     // layout the default page has to be selected explicitly.
+    startuptrace::mark("MainWindow: connections done");
     if (m_options.restoreLayout)
         restoreSettings();
     else
         setCurrentPage(QStringLiteral("edit"));
     if (currentPageId().isEmpty() || m_stack->currentWidget() == nullptr)
         setCurrentPage(QStringLiteral("edit"));
+    startuptrace::mark("MainWindow: restoreSettings done");
     if (m_options.autosave) {
         m_autosave = new AutosaveController(ctx.project, this);
         m_projectController->setAutosave(m_autosave);
@@ -310,13 +301,209 @@ MainWindow::MainWindow(AppContext& ctx, const MainWindowOptions& options, QWidge
         [this](Project& project, const QVector<quint64>& clips, const QString& id) {
             return m_pluginHost->applyPreset(project, clips, id);
         });
+    effectactions::setEdgePresetApplier(
+        [this](Project& project, quint64 clipId, bool head, const QString& id) {
+            return m_pluginHost->applyPresetAtEdge(project, clipId, head, id);
+        });
     m_pluginHost->attachScriptsMenu(menuBar()->findChild<QMenu*>(QStringLiteral("menu:settings.scripts")));
     setAcceptDrops(true);
     // Vim mode (Kinoklip menu > Vim Mode, off by default): the keys, the mode line, the `:` line.
-    m_vim = new VimController(ctx, m_editPage->timeline(), this, m_pageBar, target, this);
+    m_makeVim = [this, target] {
+        m_vim = new VimController(m_ctx, m_editPage->timeline(), this, m_pageBar, target, this);
+    };
+    m_makeVim();
+    connectPageBarActions();
+    applyPageBarMode();
+    startuptrace::mark("MainWindow: VimController done");
+    // Resolve look switched in the running application (Settings > Look, Preferences): the pages
+    // and bars are built again. Queued: the switch may come from a menu or the dialog that
+    // the rebuild must not pull away under its own feet.
+    connect(theme::lookNotifier(), &theme::LookNotifier::resolveLookChanged, this,
+        [this](bool) { QMetaObject::invokeMethod(this, &MainWindow::rebuildForLook, Qt::QueuedConnection); });
     // A settings import may have switched Local Control off.
     connect(settingstransfer::notifier(), &settingstransfer::Notifier::applied, this,
         &MainWindow::applyLocalControlPreference, Qt::QueuedConnection);
+}
+
+/// The Resolve look was switched: the style, scheme and icons are already applied, so the pages
+/// (which differ between the looks), the interface bar and the page bar are built again. The
+/// project, the selection, the playhead and the undo stack live outside the window and stay.
+void MainWindow::rebuildForLook()
+{
+    const bool look = style::resolveLook();
+    if (look == m_builtLook)
+        return;
+    if (m_ctx.playback)
+        m_ctx.playback->pause();
+    const QString pageId = currentPageId();
+    const QString bin = m_editPage && m_editPage->mediaPool() ? m_editPage->mediaPool()->currentBinKey() : QString();
+    saveSettings(); // the panel sizes of the look that goes away (m_builtLook is still its)
+    setUpdatesEnabled(false);
+
+    // Take the old pages and bars away.
+    // Vim mode's pop-ups are children of this window, not of the controller.
+    qDeleteAll(findChildren<VimWhichKey*>(Qt::FindDirectChildrenOnly));
+    qDeleteAll(findChildren<VimPicker*>(Qt::FindDirectChildrenOnly));
+    qDeleteAll(findChildren<QFrame*>(QStringLiteral("VimWildMenu"), Qt::FindDirectChildrenOnly));
+    delete m_vim;
+    m_vim = nullptr;
+    m_ctx.currentMediaPoolBin = nullptr;
+    delete m_buildScope; // the page connections
+    m_buildScope = nullptr;
+    delete m_pageActions;
+    m_pageActions = nullptr;
+    for (const PageEntry& entry : std::as_const(m_pages)) {
+        m_stack->removeWidget(entry.page);
+        delete entry.page;
+    }
+    m_pages.clear();
+    m_mediaPage = nullptr;
+    m_cutPage = nullptr;
+    m_audioPage = nullptr;
+    m_editPage = nullptr;
+    m_compositingPage = nullptr;
+    m_colorPage = nullptr;
+    m_deliverPage = nullptr;
+    m_deferredPages.clear();
+    delete m_interfaceBar;
+    menuBar()->setCornerWidget(nullptr, Qt::TopRightCorner); // the switcher goes with the bar
+    delete m_pageBar;
+
+    // Build them for the new look.
+    m_builtLook = look;
+    createBars();
+    buildPages();
+    buildInterfaceBar();
+    if (m_live) {
+        connect(m_live, &live::LiveServer::clientCountChanged, m_interfaceBar,
+            &InterfaceBar::setRemoteControlClients);
+        m_interfaceBar->setRemoteControlClients(m_live->clientCount());
+    }
+    if (m_makeVim)
+        m_makeVim();
+    applyPageBarMode();
+    {
+        QSettings settings;
+        for (const PageEntry& entry : std::as_const(m_pages)) {
+            settings.beginGroup(pageSettingsGroup(entry.page->pageId(), m_builtLook));
+            entry.page->restoreLayout(settings);
+            settings.endGroup();
+        }
+    }
+    if (!bin.isEmpty()) {
+        for (const PageEntry& entry : std::as_const(m_pages)) {
+            if (auto* pool = entry.page->findChild<MediaPoolPanel*>())
+                pool->setCurrentBinKey(bin);
+        }
+    }
+    applyStoredPreferences();
+    if (!setCurrentPage(pageId))
+        setCurrentPage(QStringLiteral("edit"));
+    updateTitle();
+    m_ctx.actions->refreshIcons();
+    setUpdatesEnabled(true);
+    update();
+    buildRemainingPagesSoon(); // with lazyPages: the pages the look switch left unbuilt
+    emit looksRebuilt();
+}
+
+namespace {
+constexpr char kPageBarShown[] = "pageBar/shown";
+constexpr char kPageBarIconsOnly[] = "pageBar/iconsOnly";
+constexpr char kPageBarInMenuBar[] = "pageBar/inMenuBar";
+} // namespace
+
+bool MainWindow::menuBarSwitcherAvailable() const
+{
+    return !menuBar()->isNativeMenuBar();
+}
+
+void MainWindow::connectPageBarActions()
+{
+    ActionRegistry& actions = *m_ctx.actions;
+    const auto act = [&actions](const char* id) {
+        return actions.action(QLatin1String(id));
+    };
+    const auto choose = [this](const char* key, bool value) {
+        QSettings().setValue(QLatin1String(key), value);
+        applyPageBarMode();
+    };
+    connect(act("view.show_page_navigation"), &QAction::triggered, this, [this](bool on) {
+        QSettings().setValue(QLatin1String(kPageBarShown), on);
+        applyPageBarMode();
+    });
+    connect(act("view.page_bar_labels"), &QAction::triggered, this,
+        [choose] { choose(kPageBarIconsOnly, false); });
+    connect(act("view.page_bar_icons"), &QAction::triggered, this,
+        [choose] { choose(kPageBarIconsOnly, true); });
+    connect(act("view.page_bar_bottom"), &QAction::triggered, this,
+        [choose] { choose(kPageBarInMenuBar, false); });
+    connect(act("view.page_bar_menu"), &QAction::triggered, this,
+        [choose] { choose(kPageBarInMenuBar, true); });
+    if (QAction* vim = act("settings.vim_mode"))
+        connect(vim, &QAction::toggled, this, &MainWindow::applyPageBarMode);
+}
+
+void MainWindow::applyPageBarMode()
+{
+    if (!m_pageBar || !m_ctx.actions)
+        return;
+    const QSettings settings;
+    const bool shown = settings.value(QLatin1String(kPageBarShown), true).toBool();
+    const bool iconsOnly = settings.value(QLatin1String(kPageBarIconsOnly), false).toBool();
+    const bool wantMenu = settings.value(QLatin1String(kPageBarInMenuBar), false).toBool();
+    const bool inMenu = wantMenu && menuBarSwitcherAvailable();
+    ActionRegistry& actions = *m_ctx.actions;
+    const auto act = [&actions](const char* id) { return actions.action(QLatin1String(id)); };
+    const QAction* vim = act("settings.vim_mode");
+    const bool vimOn = vim && vim->isChecked();
+
+    // The checks of the Workspace actions follow the stored choice (a radio click on the
+    // current entry would otherwise uncheck it).
+    const auto check = [&act](const char* id, bool on) {
+        if (QAction* a = act(id)) {
+            const QSignalBlocker block(a);
+            a->setChecked(on);
+        }
+    };
+    check("view.show_page_navigation", shown);
+    check("view.page_bar_labels", !iconsOnly);
+    check("view.page_bar_icons", iconsOnly);
+    check("view.page_bar_bottom", !wantMenu);
+    check("view.page_bar_menu", wantMenu);
+    if (QAction* menuAction = act("view.page_bar_menu")) {
+        menuAction->setEnabled(menuBarSwitcherAvailable());
+        menuAction->setToolTip(menuBarSwitcherAvailable()
+                ? QString()
+                : tr("Not available with the desktop's global menu bar."));
+    }
+
+    m_pageBar->setContextActions({act("view.page_bar_labels"), act("view.page_bar_icons"), nullptr,
+        act("view.page_bar_bottom"), act("view.page_bar_menu"), nullptr,
+        act("view.show_page_navigation")});
+    m_pageBar->setIconsOnly(iconsOnly);
+    const bool pages = shown && !inMenu;
+    m_pageBar->setPagesVisible(pages);
+    // Without the page buttons the bar is only there for the Vim mode line.
+    m_pageBar->setVisible(pages || vimOn);
+
+    QToolButton* switcher = m_pageBar->switcherButton();
+    if (shown && inMenu) {
+        if (menuBar()->cornerWidget(Qt::TopRightCorner) != switcher) {
+            // No taller than the menu titles in any style, so the menu row keeps its height.
+            const int cap = std::max(14, menuBar()->sizeHint().height() - 6);
+            switcher->setProperty("kkMaxHeight", cap);
+            switcher->setFixedHeight(cap);
+            menuBar()->setCornerWidget(switcher, Qt::TopRightCorner);
+        }
+        switcher->show();
+    } else {
+        if (menuBar()->cornerWidget(Qt::TopRightCorner) == switcher) {
+            menuBar()->setCornerWidget(nullptr, Qt::TopRightCorner);
+            switcher->setParent(m_pageBar); // back to the bar, which deletes it
+        }
+        switcher->hide();
+    }
 }
 
 void MainWindow::applyLocalControlPreference()
@@ -344,23 +531,208 @@ BugReportDialog* MainWindow::showBugReportDialog()
     return m_bugReport;
 }
 
+void MainWindow::createBars()
+{
+    QWidget* parent = m_centralLayout->parentWidget();
+    m_interfaceBar = new InterfaceBar(parent);
+    m_pageBar = new PageBar(parent);
+    m_centralLayout->insertWidget(0, m_interfaceBar);
+    m_centralLayout->addWidget(m_pageBar);
+}
+
+/// Builds the pages and the page bar (at start, and again when the Resolve look is switched,
+/// because the pages are laid out differently in the two looks). Everything that belongs to one
+/// build is connected with m_buildScope as context, so it goes away with the pages.
+void MainWindow::buildPages()
+{
+    AppContext& ctx = m_ctx;
+    m_buildScope = new QObject(this);
+    m_pageActions = new QActionGroup(this);
+    m_pageActions->setExclusive(true);
+    {
+        // The Edit page first: the Cut, Audio and Deliver pages work with its timeline controller.
+        // (Without lazyPages the Media page is made before it, as it always was.)
+        Page* const mediaPage
+            = m_options.lazyPages ? nullptr : createPage(QStringLiteral("media"));
+        Page* const editPage = createPage(QStringLiteral("edit"));
+        for (const PageSlot& slot : kPageSlots) {
+            const QString actionId = QLatin1String(slot.actionId);
+            if (!slot.pageId) {
+                QAction* placeholder = ctx.actions->action(actionId);
+                placeholder->setToolTip(
+                    tr("%1 page — coming in a later version").arg(placeholder->iconText()));
+                m_pageBar->addPageAction(placeholder);
+                continue;
+            }
+            const QString pageId = QLatin1String(slot.pageId);
+            if (m_options.lazyPages && pageId != QLatin1String("edit")) {
+                // Only the button now; the page is built on first use or right after start-up.
+                QAction* action = ctx.actions->action(actionId);
+                if (!action)
+                    continue;
+                action->setCheckable(true);
+                m_pageActions->addAction(action);
+                m_pageBar->addPageAction(action);
+                connect(action, &QAction::triggered, m_buildScope,
+                    [this, pageId] { setCurrentPage(pageId); });
+                m_deferredPages.insert(pageId, actionId);
+                continue;
+            }
+            Page* const made = pageId == QLatin1String("edit") ? editPage
+                : pageId == QLatin1String("media")             ? mediaPage
+                                                               : createPage(pageId);
+            addPage(made, actionId);
+        }
+    }
+    // Right end of the page bar: Project Manager and Project Settings, where R21 has them.
+    for (const auto& [id, glyph] : {std::pair {"file.project_manager", "project_home"},
+             std::pair {"file.project_settings", "project_settings"}}) {
+        if (QAction* a = ctx.actions->action(QLatin1String(id)))
+            m_pageBar->addTrailingAction(a, QLatin1String(glyph));
+    }
+    connectPageSignals();
+}
+
+void MainWindow::connectPageSignals()
+{
+    QAction* singleViewer = m_ctx.actions->action(QStringLiteral("view.single_viewer"));
+    // The page also leaves / enters the mode itself (viewer header button, restored layout).
+    connect(m_editPage, &EditPage::singleViewerChanged, singleViewer, &QAction::setChecked);
+    // ---- Compositing page: a transition of the timeline opened as a node graph (spec 128) ----
+    connect(m_editPage, &EditPage::openTransitionInCompositingRequested, m_buildScope,
+        [this](quint64 clipId, bool head) {
+            compositingPage()->openTransition(clipId, !head);
+            if (currentPageId() != QLatin1String("compositing"))
+                setCurrentPage(QStringLiteral("compositing"));
+        });
+}
+
+Page* MainWindow::createPage(const QString& pageId)
+{
+    AppContext& ctx = m_ctx;
+    Page* page = nullptr;
+    if (pageId == QLatin1String("media")) {
+        m_mediaPage = new MediaPage(ctx);
+        page = m_mediaPage;
+    } else if (pageId == QLatin1String("edit")) {
+        m_editPage = new EditPage(ctx);
+        page = m_editPage;
+    } else if (pageId == QLatin1String("cut")) {
+        // The Cut page edits with the Edit page's timeline controller (one tool / target state).
+        m_cutPage = new CutPage(ctx, m_editPage->timeline()->controller());
+        page = m_cutPage;
+    } else if (pageId == QLatin1String("audio")) {
+        // The Audio page too: one tool / target state for every timeline view.
+        m_audioPage = new AudioPage(ctx, m_editPage->timeline()->controller());
+        page = m_audioPage;
+    } else if (pageId == QLatin1String("compositing")) {
+        m_compositingPage = new CompositingPage(ctx);
+        page = m_compositingPage;
+    } else if (pageId == QLatin1String("color")) {
+        m_colorPage = new ColorPage(ctx);
+        page = m_colorPage;
+    } else if (pageId == QLatin1String("deliver")) {
+        m_deliverPage = new DeliverPage(ctx, m_editPage->timeline()->controller());
+        page = m_deliverPage;
+    }
+    startuptrace::mark(qPrintable(QStringLiteral("MainWindow: page %1 built").arg(pageId)));
+    return page;
+}
+
+void MainWindow::buildPage(const QString& pageId)
+{
+    const auto it = m_deferredPages.find(pageId);
+    if (it == m_deferredPages.end())
+        return;
+    const QString actionId = it.value();
+    m_deferredPages.erase(it); // addPage() sees a finished button
+    Page* page = createPage(pageId);
+    addPage(page, actionId);
+    if (m_options.restoreLayout) {
+        QSettings settings;
+        settings.beginGroup(pageSettingsGroup(pageId, m_builtLook));
+        page->restoreLayout(settings);
+        settings.endGroup();
+    }
+}
+
+void MainWindow::buildRemainingPages()
+{
+    const QStringList ids = m_deferredPages.keys();
+    for (const QString& id : ids)
+        buildPage(id);
+}
+
+void MainWindow::buildRemainingPagesSoon()
+{
+    if (m_deferredPages.isEmpty())
+        return;
+    QTimer::singleShot(0, this, [this] {
+        // Resolve's order, one page per turn: input and painting go between them.
+        for (const PageSlot& slot : kPageSlots) {
+            if (slot.pageId && m_deferredPages.contains(QLatin1String(slot.pageId))) {
+                buildPage(QLatin1String(slot.pageId));
+                break;
+            }
+        }
+        buildRemainingPagesSoon();
+    });
+}
+
+MediaPage* MainWindow::mediaPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("media"));
+    return m_mediaPage;
+}
+CutPage* MainWindow::cutPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("cut"));
+    return m_cutPage;
+}
+AudioPage* MainWindow::audioPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("audio"));
+    return m_audioPage;
+}
+CompositingPage* MainWindow::compositingPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("compositing"));
+    return m_compositingPage;
+}
+ColorPage* MainWindow::colorPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("color"));
+    return m_colorPage;
+}
+DeliverPage* MainWindow::deliverPage() const
+{
+    const_cast<MainWindow*>(this)->buildPage(QStringLiteral("deliver"));
+    return m_deliverPage;
+}
+
 void MainWindow::addPage(Page* page, const QString& actionId)
 {
     QAction* action = m_ctx.actions->action(actionId);
     if (!action)
         return;
-    action->setCheckable(true);
-    m_pageActions->addAction(action);
+    // A deferred page's button is in the bar (and wired) since buildPages().
+    const bool buttonExists = m_pageActions->actions().contains(action);
+    if (!buttonExists) {
+        action->setCheckable(true);
+        m_pageActions->addAction(action);
+    }
     m_stack->addWidget(page);
     m_pages.append(PageEntry {page, action});
-    m_pageBar->addPageAction(action);
+    if (!buttonExists)
+        m_pageBar->addPageAction(action);
     // The layout as built is what Workspace > Reset UI Layout returns to.
     page->captureDefaultLayout();
     for (QSplitter* splitter : page->findChildren<QSplitter*>())
         connect(
             splitter, &QSplitter::splitterMoved, m_layoutSaveTimer, qOverload<>(&QTimer::start));
     const QString id = page->pageId();
-    connect(action, &QAction::triggered, this, [this, id] { setCurrentPage(id); });
+    if (!buttonExists)
+        connect(action, &QAction::triggered, m_buildScope, [this, id] { setCurrentPage(id); });
     connect(page, &Page::panelVisibilityChanged, this, [this, page] {
         if (m_stack->currentWidget() == page)
             syncPanelToggles();
@@ -369,6 +741,7 @@ void MainWindow::addPage(Page* page, const QString& actionId)
 
 bool MainWindow::setCurrentPage(const QString& pageId)
 {
+    buildPage(pageId);
     for (const PageEntry& entry : std::as_const(m_pages)) {
         if (entry.page->pageId() != pageId)
             continue;
@@ -394,6 +767,7 @@ QString MainWindow::currentPageId() const
 
 Page* MainWindow::page(const QString& pageId) const
 {
+    const_cast<MainWindow*>(this)->buildPage(pageId);
     for (const PageEntry& entry : m_pages) {
         if (entry.page->pageId() == pageId)
             return entry.page;
@@ -512,6 +886,11 @@ void MainWindow::buildMenus()
         {"menu:settings.style",
             QT_TR_NOOP("Lists the widget styles found on this computer; choosing one changes how "
                        "buttons and panels are drawn.")},
+        {"menu:settings.layout_load",
+            QT_TR_NOOP("Lists the saved layouts; choosing one puts the panels of every page "
+                       "back as they were saved.")},
+        {"menu:settings.layout_delete",
+            QT_TR_NOOP("Lists the saved layouts; choosing one deletes it.")},
         {"menu:settings.scripts",
             QT_TR_NOOP("Lists the scripts of the enabled plugins; choosing one runs it and shows "
                        "its output.")},
@@ -525,6 +904,8 @@ void MainWindow::buildMenus()
     if (m_pluginHost)
         m_pluginHost->attachScriptsMenu(
             menuBar()->findChild<QMenu*>(QStringLiteral("menu:settings.scripts")));
+    attachLayoutPresetMenus(menuBar()->findChild<QMenu*>(QStringLiteral("menu:settings.layout_load")),
+        menuBar()->findChild<QMenu*>(QStringLiteral("menu:settings.layout_delete")));
     // File > Open Recent lists files, not registered commands: filled by ProjectController.
     if (auto* recent = menuBar()->findChild<QMenu*>(QStringLiteral("menu:file.recent")))
         m_projectController->attachRecentMenu(recent);
@@ -580,7 +961,7 @@ void MainWindow::updateMenuMnemonics()
 
 void MainWindow::buildInterfaceBar()
 {
-    for (const PanelToggle& toggle : kPanelToggles) {
+    const auto add = [this](const PanelToggle& toggle) {
         QAction* action = m_ctx.actions->action(QLatin1String(toggle.actionId));
         if (toggle.leftSide)
             m_interfaceBar->addLeftAction(action);
@@ -589,6 +970,30 @@ void MainWindow::buildInterfaceBar()
         // A drag resting on the button of a panel that takes drops opens the panel (spec 74).
         if (toggle.takesDrops)
             m_interfaceBar->enableSpringLoad(action);
+        // Resolve's Color page bar also has LUTs after the Gallery and Lightbox after the Nodes.
+        const QString id = QLatin1String(toggle.actionId);
+        const QString extra = id == QLatin1String("view.toggle_gallery")
+            ? QStringLiteral("view.show_luts")
+            : id == QLatin1String("view.toggle_nodes") ? QStringLiteral("color.lightbox") : QString();
+        if (!extra.isEmpty() && m_ctx.actions->contains(extra)) {
+            if (toggle.leftSide)
+                m_interfaceBar->addLeftAction(m_ctx.actions->action(extra));
+            else
+                m_interfaceBar->addRightAction(m_ctx.actions->action(extra));
+        }
+    };
+    const bool r21 = style::resolveLook();
+    for (const PanelToggle& toggle : kPanelToggles) {
+        if (r21 && toggle.panel == PanelId::Gallery)
+            add(toggle); // Resolve 21 puts the Gallery before the Media Pool
+    }
+    for (const PanelToggle& toggle : kPanelToggles) {
+        // Resolve's Color page bar has no Scopes button: the panel stays in View > Panels.
+        if (r21 && toggle.panel == PanelId::Scopes)
+            continue;
+        if (r21 && toggle.panel == PanelId::Gallery)
+            continue;
+        add(toggle);
     }
 }
 
@@ -615,6 +1020,8 @@ void MainWindow::connectAppActions()
     // ---- Workspace > Reset UI Layout: every page back to its default panels and sizes ----
     connect(actions.action(QStringLiteral("view.reset_ui_layout")), &QAction::triggered, this,
         &MainWindow::resetUiLayout);
+    connect(actions.action(QStringLiteral("settings.layout_save")), &QAction::triggered, this,
+        &MainWindow::saveLayoutPresetAsked);
 
     // ---- Undo / redo (through Project so they are refused mid-drag) ----
     QAction* undo = actions.action(QStringLiteral("edit.undo"));
@@ -661,23 +1068,13 @@ void MainWindow::connectAppActions()
     QAction* singleViewer = actions.action(QStringLiteral("view.single_viewer"));
     connect(singleViewer, &QAction::triggered, this,
         [this](bool on) { m_editPage->setSingleViewer(on); });
-    // The page also leaves / enters the mode itself (viewer header button, restored layout).
-    connect(m_editPage, &EditPage::singleViewerChanged, singleViewer, &QAction::setChecked);
 
     // ---- Compositing page: Clip > Open in Compositing Page (the selected clip) ----
     connect(actions.action(QStringLiteral("clip.open_in_compositing")), &QAction::triggered, this,
         [this] {
             if (currentPageId() == QLatin1String("compositing"))
-                m_compositingPage->openClip();
+                compositingPage()->openClip();
             else
-                setCurrentPage(QStringLiteral("compositing"));
-        });
-
-    // ---- Compositing page: a transition of the timeline opened as a node graph (spec 128) ----
-    connect(m_editPage, &EditPage::openTransitionInCompositingRequested, this,
-        [this](quint64 clipId, bool head) {
-            m_compositingPage->openTransition(clipId, !head);
-            if (currentPageId() != QLatin1String("compositing"))
                 setCurrentPage(QStringLiteral("compositing"));
         });
 
@@ -809,6 +1206,11 @@ void MainWindow::syncPanelToggles()
         action->setChecked(available && page->isPanelVisible(toggle.panel));
         m_interfaceBar->setActionShown(action, available);
     }
+    for (const char* id : {"view.show_luts", "color.lightbox"}) {
+        if (m_ctx.actions->contains(QLatin1String(id)))
+            m_interfaceBar->setActionShown(
+                m_ctx.actions->action(QLatin1String(id)), page && page == m_colorPage);
+    }
     QAction* singleViewer = m_ctx.actions->action(QStringLiteral("view.single_viewer"));
     singleViewer->setEnabled(page == m_editPage);
     singleViewer->setChecked(m_editPage->isSingleViewer());
@@ -883,10 +1285,127 @@ void MainWindow::changeEvent(QEvent* event)
 
 void MainWindow::resetUiLayout()
 {
+    buildRemainingPages();
     for (const PageEntry& entry : std::as_const(m_pages))
         entry.page->resetLayout();
     syncPanelToggles();
     m_layoutSaveTimer->start();
+}
+
+namespace {
+
+/// QSettings group of layout preset @p name (the name is percent-encoded: no '/' or '\\').
+QString layoutPresetGroup(const QString& name)
+{
+    return QStringLiteral("layoutPresets/")
+        + QString::fromLatin1(name.trimmed().toUtf8().toPercentEncoding());
+}
+
+} // namespace
+
+QStringList MainWindow::layoutPresetNames()
+{
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("layoutPresets"));
+    QStringList names;
+    for (const QString& group : settings.childGroups())
+        names << settings.value(group + QStringLiteral("/name")).toString();
+    names.removeAll(QString());
+    names.sort(Qt::CaseInsensitive);
+    return names;
+}
+
+bool MainWindow::saveLayoutPreset(const QString& name)
+{
+    buildRemainingPages();
+    if (name.trimmed().isEmpty())
+        return false;
+    QSettings settings;
+    const QString group = layoutPresetGroup(name);
+    settings.remove(group);
+    settings.beginGroup(group);
+    settings.setValue(QStringLiteral("name"), name.trimmed());
+    settings.setValue(QStringLiteral("state"), saveState());
+    for (const PageEntry& entry : m_pages) {
+        settings.beginGroup(pageSettingsGroup(entry.page->pageId(), m_builtLook));
+        entry.page->saveLayout(settings);
+        settings.endGroup();
+    }
+    settings.endGroup();
+    settings.sync();
+    return true;
+}
+
+bool MainWindow::loadLayoutPreset(const QString& name)
+{
+    buildRemainingPages();
+    QSettings settings;
+    const QString group = layoutPresetGroup(name);
+    if (!settings.contains(group + QStringLiteral("/name")))
+        return false;
+    settings.beginGroup(group);
+    restoreState(settings.value(QStringLiteral("state")).toByteArray());
+    for (const PageEntry& entry : std::as_const(m_pages)) {
+        settings.beginGroup(pageSettingsGroup(entry.page->pageId(), m_builtLook));
+        entry.page->restoreLayout(settings);
+        settings.endGroup();
+    }
+    settings.endGroup();
+    syncPanelToggles();
+    m_layoutSaveTimer->start();
+    return true;
+}
+
+bool MainWindow::deleteLayoutPreset(const QString& name)
+{
+    QSettings settings;
+    const QString group = layoutPresetGroup(name);
+    if (!settings.contains(group + QStringLiteral("/name")))
+        return false;
+    settings.remove(group);
+    return true;
+}
+
+void MainWindow::saveLayoutPresetAsked()
+{
+    bool ok = false;
+    const QString title = tr("Save Layout as Preset");
+    const QString name = QInputDialog::getText(
+        this, title, tr("Name of the layout preset:"), QLineEdit::Normal, QString(), &ok)
+                             .trimmed();
+    if (!ok || name.isEmpty())
+        return;
+    if (layoutPresetNames().contains(name, Qt::CaseSensitive)
+        && QMessageBox::question(this, title, tr("Replace the layout preset “%1”?").arg(name))
+            != QMessageBox::Yes)
+        return;
+    saveLayoutPreset(name);
+}
+
+void MainWindow::attachLayoutPresetMenus(QMenu* load, QMenu* remove)
+{
+    // Rebuilt on every opening: reflects presets saved meanwhile.
+    auto fill = [this](QMenu* menu, bool removing) {
+        menu->clear();
+        const QStringList names = layoutPresetNames();
+        if (names.isEmpty()) {
+            menu->addAction(tr("No Layout Presets"))->setEnabled(false);
+            return;
+        }
+        for (const QString& name : names) {
+            QAction* a = menu->addAction(name);
+            connect(a, &QAction::triggered, this, [this, name, removing] {
+                if (removing)
+                    deleteLayoutPreset(name);
+                else
+                    loadLayoutPreset(name);
+            });
+        }
+    };
+    if (load)
+        connect(load, &QMenu::aboutToShow, this, [load, fill] { fill(load, false); });
+    if (remove)
+        connect(remove, &QMenu::aboutToShow, this, [remove, fill] { fill(remove, true); });
 }
 
 void MainWindow::saveSettings() const
@@ -896,7 +1415,7 @@ void MainWindow::saveSettings() const
     settings.setValue(QLatin1String(kStateKey), saveState());
     settings.setValue(QLatin1String(kPageKey), currentPageId());
     for (const PageEntry& entry : m_pages) {
-        settings.beginGroup(pageSettingsGroup(entry.page->pageId()));
+        settings.beginGroup(pageSettingsGroup(entry.page->pageId(), m_builtLook));
         entry.page->saveLayout(settings);
         settings.endGroup();
     }
@@ -908,7 +1427,7 @@ void MainWindow::restoreSettings()
     m_geometryRestored = restoreGeometry(settings.value(QLatin1String(kGeometryKey)).toByteArray());
     restoreState(settings.value(QLatin1String(kStateKey)).toByteArray());
     for (const PageEntry& entry : std::as_const(m_pages)) {
-        settings.beginGroup(pageSettingsGroup(entry.page->pageId()));
+        settings.beginGroup(pageSettingsGroup(entry.page->pageId(), m_builtLook));
         entry.page->restoreLayout(settings);
         settings.endGroup();
     }

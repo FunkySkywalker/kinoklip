@@ -135,10 +135,13 @@ private:
     QImage compositionNodeImage(const TimelineData& tl, const CompositionNodeView& view, QSize out)
     {
         const ClipData* clip = nullptr;
+        int ownerTrack = -1;
         for (const TrackData& track : tl.videoTracks) {
             const int i = track.indexOfClip(view.clipId);
-            if (i >= 0)
+            if (i >= 0) {
                 clip = &track.clips[size_t(i)];
+                ownerTrack = int(&track - tl.videoTracks.data());
+            }
         }
         QImage image(out, QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);
@@ -171,6 +174,13 @@ private:
             defaultOwner->composition = compops::defaultComposition();
             clip = &*defaultOwner;
         }
+        const QImage savedBelow = m_below;
+        if (clip->kind == ClipKind::Adjustment && ownerTrack >= 0) {
+            // Its MediaIn is the picture of the tracks below it, as on the timeline (issue #19).
+            m_tracksBelow = ownerTrack;
+            m_below = renderTimeline(tl, clip->start + view.compFrame, out);
+            m_tracksBelow = -1;
+        }
         m_timeline = &tl;
         m_frame = clip->start + view.compFrame;
         m_out = out;
@@ -187,6 +197,7 @@ private:
         image = compositionImage(
             *clip, view.compFrame, view.nodeId, out, picture, pictureRect, solid);
         m_timeline = nullptr;
+        m_below = savedBelow;
         return image;
     }
 
@@ -208,7 +219,11 @@ private:
         const QImage savedBelow = m_below;
         {
             QPainter painter(&image);
+            // Only the tracks below an adjustment clip for its Compositing viewer (m_tracksBelow).
+            const int tracksBelow = m_depth == 0 ? m_tracksBelow : -1;
             for (const TrackData& track : tl.videoTracks) {
+                if (tracksBelow >= 0 && int(&track - tl.videoTracks.data()) >= tracksBelow)
+                    break;
                 if (!track.enabled)
                     continue;
                 const TrackFrame tf = evaluateTrack(track, frame);
@@ -217,6 +232,8 @@ private:
                 if (tf.single && tf.single->kind == ClipKind::Adjustment
                     && hasIdentityFootprint(*tf.single, tf.single->localFrame(frame), m_dynamicZoom)
                     && !isGraded(*tf.single, tf.single->localFrame(frame))
+                    && (!tf.single->composition
+                        || compops::isPassThrough(*tf.single->composition))
                     && std::none_of(tf.single->effects.cbegin(), tf.single->effects.cend(),
                         [](const EffectInstance& e) {
                             return e.enabled && fxmath::isPointEffect(e.type);
@@ -257,7 +274,8 @@ private:
             }
         }
         // The timeline grade (Color page): over the composite, before the captions.
-        if (m_grades && !tl.grade.isEmpty() && !gradeops::isIdentity(tl.grade, frame))
+        if (m_grades && !(m_depth == 0 && m_tracksBelow >= 0) && !tl.grade.isEmpty()
+            && !gradeops::isIdentity(tl.grade, frame))
             applyGrade(tl.grade, frame, image);
         m_below = savedBelow;
         m_timeline = savedTimeline;
@@ -426,7 +444,41 @@ private:
                 painter.restore();
                 return;
             }
-            painter.setClipPath(*matte, Qt::IntersectClip);
+            // Qt clip paths are not antialiased, so the picture is drawn into a layer first and
+            // the matte multiplies it as an antialiased fill (smooth edges at Soft Edge 0).
+            QImage layer(painter.device()->width(), painter.device()->height(),
+                QImage::Format_ARGB32_Premultiplied);
+            layer.fill(Qt::transparent);
+            {
+                QPainter lp(&layer);
+                lp.setRenderHint(QPainter::SmoothPixmapTransform);
+                lp.setRenderHint(QPainter::Antialiasing);
+                lp.setTransform(toOutput);
+                lp.setClipRect(cropRect);
+                if (solid.isValid())
+                    lp.fillRect(pictureRect, solid);
+                else
+                    lp.drawImage(pictureRect, picture);
+                // Multiply by the matte as a whole image: a path fill alone would leave the
+                // pixels outside the path untouched.
+                QImage coverage(layer.size(), QImage::Format_ARGB32_Premultiplied);
+                coverage.fill(Qt::transparent);
+                {
+                    QPainter mp(&coverage);
+                    mp.setRenderHint(QPainter::Antialiasing);
+                    mp.setTransform(toOutput);
+                    mp.fillPath(*matte, Qt::white);
+                }
+                lp.setClipping(false);
+                lp.resetTransform();
+                lp.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+                lp.drawImage(0, 0, coverage);
+            }
+            painter.setClipping(false);
+            painter.resetTransform();
+            painter.drawImage(0, 0, layer);
+            painter.restore();
+            return;
         }
         if (solid.isValid())
             painter.fillRect(pictureRect, solid);
@@ -533,6 +585,8 @@ private:
         case ClipKind::Adjustment:
             if (m_below.isNull())
                 return false;
+            content = frameSize; // the composite below covers the frame
+            sourcePx = frameSize;
             picture = m_below;
             pictureRect = QRectF(
                 -content.width() / 2, -content.height() / 2, content.width(), content.height());
@@ -774,6 +828,7 @@ private:
     DecoderPool m_decoders;
     QSet<QString> m_warned;
     QImage m_below; ///< composite below the adjustment track being drawn (output size)
+    int m_tracksBelow = -1; ///< >= 0: the root timeline draws only the tracks below this index
     const TimelineData* m_timeline = nullptr;
     const MediaPathMap* m_media = nullptr;
     const ProxyMap* m_proxies = nullptr;

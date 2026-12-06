@@ -3,21 +3,29 @@
 #include "ui/deliver/RenderSettingsPanel.h"
 
 #include "core/Project.h"
+#include "core/Timeline.h"
 #include "export/ExportPresets.h"
 #include "platform/FileDialogs.h"
 #include "ui/common/AppContext.h"
 #include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/VimRowOps.h"
+#include "ui/deliver/DeliverWidgets.h"
 #include "ui/deliver/RenderPresetRow.h"
+#include "ui/common/SchemeColors.h"
 #include "ui/common/UiFonts.h"
 
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QAction>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QDir>
+#include <QEvent>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -26,6 +34,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
@@ -33,11 +42,13 @@
 #include <QSpinBox>
 #include <QStandardItemModel>
 #include <QStandardPaths>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace kk {
 
@@ -116,18 +127,109 @@ void selectData(QComboBox* combo, const QVariant& data)
         combo->setCurrentIndex(index);
 }
 
+constexpr int kFieldHeight = 20; ///< combo boxes, fields and spin boxes of the forms
+constexpr int kFieldWidth = 200; ///< width of a field in the Video / Audio / File tabs
+constexpr int kRowGap = 8; ///< between form rows
+constexpr int kLabelWidth = 131; ///< label column of the tabs (right aligned)
+constexpr int kLabelGap = 11; ///< between the labels and the fields
+constexpr int kSideMargin = 10;
+constexpr int kPanelTitleHeight = 24;
+constexpr int kPresetBandHeight = 68; ///< 67 px and the line under it
+constexpr int kHeaderLabelWidth = 79; ///< labels above the tabs (Preset, Filename, Location)
+constexpr int kHeaderGap = 11;
+constexpr int kRenderLabelWidth = 124; ///< "Render" ends 134 px from the left edge
+constexpr int kHeaderFieldWidth = 253; ///< file name and location fields
+constexpr int kFooterHeight = 51;
+
+/// Shows @p text in @p edit from its start (a long folder path is not shown from its end).
+void setFieldText(QLineEdit* edit, const QString& text)
+{
+    edit->setText(text);
+    if (style::resolveLook() && !edit->hasFocus())
+        edit->setCursorPosition(0);
+}
+
+/// A one-pixel line across a form, inset like Resolve's section separators.
+class FormLine : public QWidget
+{
+public:
+    /// @p above: px between the top of the widget and the line; @p below: under it.
+    explicit FormLine(int above, int below, QWidget* parent = nullptr)
+        : QWidget(parent)
+        , m_above(above)
+    {
+        setFixedHeight(above + 1 + below);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.fillRect(QRect(0, m_above, width(), 1), schemeColors().chromeSeparator);
+    }
+
+private:
+    int m_above;
+};
+
+/// Gives a field widget the height (and, for boxes and fields, the width) of Resolve's fields.
+void sizeField(QWidget* field, bool capWidth)
+{
+    if (!style::resolveLook())
+        return;
+    if (qobject_cast<QComboBox*>(field) || qobject_cast<QLineEdit*>(field)
+        || qobject_cast<QAbstractSpinBox*>(field)) {
+        field->setFixedHeight(kFieldHeight);
+        if (capWidth && field->maximumWidth() > kFieldWidth)
+            field->setMaximumWidth(kFieldWidth);
+    }
+}
+
 /// A form with the spacing scale and labels in one aligned column.
 QFormLayout* makeForm(QWidget* page)
 {
     auto* form = new QFormLayout(page);
-    form->setContentsMargins(
-        metrics::kSpaceM, metrics::kSpaceM, metrics::kSpaceM, metrics::kSpaceM);
-    form->setHorizontalSpacing(metrics::kSpaceM);
-    form->setVerticalSpacing(metrics::kSpaceS + metrics::kSpaceXs);
+    if (style::resolveLook()) {
+        form->setContentsMargins(kSideMargin, 16, kSideMargin + 1, 14);
+        form->setHorizontalSpacing(kLabelGap);
+        form->setVerticalSpacing(kRowGap);
+    } else {
+        form->setContentsMargins(
+            metrics::kSpaceM, metrics::kSpaceM, metrics::kSpaceM, metrics::kSpaceM);
+        form->setHorizontalSpacing(metrics::kSpaceM);
+        form->setVerticalSpacing(metrics::kSpaceS + metrics::kSpaceXs);
+    }
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     form->setRowWrapPolicy(QFormLayout::DontWrapRows);
     return form;
+}
+
+/// A row with a dim, right-aligned label of @p labelWidth px (empty text: just the gap).
+void addField(QFormLayout* form, const QString& text, QWidget* field, int labelWidth = kLabelWidth,
+    bool capWidth = true)
+{
+    if (!style::resolveLook()) {
+        form->addRow(text, field);
+        return;
+    }
+    auto* label = new QLabel(text);
+    label->setFixedWidth(labelWidth);
+    label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    deliver::dimLabel(label);
+    sizeField(field, capWidth);
+    form->addRow(label, field);
+}
+
+/// Adds a separator line row to @p form and remembers it in @p lines.
+void addLine(QFormLayout* form, QList<QWidget*>& lines)
+{
+    if (!style::resolveLook())
+        return; // the classic forms have no separator lines
+    // The row spacing (8 px) comes on top: the first line sits closer under "Export Video".
+    auto* line = lines.isEmpty() ? new FormLine(0, 4) : new FormLine(5, 5);
+    lines << line;
+    form->addRow(line);
 }
 
 /// Tab pages scroll vertically on small screens (1366x768) instead of squeezing rows.
@@ -180,22 +282,9 @@ int RenderSettingsPanel::qualityValue(const QString& codecId, QualityLevel level
     return std::clamp(value, codec->qualityMin, codec->qualityMax);
 }
 
-RenderSettingsPanel::RenderSettingsPanel(AppContext& ctx, ExportPresets* presets, QWidget* parent)
-    : PanelFrame(tr("Render Settings"), parent)
-    , m_ctx(ctx)
-    , m_presets(presets)
+void RenderSettingsPanel::buildClassicPresetRow(QVBoxLayout* layout)
 {
-    markVimForm(this);
-    setPanelInfo(this, tr("Render Settings"),
-        tr("Preset, file name and location, video, audio and file options and render range of the "
-           "export; Add to Render Queue is here."));
-    setPanelKey(QStringLiteral("render_settings")); // in-app help: panel:render_settings
-    auto* body = new QWidget;
-    auto* layout = new QVBoxLayout(body);
-    layout->setContentsMargins(0, 0, 0, metrics::kSpaceM);
-    layout->setSpacing(0);
-
-    // ---- Preset row (Resolve: tiles across the top, the preset name under them) ----
+    // Resolve: tiles across the top, the preset name under them.
     m_presetRow = new RenderPresetRow;
     connect(m_presetRow, &RenderPresetRow::presetClicked, this, &RenderSettingsPanel::applyPreset);
     auto* presetBox = new QWidget;
@@ -206,9 +295,81 @@ RenderSettingsPanel::RenderSettingsPanel(AppContext& ctx, ExportPresets* presets
     presetLayout->setSpacing(metrics::kSpaceS);
     presetLayout->addWidget(m_presetRow);
     layout->addWidget(presetBox);
+}
+
+void RenderSettingsPanel::buildResolvePresetBand(QVBoxLayout* layout)
+{
+    // The preset button opens the list (Resolve: one button, a menu under it).
+    // The tile row stays as the data holder of the list (tests and screenshots click its tiles).
+    m_presetRow = new RenderPresetRow(this);
+    m_presetRow->hide();
+    connect(m_presetRow, &RenderPresetRow::presetClicked, this, &RenderSettingsPanel::applyPreset);
+    auto* presetBand = new deliver::Band(deliver::Band::Fill::Title);
+    presetBand->setObjectName(QStringLiteral("RenderPresetBox"));
+    presetBand->setLines(false, true);
+    presetBand->setFixedHeight(kPresetBandHeight);
+    auto* presetLayout = new QHBoxLayout(presetBand);
+    presetLayout->setContentsMargins(kSideMargin, 14, 0, 15);
+    presetLayout->setSpacing(kHeaderGap);
+    auto* presetLabel = new QLabel(tr("Preset"));
+    presetLabel->setFixedWidth(kHeaderLabelWidth);
+    presetLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    deliver::dimLabel(presetLabel);
+    m_presetButton = new deliver::PresetButton;
+    m_presetButton->setObjectName(QStringLiteral("RenderPresetButton"));
+    m_presetButton->setIcon(icon(QStringLiteral("render_presets")));
+    m_presetButton->setToolTip(tr("Choose a render preset"));
+    m_presetMenu = new QMenu(m_presetButton);
+    m_presetMenu->setObjectName(QStringLiteral("RenderPresetMenu"));
+    connect(m_presetButton, &QAbstractButton::clicked, this, [this] {
+        m_presetMenu->setMinimumWidth(m_presetButton->width());
+        m_presetMenu->popup(m_presetButton->mapToGlobal(QPoint(0, m_presetButton->height() + 2)));
+    });
+    presetLayout->addWidget(presetLabel);
+    presetLayout->addWidget(m_presetButton);
+    presetLayout->addStretch(1);
+    layout->addWidget(presetBand);
+}
+
+RenderSettingsPanel::RenderSettingsPanel(AppContext& ctx, ExportPresets* presets, QWidget* parent)
+    : PanelFrame(tr("Render Settings"), parent)
+    , m_ctx(ctx)
+    , m_presets(presets)
+{
+    markVimForm(this);
+    setPanelInfo(this, tr("Render Settings"),
+        tr("Preset, file name and location, video, audio and file options and render range of the "
+           "export; Add to Render Queue is here."));
+    setPanelKey(QStringLiteral("render_settings")); // in-app help: panel:render_settings
+    const bool r21 = style::resolveLook();
+    if (r21)
+        setTitleHeightOverride(kPanelTitleHeight);
+    auto* body = new QWidget;
+    // Resolve's form text is a mid grey; only titles and values are white.
+    const auto dimBody = [body] {
+        QPalette pal = QApplication::palette(body);
+        const QColor dim = deliver::labelColor();
+        for (QPalette::ColorRole role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+            pal.setColor(QPalette::Active, role, dim);
+            pal.setColor(QPalette::Inactive, role, dim);
+        }
+        body->setPalette(pal);
+    };
+    if (r21) {
+        dimBody();
+        connect(SchemeColorsNotifier::instance(), &SchemeColorsNotifier::changed, body, dimBody);
+    }
+    auto* layout = new QVBoxLayout(body);
+    layout->setContentsMargins(0, 0, 0, r21 ? 0 : metrics::kSpaceM);
+    layout->setSpacing(0);
+
+    if (r21)
+        buildResolvePresetBand(layout);
+    else
+        buildClassicPresetRow(layout);
 
     auto* presetMenuButton = new QToolButton;
-    presetMenuButton->setIcon(QIcon::fromTheme(QStringLiteral("overflow-menu")));
+    presetMenuButton->setIcon(themeIcon(QStringLiteral("overflow-menu")));
     presetMenuButton->setToolTip(tr("Preset options: save or delete user presets"));
     presetMenuButton->setPopupMode(QToolButton::InstantPopup);
     presetMenuButton->setAutoRaise(true);
@@ -221,38 +382,102 @@ RenderSettingsPanel::RenderSettingsPanel(AppContext& ctx, ExportPresets* presets
 
     layout->addWidget(buildHeader());
 
-    // ---- Tabs ----
-    m_tabs = new QTabWidget;
-    m_tabs->setDocumentMode(true);
-    m_tabs->addTab(scrollable(buildVideoTab()), tr("Video"));
-    m_tabs->addTab(scrollable(buildAudioTab()), tr("Audio"));
-    m_tabs->addTab(scrollable(buildFileTab()), tr("File"));
-    layout->addWidget(m_tabs, 1);
+    if (r21) {
+        // ---- Tabs: the three-part strip drives the pages (the tab widget's own bar is hidden) ----
+        m_tabs = new QTabWidget;
+        m_tabs->setDocumentMode(true);
+        m_tabs->addTab(scrollable(buildVideoTab()), tr("Video"));
+        m_tabs->addTab(scrollable(buildAudioTab()), tr("Audio"));
+        m_tabs->addTab(scrollable(buildFileTab()), tr("File"));
+        m_tabs->tabBar()->hide();
+        m_tabStrip = new deliver::SegmentedTabs({tr("Video"), tr("Audio"), tr("File")});
+        m_tabStrip->setObjectName(QStringLiteral("RenderTabStrip"));
+        connect(m_tabStrip, &deliver::SegmentedTabs::currentChanged, m_tabs,
+            &QTabWidget::setCurrentIndex);
+        connect(m_tabs, &QTabWidget::currentChanged, m_tabStrip,
+            &deliver::SegmentedTabs::setCurrentIndex);
+        auto* stripRow = new QHBoxLayout;
+        stripRow->setContentsMargins(0, 13, 0, 0);
+        stripRow->addStretch(1);
+        stripRow->addWidget(m_tabStrip);
+        stripRow->addStretch(1);
+        layout->addLayout(stripRow);
+        layout->addWidget(m_tabs, 1);
 
-    // ---- Range + queue ----
-    auto* bottom = new QHBoxLayout;
-    bottom->setContentsMargins(metrics::kSpaceM, metrics::kSpaceM, metrics::kSpaceM, 0);
-    bottom->setSpacing(metrics::kSpaceM);
-    m_range = new QComboBox;
-    m_range->setObjectName(QStringLiteral("RenderRange"));
-    m_range->addItem(tr("Entire Timeline"), int(RangeMode::Entire));
-    m_range->addItem(tr("In/Out Range"), int(RangeMode::InOut));
-    m_range->setToolTip(tr("Part of the timeline to render"));
-    auto* rangeLabel = new QLabel(tr("Render"));
-    rangeLabel->setBuddy(m_range);
-    bottom->addWidget(rangeLabel);
-    bottom->addWidget(m_range);
-    bottom->addStretch(1);
-    m_cancelEdit = new QPushButton(tr("Cancel"));
-    m_cancelEdit->setObjectName(QStringLiteral("RenderCancelEdit"));
-    m_cancelEdit->setToolTip(tr("Stop editing the job and keep it as it was"));
-    m_cancelEdit->hide();
-    bottom->addWidget(m_cancelEdit);
-    m_addButton = new QPushButton(icon(QStringLiteral("add")), tr("Add to Render Queue"));
-    m_addButton->setObjectName(QStringLiteral("RenderAddToQueue"));
-    m_addButton->setDefault(true);
-    bottom->addWidget(m_addButton);
-    layout->addLayout(bottom);
+        // ---- Footer: estimated size and the queue button ----
+        auto* footer = new deliver::Band(deliver::Band::Fill::Panel);
+        footer->setObjectName(QStringLiteral("RenderFooter"));
+        footer->setLines(true, false);
+        footer->setFixedHeight(kFooterHeight);
+        auto* bottom = new QHBoxLayout(footer);
+        bottom->setContentsMargins(30, 13, 20, 13);
+        bottom->setSpacing(10);
+        auto* sizeLabel = new QLabel(tr("Estimated File Size"));
+        deliver::dimLabel(sizeLabel);
+        m_sizeEstimate = new QLabel;
+        m_sizeEstimate->setObjectName(QStringLiteral("RenderEstimatedSize"));
+        {
+            QPalette pal = m_sizeEstimate->palette();
+            pal.setColor(QPalette::WindowText, schemeColors().text.lighter(135));
+            m_sizeEstimate->setPalette(pal);
+        }
+        bottom->addWidget(sizeLabel);
+        bottom->addWidget(m_sizeEstimate);
+        bottom->addStretch(1);
+        m_cancelEdit = new deliver::PillButton(tr("Cancel"));
+        m_cancelEdit->setObjectName(QStringLiteral("RenderCancelEdit"));
+        m_cancelEdit->setToolTip(tr("Stop editing the job and keep it as it was"));
+        m_cancelEdit->hide();
+        bottom->addWidget(m_cancelEdit);
+        m_addButton = new deliver::PillButton(tr("Add to Render Queue"));
+        m_addButton->setObjectName(QStringLiteral("RenderAddToQueue"));
+        m_addButton->setFixedWidth(172);
+        m_addButton->setDefault(true);
+        bottom->addWidget(m_addButton);
+        layout->addWidget(footer);
+
+        // ---- Range: the combo lives in the page's timeline bar (rangeCombo()) ----
+        m_range = new QComboBox;
+        m_range->setObjectName(QStringLiteral("RenderRange"));
+        m_range->addItem(tr("Entire Timeline"), int(RangeMode::Entire));
+        m_range->addItem(tr("In/Out Range"), int(RangeMode::InOut));
+        m_range->setToolTip(tr("Part of the timeline to render"));
+        m_range->setParent(this);
+        m_range->hide();
+    } else {
+        // ---- Tabs ----
+        m_tabs = new QTabWidget;
+        m_tabs->setDocumentMode(true);
+        m_tabs->addTab(scrollable(buildVideoTab()), tr("Video"));
+        m_tabs->addTab(scrollable(buildAudioTab()), tr("Audio"));
+        m_tabs->addTab(scrollable(buildFileTab()), tr("File"));
+        layout->addWidget(m_tabs, 1);
+
+        // ---- Range + queue ----
+        auto* bottom = new QHBoxLayout;
+        bottom->setContentsMargins(metrics::kSpaceM, metrics::kSpaceM, metrics::kSpaceM, 0);
+        bottom->setSpacing(metrics::kSpaceM);
+        m_range = new QComboBox;
+        m_range->setObjectName(QStringLiteral("RenderRange"));
+        m_range->addItem(tr("Entire Timeline"), int(RangeMode::Entire));
+        m_range->addItem(tr("In/Out Range"), int(RangeMode::InOut));
+        m_range->setToolTip(tr("Part of the timeline to render"));
+        auto* rangeLabel = new QLabel(tr("Render"));
+        rangeLabel->setBuddy(m_range);
+        bottom->addWidget(rangeLabel);
+        bottom->addWidget(m_range);
+        bottom->addStretch(1);
+        m_cancelEdit = new QPushButton(tr("Cancel"));
+        m_cancelEdit->setObjectName(QStringLiteral("RenderCancelEdit"));
+        m_cancelEdit->setToolTip(tr("Stop editing the job and keep it as it was"));
+        m_cancelEdit->hide();
+        bottom->addWidget(m_cancelEdit);
+        m_addButton = new QPushButton(icon(QStringLiteral("add")), tr("Add to Render Queue"));
+        m_addButton->setObjectName(QStringLiteral("RenderAddToQueue"));
+        m_addButton->setDefault(true);
+        bottom->addWidget(m_addButton);
+        layout->addLayout(bottom);
+    }
     connect(m_range, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
     connect(m_addButton, &QPushButton::clicked, this, [this] {
         if (m_editingJob)
@@ -261,6 +486,10 @@ RenderSettingsPanel::RenderSettingsPanel(AppContext& ctx, ExportPresets* presets
             emit addToQueueRequested();
     });
     connect(m_cancelEdit, &QPushButton::clicked, this, &RenderSettingsPanel::cancelEditRequested);
+    if (r21 && m_ctx.project && m_ctx.project->timeline()) {
+        connect(m_ctx.project->timeline(), &Timeline::changed, this,
+            &RenderSettingsPanel::updateSizeEstimate);
+    }
 
     setContentWidget(body);
     rebuildPresetRow();
@@ -275,10 +504,15 @@ RenderSettingsPanel::RenderSettingsPanel(AppContext& ctx, ExportPresets* presets
     setSettings(start);
     m_presetId.clear();
     m_presetRow->setCurrent(QString());
-    m_presetName->setText(tr("Custom Export"));
+    setPresetName(tr("Custom Export"));
 }
 
 QWidget* RenderSettingsPanel::buildHeader()
+{
+    return style::resolveLook() ? buildResolveHeader() : buildClassicHeader();
+}
+
+QWidget* RenderSettingsPanel::buildClassicHeader()
 {
     auto* header = new QWidget;
     auto* form = makeForm(header);
@@ -329,6 +563,86 @@ QWidget* RenderSettingsPanel::buildHeader()
     return header;
 }
 
+QWidget* RenderSettingsPanel::buildResolveHeader()
+{
+    auto* header = new QWidget;
+    auto* column = new QVBoxLayout(header);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+
+    // ---- File name and location band ----
+    auto* fileBand = new deliver::Band(deliver::Band::Fill::Panel);
+    fileBand->setLines(false, true);
+    auto* fileForm = new QFormLayout(fileBand);
+    fileForm->setContentsMargins(kSideMargin, 10, 17, 14);
+    fileForm->setHorizontalSpacing(kHeaderGap);
+    fileForm->setVerticalSpacing(9);
+    fileForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    fileForm->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_presetName = new QLabel(this); // the name of the shown preset (title bar and button)
+    m_presetName->setObjectName(QStringLiteral("RenderPresetName"));
+    m_presetName->hide();
+
+    m_fileName = new QLineEdit;
+    m_fileName->setObjectName(QStringLiteral("RenderFileName"));
+    m_fileName->setMaximumWidth(kHeaderFieldWidth);
+    addField(fileForm, tr("Filename"), m_fileName, kHeaderLabelWidth, false);
+    m_location = new QLineEdit;
+    m_location->setObjectName(QStringLiteral("RenderLocation"));
+    sizeField(m_location, false);
+    m_location->setMaximumWidth(kHeaderFieldWidth);
+    auto* browse = new deliver::PillButton(tr("Browse"));
+    browse->setFixedSize(70, 22);
+    browse->setToolTip(tr("Choose the render location"));
+    auto* locationRow = row({m_location, browse}, false);
+    locationRow->layout()->setSpacing(kHeaderGap - 1);
+    static_cast<QHBoxLayout*>(locationRow->layout())->setStretch(0, 1);
+    addField(fileForm, tr("Location"), locationRow, kHeaderLabelWidth, false);
+    connect(browse, &QPushButton::clicked, this, &RenderSettingsPanel::browseLocation);
+    connect(m_fileName, &QLineEdit::textChanged, this, &RenderSettingsPanel::updateResultPath);
+    connect(m_location, &QLineEdit::textChanged, this, &RenderSettingsPanel::updateResultPath);
+    column->addWidget(fileBand);
+
+    // ---- Render: single clip / individual clips ----
+    auto* renderBand = new deliver::Band(deliver::Band::Fill::Panel);
+    renderBand->setLines(false, true);
+    auto* form = new QFormLayout(renderBand);
+    form->setContentsMargins(kSideMargin, 14, 17, 15);
+    form->setHorizontalSpacing(kHeaderGap + 2);
+    form->setVerticalSpacing(kRowGap);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_singleClip = new QRadioButton(tr("Single clip"));
+    m_individualClips = new QRadioButton(tr("Individual clips"));
+    m_individualClips->setObjectName(QStringLiteral("RenderIndividualClips"));
+    m_singleClip->setChecked(true);
+    m_individualClips->setToolTip(
+        tr("Render every clip of the range to its own file in the Location folder"));
+    auto* radios = row({m_singleClip, m_individualClips});
+    radios->layout()->setSpacing(14);
+    radios->setFixedHeight(20);
+    addField(form, tr("Render"), radios, kRenderLabelWidth, false);
+    m_clipNaming = new QComboBox;
+    m_clipNaming->setObjectName(QStringLiteral("RenderClipNaming"));
+    m_clipNaming->addItem(tr("Clip name"), int(ClipNaming::ClipName));
+    m_clipNaming->addItem(tr("Source name"), int(ClipNaming::SourceName));
+    m_clipNaming->addItem(tr("Number + clip name"), int(ClipNaming::NumberedClipName));
+    m_clipNaming->setToolTip(tr("Where the file names of the clips come from"));
+    addField(form, tr("Filename uses"), m_clipNaming, kRenderLabelWidth);
+    m_clipHandles = new QSpinBox;
+    m_clipHandles->setObjectName(QStringLiteral("RenderClipHandles"));
+    m_clipHandles->setRange(0, 1000);
+    m_clipHandles->setSuffix(tr(" frames"));
+    m_clipHandles->setToolTip(tr("Extra frames rendered before and after every clip"));
+    addField(form, tr("Handles"), m_clipHandles, kRenderLabelWidth);
+    m_headerForm = form;
+    connect(m_individualClips, &QRadioButton::toggled, this, [this] { refresh(); });
+    connect(m_clipNaming, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
+    connect(m_clipHandles, &QSpinBox::valueChanged, this, [this] { refresh(); });
+    column->addWidget(renderBand);
+    return header;
+}
+
 QWidget* RenderSettingsPanel::buildVideoTab()
 {
     auto* page = new QWidget;
@@ -336,14 +650,15 @@ QWidget* RenderSettingsPanel::buildVideoTab()
 
     m_videoEnabled = new QCheckBox(tr("Export Video"));
     m_videoForm->addRow(m_videoEnabled);
+    addLine(m_videoForm, m_videoLines);
     m_format = new QComboBox;
     m_format->setObjectName(QStringLiteral("RenderFormat"));
     for (const ContainerInfo& c : exportContainers())
         m_format->addItem(c.name, c.id);
-    m_videoForm->addRow(tr("Format"), m_format);
+    addField(m_videoForm, tr("Format"), m_format);
     m_codec = new QComboBox;
     m_codec->setObjectName(QStringLiteral("RenderCodec"));
-    m_videoForm->addRow(tr("Codec"), m_codec);
+    addField(m_videoForm, tr("Codec"), m_codec);
     m_encoder = new QComboBox;
     m_encoder->setObjectName(QStringLiteral("RenderEncoder"));
     for (EncoderBackend b : {EncoderBackend::Auto, EncoderBackend::Software, EncoderBackend::Nvenc,
@@ -351,32 +666,51 @@ QWidget* RenderSettingsPanel::buildVideoTab()
         m_encoder->addItem(encoderBackendName(b), int(b));
     }
     m_encoder->setToolTip(
-        tr("Hardware encoders are detected when the Deliver page opens. If the chosen one "
-           "fails, the render falls back to the software encoder."));
-    m_videoForm->addRow(tr("Encoder"), m_encoder);
+        tr("Hardware encoders are tested when the first render starts, or when you press "
+           "Test Hardware Encoders. If the chosen one fails, the render falls back to the "
+           "software encoder."));
+    addField(m_videoForm, tr("Encoder"), m_encoder);
+    m_hwTest = new QPushButton(tr("Test Hardware Encoders"));
+    m_hwTest->setObjectName(QStringLiteral("RenderTestHardware"));
+    if (style::resolveLook()) {
+        m_hwTest->setFixedHeight(kFieldHeight);
+        m_hwTest->setMaximumWidth(kFieldWidth);
+    }
+    m_hwTest->setToolTip(tr("Tries every hardware encoder again in a separate process, so a "
+                            "faulty graphics driver cannot take Kinoklip down."));
+    connect(m_hwTest, &QPushButton::clicked, this, &RenderSettingsPanel::testHardwareRequested);
+    addField(m_videoForm, QString(), m_hwTest);
+    m_hwNote = new QLabel;
+    m_hwNote->setObjectName(QStringLiteral("RenderHardwareNote"));
+    m_hwNote->setWordWrap(true);
+    addField(m_videoForm, QString(), m_hwNote);
     m_profile = new QComboBox;
     m_profile->setObjectName(QStringLiteral("RenderProfile"));
-    m_videoForm->addRow(tr("Encoding profile"), m_profile);
+    addField(m_videoForm, tr("Encoding profile"), m_profile);
 
+    addLine(m_videoForm, m_videoLines);
     m_resolution = new QComboBox;
     m_resolution->setObjectName(QStringLiteral("RenderResolution"));
     for (const ResolutionChoice& r : kResolutions)
         m_resolution->addItem(tr(r.label));
-    m_videoForm->addRow(tr("Resolution"), m_resolution);
+    addField(m_videoForm, tr("Resolution"), m_resolution);
     m_width = new QSpinBox;
     m_height = new QSpinBox;
     for (QSpinBox* spin : {m_width, m_height}) {
+        if (style::resolveLook())
+            spin->setFixedSize(65, kFieldHeight);
         spin->setRange(16, 16384);
         spin->setSingleStep(2);
     }
     m_sizeRow = row({m_width, new QLabel(QStringLiteral("x")), m_height});
-    m_videoForm->addRow(QString(), m_sizeRow);
+    addField(m_videoForm, QString(), m_sizeRow);
     m_frameRate = fixedCombo(QString(),
         tr("Renders use the timeline frame rate (no retiming); change it in Project Settings."));
     m_frameRate->setObjectName(QStringLiteral("RenderFrameRate"));
-    m_videoForm->addRow(tr("Frame rate"), m_frameRate);
+    addField(m_videoForm, tr("Frame rate"), m_frameRate);
 
     // Quality: Resolve's "Automatic [level]" / "Restrict to [n] Kb/s".
+    addLine(m_videoForm, m_videoLines);
     m_qualityAuto = new QRadioButton(tr("Automatic"));
     m_qualityRestrict = new QRadioButton(tr("Restrict to"));
     m_qualityRestrict->setObjectName(QStringLiteral("RenderQualityRestrict"));
@@ -404,13 +738,13 @@ QWidget* RenderSettingsPanel::buildVideoTab()
     qualityLayout->setSpacing(metrics::kSpaceS);
     qualityLayout->addWidget(row({m_qualityAuto, m_qualityLevel, m_quality}));
     qualityLayout->addWidget(row({m_qualityRestrict, m_bitrate}));
-    m_videoForm->addRow(tr("Quality"), m_qualityBox);
+    addField(m_videoForm, tr("Quality"), m_qualityBox);
     m_speed = new QComboBox;
     m_speed->addItem(tr("Faster"), QStringLiteral("fast"));
     m_speed->addItem(tr("Balanced"), QStringLiteral("medium"));
     m_speed->addItem(tr("Smaller file"), QStringLiteral("slow"));
     m_speed->setToolTip(tr("Encoder speed against compression efficiency"));
-    m_videoForm->addRow(tr("Encoder speed"), m_speed);
+    addField(m_videoForm, tr("Encoder speed"), m_speed);
 
     m_keyframesAuto = new QRadioButton(tr("Automatic"));
     m_keyframesEvery = new QRadioButton(tr("Every"));
@@ -425,58 +759,85 @@ QWidget* RenderSettingsPanel::buildVideoTab()
     m_keyframeInterval->setSuffix(tr(" frames"));
     m_keyframesAuto->setToolTip(tr("One key frame every two seconds"));
     m_keyframeBox = row({m_keyframesAuto, m_keyframesEvery, m_keyframeInterval});
-    m_videoForm->addRow(tr("Key frames"), m_keyframeBox);
+    addField(m_videoForm, tr("Key frames"), m_keyframeBox);
     m_frameReordering = new QCheckBox(tr("Frame reordering"));
     m_frameReordering->setObjectName(QStringLiteral("RenderFrameReordering"));
     m_frameReordering->setToolTip(
         tr("Allow B-frames. Turn off for files that some editing or streaming tools need to "
            "decode without reordering."));
-    m_videoForm->addRow(QString(), m_frameReordering);
-    // Resolve's Advanced Settings: render from proxy / optimized media instead of the camera
-    // originals (off by default: export always uses the originals unless asked).
-    m_useProxies = new QCheckBox(tr("Use proxy media"));
-    m_useProxies->setObjectName(QStringLiteral("RenderUseProxies"));
-    m_useProxies->setToolTip(tr("Render from proxies where they exist (fast drafts). Off: "
-                                "always the camera originals."));
-    m_videoForm->addRow(QString(), m_useProxies);
-    m_useOptimized = new QCheckBox(tr("Use optimized media"));
-    m_useOptimized->setObjectName(QStringLiteral("RenderUseOptimized"));
-    m_videoForm->addRow(QString(), m_useOptimized);
-
+    addField(m_videoForm, QString(), m_frameReordering);
+    addLine(m_videoForm, m_videoLines);
     const QString levelsWhy
         = tr("YUV codecs are written with video levels (limited range), RGB and JPEG with full "
              "levels. Choosing the levels is coming in a later version.");
     m_dataLevels = fixedCombo(tr("Auto"), levelsWhy);
-    m_videoForm->addRow(tr("Data levels"), m_dataLevels);
+    addField(m_videoForm, tr("Data levels"), m_dataLevels);
     // Resolve's Color Space Tag / Gamma Tag. Rec.2020 with PQ or HLG is the HDR10 / HLG
     // delivery: 10-bit H.265 or AV1 only (the combos are greyed out with a reason otherwise).
     m_colorSpace = new QComboBox;
     m_colorSpace->setObjectName(QStringLiteral("RenderColorSpace"));
     m_colorSpace->addItem(tr("Rec.709"), colorSpaceTagId(ColorSpaceTag::Rec709));
     m_colorSpace->addItem(tr("Rec.2020"), colorSpaceTagId(ColorSpaceTag::Rec2020));
-    m_videoForm->addRow(tr("Color space tag"), m_colorSpace);
+    addField(m_videoForm, tr("Color space tag"), m_colorSpace);
     m_gamma = new QComboBox;
     m_gamma->setObjectName(QStringLiteral("RenderGamma"));
     m_gamma->addItem(tr("Rec.709"), gammaTagId(GammaTag::Rec709));
     m_gamma->addItem(tr("ST 2084 (PQ)"), gammaTagId(GammaTag::Pq));
     m_gamma->addItem(tr("HLG"), gammaTagId(GammaTag::Hlg));
-    m_videoForm->addRow(tr("Gamma tag"), m_gamma);
+    addField(m_videoForm, tr("Gamma tag"), m_gamma);
+    m_masterPrimaries = new QComboBox;
+    m_masterPrimaries->setObjectName(QStringLiteral("RenderMasterPrimaries"));
+    m_masterPrimaries->addItem(tr("P3-D65"), masterPrimariesId(MasterPrimaries::P3D65));
+    m_masterPrimaries->addItem(tr("Rec.2020"), masterPrimariesId(MasterPrimaries::Rec2020));
+    m_masterPrimaries->setToolTip(
+        tr("The primaries of the mastering display (HDR10 metadata); P3-D65 for most grading monitors"));
+    addField(m_videoForm, tr("Mastering display"), m_masterPrimaries);
     m_maxCll = new QSpinBox;
     m_maxCll->setObjectName(QStringLiteral("RenderMaxCll"));
     m_maxCll->setRange(0, 10000);
     m_maxCll->setSuffix(tr(" nits"));
     m_maxCll->setToolTip(tr("MaxCLL: the brightest pixel of the programme (HDR10 metadata)"));
-    m_videoForm->addRow(tr("MaxCLL"), m_maxCll);
+    addField(m_videoForm, tr("MaxCLL"), m_maxCll);
     m_maxFall = new QSpinBox;
     m_maxFall->setObjectName(QStringLiteral("RenderMaxFall"));
     m_maxFall->setRange(0, 10000);
     m_maxFall->setSuffix(tr(" nits"));
     m_maxFall->setToolTip(
         tr("MaxFALL: the highest frame-average light level of the programme (HDR10 metadata)"));
-    m_videoForm->addRow(tr("MaxFALL"), m_maxFall);
+    addField(m_videoForm, tr("MaxFALL"), m_maxFall);
     m_alpha = new QCheckBox(tr("Export alpha"));
     m_alpha->setToolTip(tr("Keep transparency (ProRes 4444, PNG, TIFF, OpenEXR)"));
-    m_videoForm->addRow(QString(), m_alpha);
+    addField(m_videoForm, QString(), m_alpha);
+
+    if (style::resolveLook()) {
+        // Resolve's Advanced Settings: render from proxy / optimized media instead of the camera
+        // originals (off by default: export always uses the originals unless asked). Closed until
+        // the heading is opened.
+        m_advancedHeading = new deliver::SectionHeading(tr("Advanced Settings"), false);
+        m_advancedHeading->setObjectName(QStringLiteral("RenderAdvancedHeading"));
+        m_videoForm->addRow(m_advancedHeading);
+        m_useProxies = new QCheckBox(tr("Use proxy media"));
+        m_useProxies->setObjectName(QStringLiteral("RenderUseProxies"));
+        m_useProxies->setToolTip(tr("Render from proxies where they exist (fast drafts). Off: "
+                                    "always the camera originals."));
+        addField(m_videoForm, QString(), m_useProxies);
+        m_useOptimized = new QCheckBox(tr("Use optimized media"));
+        m_useOptimized->setObjectName(QStringLiteral("RenderUseOptimized"));
+        addField(m_videoForm, QString(), m_useOptimized);
+
+        connect(m_advancedHeading, &deliver::SectionHeading::toggled, this, [this] { updateVisibility(); });
+    } else {
+        // Resolve's Advanced Settings: render from proxy / optimized media instead of the camera
+        // originals (off by default: export always uses the originals unless asked).
+        m_useProxies = new QCheckBox(tr("Use proxy media"));
+        m_useProxies->setObjectName(QStringLiteral("RenderUseProxies"));
+        m_useProxies->setToolTip(tr("Render from proxies where they exist (fast drafts). Off: "
+                                    "always the camera originals."));
+        m_videoForm->addRow(QString(), m_useProxies);
+        m_useOptimized = new QCheckBox(tr("Use optimized media"));
+        m_useOptimized->setObjectName(QStringLiteral("RenderUseOptimized"));
+        m_videoForm->addRow(QString(), m_useOptimized);
+    }
 
     auto changed = [this] { refresh(); };
     for (QAbstractButton* button : std::initializer_list<QAbstractButton*> {
@@ -484,7 +845,7 @@ QWidget* RenderSettingsPanel::buildVideoTab()
         connect(button, &QAbstractButton::toggled, this, changed);
     }
     for (QComboBox* combo : {m_format, m_codec, m_encoder, m_profile, m_resolution, m_speed,
-             m_colorSpace, m_gamma})
+             m_colorSpace, m_gamma, m_masterPrimaries})
         connect(combo, &QComboBox::currentIndexChanged, this, changed);
     connect(m_qualityLevel, &QComboBox::currentIndexChanged, this, [this] {
         // A named level writes its value into the spin box (the value is what is stored).
@@ -508,24 +869,24 @@ QWidget* RenderSettingsPanel::buildAudioTab()
     m_audioForm->addRow(m_audioEnabled);
     m_audioCodec = new QComboBox;
     m_audioCodec->setObjectName(QStringLiteral("RenderAudioCodec"));
-    m_audioForm->addRow(tr("Codec"), m_audioCodec);
+    addField(m_audioForm, tr("Codec"), m_audioCodec);
     m_sampleRate = new QComboBox;
     m_sampleRate->setObjectName(QStringLiteral("RenderSampleRate"));
-    m_audioForm->addRow(tr("Sample rate"), m_sampleRate);
+    addField(m_audioForm, tr("Sample rate"), m_sampleRate);
     m_bitDepth = new QComboBox;
     m_bitDepth->setObjectName(QStringLiteral("RenderBitDepth"));
     m_bitDepth->addItem(tr("16"), 16);
     m_bitDepth->addItem(tr("24"), 24);
-    m_audioForm->addRow(tr("Bit depth"), m_bitDepth);
+    addField(m_audioForm, tr("Bit depth"), m_bitDepth);
     m_channels = fixedCombo(tr("Stereo"),
         tr("The mixer renders stereo; mono and multichannel output are coming in a later "
            "version."));
-    m_audioForm->addRow(tr("Output channels"), m_channels);
+    addField(m_audioForm, tr("Output channels"), m_channels);
     m_audioBitrate = new QComboBox;
     m_audioBitrate->setObjectName(QStringLiteral("RenderAudioBitrate"));
     for (int kbps : kAudioBitrates)
         m_audioBitrate->addItem(tr("%1 Kb/s").arg(kbps), kbps);
-    m_audioForm->addRow(tr("Bitrate"), m_audioBitrate);
+    addField(m_audioForm, tr("Bitrate"), m_audioBitrate);
     // Normalize audio to a loudness standard (spec 134).
     m_normalize = new QCheckBox(tr("Normalize audio to"));
     m_normalize->setObjectName(QStringLiteral("RenderNormalize"));
@@ -549,7 +910,7 @@ QWidget* RenderSettingsPanel::buildAudioTab()
     m_normalizeLufs->setSuffix(tr(" LUFS"));
     m_normalizeLufs->setToolTip(
         tr("Integrated loudness the file should reach (editable with Custom)"));
-    m_audioForm->addRow(tr("Loudness target"), m_normalizeLufs);
+    addField(m_audioForm, tr("Loudness target"), m_normalizeLufs);
     m_normalizePeak = new QDoubleSpinBox;
     m_normalizePeak->setObjectName(QStringLiteral("RenderNormalizePeak"));
     m_normalizePeak->setRange(loudness::kMinCeilingDb, loudness::kMaxCeilingDb);
@@ -558,7 +919,7 @@ QWidget* RenderSettingsPanel::buildAudioTab()
     m_normalizePeak->setSuffix(tr(" dBTP"));
     m_normalizePeak->setToolTip(
         tr("True peak limit: peaks above it are limited (editable with Custom)"));
-    m_audioForm->addRow(tr("True peak limit"), m_normalizePeak);
+    addField(m_audioForm, tr("True peak limit"), m_normalizePeak);
 
     auto changed = [this] { refresh(); };
     connect(m_audioEnabled, &QCheckBox::toggled, this, changed);
@@ -592,12 +953,12 @@ QWidget* RenderSettingsPanel::buildFileTab()
     nameLayout->setSpacing(metrics::kSpaceS);
     nameLayout->addWidget(m_nameCustom);
     nameLayout->addWidget(m_nameTimeline);
-    form->addRow(tr("Filename uses"), nameBox);
+    addField(form, tr("Filename uses"), nameBox);
 
     m_extension = new QLabel;
     m_extension->setObjectName(QStringLiteral("RenderExtension"));
     m_extension->setToolTip(tr("Set by the format on the Video tab"));
-    form->addRow(tr("File extension"), m_extension);
+    addField(form, tr("File extension"), m_extension);
 
     m_useSubfolder = new QCheckBox(tr("Use subfolder"));
     m_useSubfolder->setObjectName(QStringLiteral("RenderUseSubfolder"));
@@ -608,39 +969,47 @@ QWidget* RenderSettingsPanel::buildFileTab()
     m_subfolder->setEnabled(m_useSubfolder->isChecked());
     auto* subfolderRow = row({m_useSubfolder, m_subfolder}, false);
     static_cast<QHBoxLayout*>(subfolderRow->layout())->setStretch(1, 1);
-    form->addRow(tr("Render location"), subfolderRow);
+    addField(form, tr("Render location"), subfolderRow);
     m_uniqueNames = new QCheckBox(tr("Use unique filenames"));
     m_uniqueNames->setObjectName(QStringLiteral("RenderUniqueNames"));
     m_uniqueNames->setToolTip(
         tr("Adds _1, _2, ... to the name instead of overwriting an existing file."));
     m_uniqueNames->setChecked(settings.value(QLatin1String(kUniqueNamesKey), false).toBool());
-    form->addRow(QString(), m_uniqueNames);
+    addField(form, QString(), m_uniqueNames);
 
     // Subtitle settings (Resolve's File tab): off by default; burn in, a separate file next
     // to the render, or a subtitle stream in the movie.
     m_fileForm = form;
-    auto* subtitleHeading = new QLabel(tr("Subtitle Settings"));
-    const QFont headingFont = uifonts::font(uifonts::Role::PanelTitle, subtitleHeading->font());
-    subtitleHeading->setFont(headingFont);
-    form->addRow(subtitleHeading);
+    if (style::resolveLook()) {
+        m_subtitleHeading = new deliver::SectionHeading(tr("Subtitle Settings"), true);
+        m_subtitleHeading->setObjectName(QStringLiteral("RenderSubtitleHeading"));
+        form->addRow(m_subtitleHeading);
+        connect(m_subtitleHeading, &deliver::SectionHeading::toggled, this,
+            [this] { updateVisibility(); });
+    } else {
+        auto* subtitleHeading = new QLabel(tr("Subtitle Settings"));
+        const QFont headingFont = uifonts::font(uifonts::Role::PanelTitle, subtitleHeading->font());
+        subtitleHeading->setFont(headingFont);
+        form->addRow(subtitleHeading);
+    }
     m_subtitleExport = new QCheckBox(tr("Export subtitle"));
     m_subtitleExport->setObjectName(QStringLiteral("RenderSubtitleExport"));
     m_subtitleExport->setToolTip(tr("Include the enabled subtitle tracks in the render"));
-    form->addRow(QString(), m_subtitleExport);
+    addField(form, QString(), m_subtitleExport);
     m_subtitleMode = new QComboBox;
     m_subtitleMode->setObjectName(QStringLiteral("RenderSubtitleMode"));
     m_subtitleMode->addItem(tr("Burn into video"), int(SubtitleExportMode::BurnIn));
     m_subtitleMode->addItem(tr("As a separate file"), int(SubtitleExportMode::Sidecar));
     m_subtitleMode->addItem(tr("As embedded captions"), int(SubtitleExportMode::Embedded));
-    form->addRow(tr("Format"), m_subtitleMode);
+    addField(form, tr("Format"), m_subtitleMode);
     m_subtitleFormat = new QComboBox;
     m_subtitleFormat->setObjectName(QStringLiteral("RenderSubtitleFormat"));
     m_subtitleFormat->addItem(tr("SRT"), int(SubtitleFormat::Srt));
     m_subtitleFormat->addItem(tr("WebVTT"), int(SubtitleFormat::WebVtt));
-    form->addRow(tr("Export as"), m_subtitleFormat);
+    addField(form, tr("Export as"), m_subtitleFormat);
     m_subtitleCodec = new QComboBox;
     m_subtitleCodec->setObjectName(QStringLiteral("RenderSubtitleCodec"));
-    form->addRow(tr("Codec"), m_subtitleCodec);
+    addField(form, tr("Codec"), m_subtitleCodec);
     connect(m_subtitleExport, &QCheckBox::toggled, this, [this] { refresh(); });
     for (QComboBox* box : {m_subtitleMode, m_subtitleFormat, m_subtitleCodec})
         connect(box, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
@@ -650,7 +1019,7 @@ QWidget* RenderSettingsPanel::buildFileTab()
     m_resultPath->setWordWrap(true);
     m_resultPath->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_resultPath->setForegroundRole(QPalette::PlaceholderText);
-    form->addRow(tr("Output file"), m_resultPath);
+    addField(form, tr("Output file"), m_resultPath);
 
     connect(m_nameTimeline, &QRadioButton::toggled, this, [this] {
         storeFileOptions();
@@ -696,16 +1065,91 @@ void RenderSettingsPanel::updateFileName()
     const bool fromTimeline = m_nameTimeline->isChecked();
     m_fileName->setReadOnly(fromTimeline);
     if (fromTimeline)
-        m_fileName->setText(timelineName());
+        setFieldText(m_fileName, timelineName());
     updateResultPath();
 }
 
 void RenderSettingsPanel::rebuildPresetRow()
 {
     m_presetRow->clear();
-    for (const ExportPreset& p : m_presets->all())
+    if (m_presetMenu)
+        m_presetMenu->clear();
+    QString category;
+    for (const ExportPreset& p : m_presets->all()) {
         m_presetRow->addPreset(p.id, p.name, icon(categoryIcon(p.category)), p.description);
+        if (!m_presetMenu)
+            continue;
+        if (p.category != category && !category.isEmpty())
+            m_presetMenu->addSeparator();
+        category = p.category;
+        QAction* action = m_presetMenu->addAction(icon(categoryIcon(p.category)), p.name);
+        action->setToolTip(p.description);
+        connect(action, &QAction::triggered, this, [this, id = p.id] { applyPreset(id); });
+    }
     m_presetRow->setCurrent(m_presetId);
+}
+
+void RenderSettingsPanel::setPresetName(const QString& name)
+{
+    if (!m_presetButton) {
+        m_presetName->setText(name); // the classic panel: the bold name above the form
+        return;
+    }
+    const QString shown = name.isEmpty() ? tr("Custom Export") : name;
+    m_presetName->setText(name);
+    m_presetButton->setText(shown);
+    setTitle(tr("Render Settings - %1").arg(shown));
+}
+
+QString RenderSettingsPanel::estimatedSizeText() const
+{
+    if (!m_format || !m_ctx.project || !m_ctx.project->timeline())
+        return QString();
+    const ExportSettings s = settings();
+    const TimelineData& tl = m_ctx.project->timeline()->data();
+    const auto [first, end] = s.frameRange(tl);
+    const double fps = tl.fps.toDouble();
+    if (end <= first || fps <= 0)
+        return QStringLiteral("-");
+    const double seconds = double(end - first) / fps;
+    const QSize size = s.outputSize(tl);
+    double bits = 0;
+    if (s.hasVideo()) {
+        const VideoCodecInfo* codec = findVideoCodec(s.video.codec);
+        const double pixels = double(size.width()) * size.height();
+        if (s.kind() != OutputKind::Movie) {
+            // Stills: about 1.5 bits per pixel for compressed images, 24 for raw ones.
+            const double perFrame = pixels * (codec && codec->hasQuality ? 1.5 : 24.0);
+            bits += perFrame * (s.kind() == OutputKind::Still ? 1.0 : double(end - first));
+        } else if (s.video.rateControl == RateControl::Bitrate && codec && codec->hasBitrate) {
+            bits += double(s.video.bitrateKbps) * 1000.0 * seconds;
+        } else if (codec && codec->hasQuality) {
+            // Constant quality: a bit rate that halves for every 6 steps (CRF-like scale).
+            const double bpp = 0.09 * std::pow(2.0, double(codec->qualityDefault - s.video.quality) / 6.0);
+            bits += pixels * fps * bpp * seconds;
+        } else {
+            bits += pixels * fps * 3.5 * seconds; // intra codecs (ProRes, DNxHR) ~ 3.5 bits/pixel
+        }
+    }
+    if (s.hasAudio() && s.kind() == OutputKind::Movie) {
+        const AudioCodecInfo* audio = findAudioCodec(s.audio.codec);
+        const double kbps = audio && audio->lossless
+            ? double(s.audio.sampleRate) * (s.audio.bitDepth > 0 ? s.audio.bitDepth : 16) * 2 / 1000.0
+            : double(s.audio.bitrateKbps);
+        bits += kbps * 1000.0 * seconds;
+    }
+    const double bytes = bits / 8.0;
+    if (bytes >= 1e9)
+        return tr("%1 GB").arg(bytes / 1e9, 0, 'f', 2);
+    if (bytes >= 1e6)
+        return tr("%1 MB").arg(bytes / 1e6, 0, 'f', 1);
+    return tr("%1 KB").arg(std::max(1.0, bytes / 1e3), 0, 'f', 0);
+}
+
+void RenderSettingsPanel::updateSizeEstimate()
+{
+    if (m_sizeEstimate)
+        m_sizeEstimate->setText(estimatedSizeText());
 }
 
 bool RenderSettingsPanel::useProxyMedia() const
@@ -765,6 +1209,8 @@ ExportSettings RenderSettingsPanel::settings() const
     s.video.colorSpace
         = colorSpaceTagFromId(m_colorSpace->currentData().toString(), ColorSpaceTag::Rec709);
     s.video.gamma = gammaTagFromId(m_gamma->currentData().toString(), GammaTag::Rec709);
+    s.video.hdr.primaries
+        = masterPrimariesFromId(m_masterPrimaries->currentData().toString(), s.video.hdr.primaries);
     s.video.hdr.maxCll = m_maxCll->value(); // the mastering display values stay as loaded
     s.video.hdr.maxFall = m_maxFall->value();
     s.audio.enabled = m_audioEnabled->isChecked();
@@ -875,6 +1321,8 @@ void RenderSettingsPanel::setSettings(const ExportSettings& input)
     m_alpha->setChecked(s.video.alpha);
     selectData(m_colorSpace, colorSpaceTagId(s.video.colorSpace));
     selectData(m_gamma, gammaTagId(s.video.gamma));
+    if (const int i = m_masterPrimaries->findData(masterPrimariesId(s.video.hdr.primaries)); i >= 0)
+        m_masterPrimaries->setCurrentIndex(i);
     m_maxCll->setValue(s.video.hdr.maxCll);
     m_maxFall->setValue(s.video.hdr.maxFall);
 
@@ -931,8 +1379,8 @@ void RenderSettingsPanel::setSettings(const ExportSettings& input)
             folder = QFileInfo(folder).absolutePath();
         }
         if (!m_nameTimeline->isChecked())
-            m_fileName->setText(fi.completeBaseName());
-        m_location->setText(QDir::toNativeSeparators(folder));
+            setFieldText(m_fileName, fi.completeBaseName());
+        setFieldText(m_location, QDir::toNativeSeparators(folder));
     }
     m_updating = false;
     updateVisibility();
@@ -945,7 +1393,7 @@ void RenderSettingsPanel::refresh()
         return;
     m_presetId.clear(); // a manual change: no preset matches any more
     m_presetRow->setCurrent(QString());
-    m_presetName->setText(tr("Custom Export"));
+    setPresetName(tr("Custom Export"));
     ExportSettings next = settings();
     // Colour space and gamma stay consistent: choosing Rec.709 while the gamma is PQ / HLG goes
     // back to the SDR gamma (PQ / HLG themselves select Rec.2020 in ExportSettings::normalize).
@@ -978,7 +1426,10 @@ void RenderSettingsPanel::updateVisibility()
     const bool interFrame = videoOn && codec && codec->hasBitrate; // h264/hevc/av1/vp9
     m_videoForm->setRowVisible(m_videoEnabled, movie);
     m_videoForm->setRowVisible(m_codec, video);
-    m_videoForm->setRowVisible(m_encoder, videoOn && hasHardwareEncoders(s.video.codec));
+    const bool hwRow = videoOn && hasHardwareEncoders(s.video.codec);
+    m_videoForm->setRowVisible(m_encoder, hwRow);
+    m_videoForm->setRowVisible(m_hwTest, hwRow);
+    m_videoForm->setRowVisible(m_hwNote, hwRow && !m_hwNote->text().isEmpty());
     m_videoForm->setRowVisible(m_profile, videoOn && codec && codec->id != QLatin1String("gif"));
     m_profile->setEnabled(codec && !codec->profiles.isEmpty());
     m_profile->setToolTip(m_profile->isEnabled()
@@ -1012,7 +1463,7 @@ void RenderSettingsPanel::updateVisibility()
     const bool hdrCodec = codec && codecCarriesHdr(codec->id);
     const QString hdrWhy = hdrCodec
         ? QString()
-        : tr("Rec.2020, PQ and HLG need 10-bit H.265 or AV1; this codec renders Rec.709 "
+        : tr("Rec.2020, PQ and HLG need 10-bit H.265, AV1 or ProRes; this codec renders Rec.709 "
              "(sRGB for RGB image formats).");
     for (QComboBox* combo : {m_colorSpace, m_gamma}) {
         combo->setEnabled(hdrCodec);
@@ -1021,6 +1472,8 @@ void RenderSettingsPanel::updateVisibility()
     if (hdrCodec && s.video.isHdr())
         m_colorSpace->setToolTip(
             tr("PQ and HLG are Rec.2020; choosing Rec.709 switches the gamma back to Rec.709"));
+    m_videoForm->setRowVisible(
+        m_masterPrimaries, videoOn && hdrCodec && s.video.gamma == GammaTag::Pq);
     m_videoForm->setRowVisible(m_maxCll, videoOn && hdrCodec && s.video.gamma == GammaTag::Pq);
     m_videoForm->setRowVisible(m_maxFall, videoOn && hdrCodec && s.video.gamma == GammaTag::Pq);
     bool alphaPossible = codec && codec->alphaCapable;
@@ -1046,6 +1499,13 @@ void RenderSettingsPanel::updateVisibility()
     m_normalizePeak->setEnabled(s.audio.normalize && customTarget);
     m_tabs->setTabEnabled(1, audioPossible);
     m_tabs->setTabToolTip(1, audioPossible ? QString() : tr("This format has no audio"));
+    if (m_tabStrip) {
+        m_tabStrip->setTabEnabled(1, audioPossible);
+        m_tabStrip->setTabToolTip(1, audioPossible ? QString() : tr("This format has no audio"));
+    }
+    for (QWidget* line : m_videoLines)
+        line->setVisible(videoOn);
+    updateSizeEstimate();
     m_range->setEnabled(kind != OutputKind::Still);
     m_addButton->setEnabled(s.hasVideo() || s.hasAudio());
 
@@ -1057,11 +1517,24 @@ void RenderSettingsPanel::updateVisibility()
     m_subtitleExport->setToolTip(subtitlesPossible
             ? tr("Include the enabled subtitle tracks in the render")
             : tr("This format has no picture to carry subtitles"));
-    m_fileForm->setRowVisible(m_subtitleMode, subtitlesOn);
-    m_fileForm->setRowVisible(
-        m_subtitleFormat, subtitlesOn && s.subtitles.mode == SubtitleExportMode::Sidecar);
-    m_fileForm->setRowVisible(
-        m_subtitleCodec, subtitlesOn && s.subtitles.mode == SubtitleExportMode::Embedded);
+    if (m_subtitleHeading) {
+        const bool subtitlesOpen = m_subtitleHeading->isOpen();
+        m_fileForm->setRowVisible(m_subtitleExport, subtitlesOpen);
+        m_fileForm->setRowVisible(m_subtitleMode, subtitlesOn && subtitlesOpen);
+        m_fileForm->setRowVisible(m_subtitleFormat,
+            subtitlesOn && subtitlesOpen && s.subtitles.mode == SubtitleExportMode::Sidecar);
+        m_fileForm->setRowVisible(m_subtitleCodec,
+            subtitlesOn && subtitlesOpen && s.subtitles.mode == SubtitleExportMode::Embedded);
+        m_videoForm->setRowVisible(m_advancedHeading, videoOn);
+        m_videoForm->setRowVisible(m_useProxies, videoOn && m_advancedHeading->isOpen());
+        m_videoForm->setRowVisible(m_useOptimized, videoOn && m_advancedHeading->isOpen());
+    } else {
+        m_fileForm->setRowVisible(m_subtitleMode, subtitlesOn);
+        m_fileForm->setRowVisible(
+            m_subtitleFormat, subtitlesOn && s.subtitles.mode == SubtitleExportMode::Sidecar);
+        m_fileForm->setRowVisible(
+            m_subtitleCodec, subtitlesOn && s.subtitles.mode == SubtitleExportMode::Embedded);
+    }
     const bool canEmbed = !subtitleCodecs(s.container).isEmpty();
     m_subtitleCodec->setEnabled(canEmbed);
     m_subtitleCodec->setToolTip(canEmbed
@@ -1116,7 +1589,7 @@ void RenderSettingsPanel::applyPreset(const QString& id)
     m_presetId = id;
     m_presetRow->setCurrent(id);
     const ExportPreset* preset = m_presets->find(id);
-    m_presetName->setText(preset ? preset->name : QString());
+    setPresetName(preset ? preset->name : QString());
     Q_EMIT settingsChanged();
 }
 
@@ -1124,13 +1597,31 @@ void RenderSettingsPanel::setHardwareStatus(const QList<HwEncoderStatus>& status
 {
     m_hwStatus = status;
     QStringList available;
+    QStringList faults; ///< the driver crashed or hung while testing
     for (const HwEncoderStatus& hw : status) {
         if (hw.available)
             available << hw.encoderName;
+        else if (hw.probeFailed && faults.isEmpty())
+            faults << tr("The driver crashed while testing %1; hardware encoding is off for "
+                         "this driver and the software encoder is used. Press Test Hardware "
+                         "Encoders to try again.")
+                          .arg(hw.encoderName);
     }
     m_encoder->setToolTip(available.isEmpty()
             ? tr("No hardware encoder was found; software encoders are used.")
             : tr("Hardware encoders found: %1").arg(available.join(QStringLiteral(", "))));
+    m_hwNote->setText(faults.value(0));
+    m_hwTesting = false;
+    m_hwTest->setEnabled(true);
+    updateVisibility();
+}
+
+void RenderSettingsPanel::setHardwareTesting(bool testing)
+{
+    m_hwTesting = testing;
+    m_hwTest->setEnabled(!testing);
+    if (testing)
+        m_hwNote->setText(tr("Testing hardware encoders..."));
     updateVisibility();
 }
 
@@ -1145,9 +1636,9 @@ void RenderSettingsPanel::setDefaultOutput(const QString& folder, const QString&
     QString name = baseName;
     if (name.isEmpty())
         name = m_ctx.project ? m_ctx.project->name() : QString();
-    m_location->setText(QDir::toNativeSeparators(dir));
+    setFieldText(m_location, QDir::toNativeSeparators(dir));
     if (!m_nameTimeline->isChecked())
-        m_fileName->setText(name.isEmpty() ? tr("Untitled") : name);
+        setFieldText(m_fileName, name.isEmpty() ? tr("Untitled") : name);
     updateFileName();
 }
 
@@ -1156,7 +1647,7 @@ void RenderSettingsPanel::browseLocation()
     const QString dir = platform::getExistingDirectory(
         this, tr("Render Location"), QString(), m_location->text());
     if (!dir.isEmpty())
-        m_location->setText(QDir::toNativeSeparators(dir));
+        setFieldText(m_location, QDir::toNativeSeparators(dir));
 }
 
 void RenderSettingsPanel::savePreset()
@@ -1173,7 +1664,7 @@ void RenderSettingsPanel::savePreset()
         return;
     }
     m_presetId = id;
-    m_presetName->setText(name.trimmed());
+    setPresetName(name.trimmed());
     rebuildPresetRow();
 }
 

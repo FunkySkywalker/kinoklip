@@ -121,6 +121,9 @@ public:
     /// Overrides the user profile folder (tests). Rescans the profiles.
     void setUserProfileDirectory(const QString& dir);
 
+    /// Gives every action registered with an icon name its icon again (the Resolve look
+    /// switched: the Kinoklip icon set is used only while it is on).
+    void refreshIcons();
     /// Registers a command. @p category is a menu id ("file", "edit", ...); @p iconName names
     /// an icon from resources/icons (may be empty). Registering an existing id returns the
     /// existing action unchanged.

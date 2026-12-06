@@ -357,6 +357,10 @@ void AudioMixer::mixTimeline(const TimelineData& tl, const NestedTimelines& nest
             if (level) {
                 level->peak[0] = proc.peak(0);
                 level->peak[1] = proc.peak(1);
+                // A mono channel shows one bar: the louder side, so a hard pan to the right
+                // does not leave the bar (which would read the left side only) at zero.
+                if (level->mono)
+                    level->peak[0] = level->peak[1] = std::max(level->peak[0], level->peak[1]);
                 level->gainReductionDb = proc.gainReductionDb();
             }
             runSends(channel, track.mix.strip, &track, pre, trackBuffer);
@@ -422,6 +426,10 @@ void AudioMixer::mixTimeline(const TimelineData& tl, const NestedTimelines& nest
             if (level) {
                 level->peak[0] = proc.peak(0);
                 level->peak[1] = proc.peak(1);
+                // A mono channel shows one bar: the louder side, so a hard pan to the right
+                // does not leave the bar (which would read the left side only) at zero.
+                if (level->mono)
+                    level->peak[0] = level->peak[1] = std::max(level->peak[0], level->peak[1]);
                 level->gainReductionDb = proc.gainReductionDb();
             }
             runSends(channel, bus.strip, nullptr, pre, buffer);

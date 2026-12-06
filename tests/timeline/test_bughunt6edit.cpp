@@ -30,7 +30,7 @@ private slots:
         v.c.setTool(TimelineTool::Trim);
         const QRectF r = v.clipRect(mid);
         // A click in the lower part selects the clip for a slip.
-        v.click(QPoint(int(r.center().x()), int(r.bottom() - 5)));
+        v.click(QPoint(int(r.center().x()), int(r.top() + 5)));
         QVERIFY(v.f.selection.isSelected(mid));
         const int64_t src = ops::clipById(v.f.view(), mid)->sourceInUs;
         const int before = v.undoCount();
@@ -42,7 +42,7 @@ private slots:
         v.action("trim.nudge_left_multi")->trigger(); // Shift+, : five frames back
         QCOMPARE(ops::clipById(v.f.view(), mid)->sourceInUs, src + 4 * 40000);
         // A click in the name band selects it for a slide.
-        v.click(QPoint(int(r.center().x()), int(r.top() + 5)));
+        v.click(QPoint(int(r.center().x()), int(r.bottom() - 5)));
         v.action("trim.nudge_right")->trigger();
         QCOMPARE(layout(v.f.view(), kV1), QStringLiteral("0:21 21:20 41:19"));
         QCOMPARE(v.f.project.undoStack()->text(v.undoCount() - 1), QStringLiteral("Slide Clip"));

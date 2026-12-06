@@ -12,10 +12,13 @@
 #include "core/Timeline.h"
 #include "platform/FileDialogs.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/VimRowOps.h"
 #include "ui/comp/CompAdapter.h"
+#include "ui/comp/CompPointsBox.h"
 #include "ui/comp/CompSession.h"
 #include "ui/comp/TrackerPanel.h"
 #include "ui/inspector/InspectorGlyphs.h"
@@ -28,13 +31,27 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFileInfo>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 namespace kk {
+
+namespace {
+
+/// Open / closed state of the parameter sections, by "node type/section", kept for the session.
+QHash<QString, bool>& sectionCollapsed()
+{
+    static QHash<QString, bool> states;
+    return states;
+}
+
+} // namespace
 
 CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* parent)
     : PanelFrame(tr("Inspector"), parent)
@@ -71,9 +88,40 @@ CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* par
     m_reset->setIcon(inspectorGlyph(InspectorGlyph::Reset));
     m_reset->setToolTip(tr("Reset all parameters of the node"));
     m_reset->setAutoRaise(true);
+    const bool r21 = style::resolveLook();
     header->addWidget(m_enable);
     header->addWidget(m_name, 1);
+    if (r21) {
+    m_lock = new QToolButton;
+    m_lock->setObjectName(QStringLiteral("CompNodeLock"));
+    m_lock->setIcon(icon(QStringLiteral("unlock")));
+    m_lock->setToolTip(tr("Lock the node: a locked node cannot be changed"));
+    m_lock->setAutoRaise(true);
+    m_lock->setFocusPolicy(Qt::NoFocus);
+    header->addWidget(m_lock);
+    }
     header->addWidget(m_reset);
+    if (r21) {
+    // Resolve's two tabs over the node row: Tools (the node's own controls) and Modifiers (what
+    // animates them). A click on Modifiers shows the first modifier section.
+    m_tabs = new QTabBar;
+    m_tabs->setObjectName(QStringLiteral("CompInspectorTabs"));
+    m_tabs->setExpanding(true);
+    m_tabs->setDrawBase(false);
+    m_tabs->setFocusPolicy(Qt::NoFocus);
+    m_tabs->addTab(tr("Tools"));
+    m_tabs->addTab(tr("Modifiers"));
+    m_tabs->setTabEnabled(1, false);
+    connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
+        if (!m_scroll)
+            return;
+        if (index == 1 && !m_modifierBoxes.isEmpty())
+            m_scroll->ensureWidgetVisible(m_modifierBoxes.first());
+        else
+            m_scroll->verticalScrollBar()->setValue(0);
+    });
+    layout->addWidget(m_tabs);
+    }
     layout->addWidget(m_header);
 
     m_scroll = new QScrollArea;
@@ -91,6 +139,11 @@ CompInspector::CompInspector(AppContext& ctx, CompSession* session, QWidget* par
         if (m_session && m_node)
             m_session->setNodeEnabled(m_node, on);
     });
+    if (m_lock)
+        connect(m_lock, &QToolButton::clicked, this, [this] {
+            if (m_session && m_node)
+                m_session->toggleLock();
+        });
     connect(m_reset, &QToolButton::clicked, this, [this] {
         if (!m_session || !m_node)
             return;
@@ -169,6 +222,7 @@ void CompInspector::rebuild()
         m_tracker->hide();
         delete m_scroll->takeWidget();
         m_group = nullptr;
+        m_sections.clear();
         m_groupSection = nullptr;
         m_modifierBoxes.clear();
         m_settings = nullptr;
@@ -183,21 +237,48 @@ void CompInspector::rebuild()
             const compadapter::NodeTypeInfo* info = compadapter::nodeType(n->type);
             m_group = new ParamGroupBox(info ? info->name : n->type);
             m_group->setObjectName(QStringLiteral("CompNodeParams"));
+            m_sections.clear();
             QVector<ParamDescriptor> descs;
             if (info)
                 descs = info->params;
             if (n->macro) // a macro shows its controls instead of parameters of its own
                 descs = compgroups::controlDescriptors(m_session->composition(), *n);
             if (info) {
+                // Parameters with a section go into collapsible groups of their own, in order
+                // of first appearance (issue 22); the first section is the main group.
+                QStringList sectionOrder;
                 for (const ParamDescriptor& desc : descs) {
                     if (desc.hidden)
                         continue;
+                    ParamGroupBox* box = m_group;
+                    if (!desc.section.isEmpty()) {
+                        int at = int(sectionOrder.indexOf(desc.section));
+                        if (at < 0) {
+                            at = int(sectionOrder.size());
+                            sectionOrder.append(desc.section);
+                            if (at == 0) {
+                                m_group->setTitle(desc.section);
+                                m_sections.append(m_group);
+                            } else {
+                                m_sections.append(new ParamGroupBox(desc.section));
+                            }
+                            ParamGroupBox* made = m_sections.last();
+                            made->setObjectName(QStringLiteral("CompSection_") + desc.section);
+                            const QString memoryKey = n->type + QLatin1Char('/') + desc.section;
+                            made->setCollapsed(sectionCollapsed().value(memoryKey, false));
+                            connect(made, &ParamGroupBox::collapsedChanged, this,
+                                [memoryKey](bool collapsed) {
+                                    sectionCollapsed().insert(memoryKey, collapsed);
+                                });
+                        }
+                        box = m_sections.at(at);
+                    }
                     ParamRef ref;
                     ref.clipId = kProxyClipId;
                     ref.scope = ParamScope::Effect;
                     ref.effectId = n->id;
                     ref.key = desc.key;
-                    m_group->addParam(ref, desc, *this);
+                    box->addParam(ref, desc, *this);
                 }
             }
             auto* holder = new QWidget;
@@ -209,6 +290,12 @@ void CompInspector::rebuild()
                 m_tracker->show();
             }
             l->addWidget(m_group);
+            for (ParamGroupBox* box : std::as_const(m_sections)) {
+                if (box != m_group)
+                    l->addWidget(box);
+            }
+            if (n->type == nodetypes::PolygonMask || n->type == nodetypes::BSplineMask)
+                l->addWidget(new CompPointsBox(m_session, n->id));
             buildGroupSection(l, *n);
             buildModifiers(l, *n);
             const QVector<ParamDescriptor> common
@@ -377,6 +464,11 @@ void CompInspector::rebuild()
         }
     }
     m_header->setVisible(n != nullptr);
+    if (m_tabs) {
+        m_tabs->setTabEnabled(1, !m_modifierBoxes.isEmpty());
+        if (m_modifierBoxes.isEmpty() && m_tabs->currentIndex() == 1)
+            m_tabs->setCurrentIndex(0);
+    }
     m_scroll->setVisible(n != nullptr);
     m_empty->setVisible(n == nullptr);
     if (n) {
@@ -385,8 +477,14 @@ void CompInspector::rebuild()
         m_enable->setChecked(n->enabled);
         m_enable->setEnabled(n->id != m_session->composition().mediaOutId);
         m_reset->setEnabled(!n->locked);
-        if (m_group)
-            m_group->setEnabled(!n->locked && n->instanceOf == 0); // an instance's settings are the original's
+        if (m_lock)
+            m_lock->setIcon(icon(n->locked ? QStringLiteral("lock") : QStringLiteral("unlock")));
+        if (m_group) {
+            const bool editable = !n->locked && n->instanceOf == 0; // an instance's settings are the original's
+            m_group->setEnabled(editable);
+            for (ParamGroupBox* box : std::as_const(m_sections))
+                box->setEnabled(editable);
+        }
         if (m_settings)
             m_settings->setEnabled(!n->locked);
         if (m_source)
@@ -457,6 +555,10 @@ void CompInspector::refreshRows()
         return;
     syncProxy();
     m_group->refresh(m_proxy, m_session->compFrame(), true);
+    for (ParamGroupBox* box : std::as_const(m_sections)) {
+        if (box != m_group)
+            box->refresh(m_proxy, m_session->compFrame(), true);
+    }
     for (ParamGroupBox* box : std::as_const(m_modifierBoxes))
         box->refresh(m_proxy, m_session->compFrame(), true);
     if (m_settings)

@@ -5,6 +5,8 @@
 
 #include "core/TimelineData.h"
 
+#include "ui/common/StyleTokens.h"
+
 #include <QHash>
 #include <QPointF>
 #include <QRect>
@@ -20,32 +22,65 @@ namespace kk {
 
 /// Fixed metrics of the timeline view (logical pixels).
 namespace timelinemetrics {
-inline constexpr int kRulerHeight = 30; ///< time ruler at the top of the view
-inline constexpr int kHeaderWidth = 196; ///< track header column on the left
-inline constexpr int kDefaultVideoHeight = 66; ///< TrackData::height == 0 for video
-inline constexpr int kDefaultAudioHeight = 50; ///< TrackData::height == 0 for audio
+inline constexpr int kRulerHeight = 40; ///< time ruler at the top of the view, its bottom line included (R21: 39 + 1)
+inline constexpr int kTrackTopPad = 10; ///< empty strip between the ruler and the first track (R21)
+inline constexpr int kHeaderWidth = 260; ///< track header column on the left
+inline constexpr int kDefaultVideoHeight = 85; ///< TrackData::height == 0 for video
+inline constexpr int kDefaultAudioHeight = 60; ///< TrackData::height == 0 for audio
 inline constexpr int kDefaultSubtitleHeight = 40; ///< TrackData::height == 0 for subtitles
 inline constexpr int kMinTrackHeight = 26;
 inline constexpr int kMaxTrackHeight = 240;
-inline constexpr int kSectionGap = 6; ///< divider between the video and the audio tracks
+inline constexpr int kSectionGap = 4; ///< divider between the video and the audio tracks
 inline constexpr int kEdgeGrabPx = 7; ///< width of the trim zones at clip edges
 /// Half-width of the roll zone centred on a cut between two touching clips (spec 8.2/8.5).
 inline constexpr int kRollZonePx = 2;
-/// Height of the clip name band at the top of a clip (trim tool: slide zone, spec 8.6).
-inline constexpr int kClipNameBandPx = 15;
+/// Height of the clip name band at the bottom of a clip (trim tool: slide zone, spec 8.6).
+inline constexpr int kClipNameBandPx = 24;
 inline constexpr int kResizeGrabPx = 3; ///< header bottom edge that resizes a track
 /// Half-width of the playhead's head in the ruler (drawn and grabbed, spec 48.1).
 inline constexpr int kPlayheadHeadHalfWidthPx = 6;
-inline constexpr int kHeaderButton = 18; ///< square header buttons (lock, mute, ...)
+inline constexpr int kHeaderButton = 24; ///< square header buttons (lock, mute, ...); pitch 27 like R21
 inline constexpr int kHeaderButtonGap = 3;
+/// Destination patch ("V1"): R21 puts it at x 54 of the header, 32 x 20, and the name at x 17.
+inline constexpr int kHeaderPatchX = 54;
+inline constexpr int kHeaderPatchW = 32;
+inline constexpr int kHeaderPatchH = 20;
+inline constexpr int kHeaderNameX = 17;
+/// The values above are the Resolve look's (Resolve 21). Without it the timeline keeps its older
+/// proportions, which the accessors below return; production code reads the accessors only.
+namespace classic {
+inline constexpr int kRulerHeight = 26;
+inline constexpr int kTrackTopPad = 0;
+inline constexpr int kHeaderWidth = 196;
+inline constexpr int kDefaultVideoHeight = 84;
+inline constexpr int kDefaultAudioHeight = 58;
+inline constexpr int kSectionGap = 6;
+inline constexpr int kClipNameBandPx = 15;
+inline constexpr int kHeaderButton = 18;
+} // namespace classic
+[[nodiscard]] inline bool r21() { return style::resolveLook(); }
+[[nodiscard]] inline int rulerHeight() { return r21() ? kRulerHeight : classic::kRulerHeight; }
+[[nodiscard]] inline int trackTopPad() { return r21() ? kTrackTopPad : classic::kTrackTopPad; }
+[[nodiscard]] inline int defaultHeaderWidth() { return r21() ? kHeaderWidth : classic::kHeaderWidth; }
+[[nodiscard]] inline int defaultVideoHeight() { return r21() ? kDefaultVideoHeight : classic::kDefaultVideoHeight; }
+[[nodiscard]] inline int defaultAudioHeight() { return r21() ? kDefaultAudioHeight : classic::kDefaultAudioHeight; }
+[[nodiscard]] inline int sectionGap() { return r21() ? kSectionGap : classic::kSectionGap; }
+[[nodiscard]] inline int clipNameBandPx() { return r21() ? kClipNameBandPx : classic::kClipNameBandPx; }
+[[nodiscard]] inline int headerButtonSize() { return r21() ? kHeaderButton : classic::kHeaderButton; }
+[[nodiscard]] inline int headerPatchX() { return r21() ? kHeaderPatchX : 10; }
+[[nodiscard]] inline int headerPatchW() { return r21() ? kHeaderPatchW : 30; }
+[[nodiscard]] inline int headerPatchH() { return r21() ? kHeaderPatchH : classic::kHeaderButton; }
+[[nodiscard]] inline int headerNameX() { return r21() ? kHeaderNameX : 10; }
 /// Audio page headers: width of the level meter at the right edge of audio track headers.
 inline constexpr int kHeaderMeterWidth = 12;
 /// Audio page headers at least this tall put their buttons on a second line (spec 37.3).
-inline constexpr int kTwoLineHeaderMinHeight = 2 * kHeaderButton + 14;
+inline int twoLineHeaderMinHeight() { return 2 * headerButtonSize() + 14; }
 /// Vertical gap between the two header lines.
 inline constexpr int kHeaderLineGap = 4;
 /// Rows at least this tall show the track name on its own line under the buttons.
 inline constexpr int kNameBelowMinHeight = 44;
+/// Rows at least this tall show the clip count under the track name (Resolve's "7 Clips").
+inline constexpr int kClipCountMinHeight = 56;
 /// Height of that name line.
 inline constexpr int kHeaderNameLine = 16;
 /// Zoom limits in pixels per frame: ~2.5 h of 25 fps per 1000 px .. 48 px per frame.
@@ -124,9 +159,9 @@ struct TimelineHit
 /// Geometry of the timeline view: horizontal zoom/scroll, track rows and hit-testing.
 ///
 /// Coordinates: "view" coordinates are the widget's (ruler at y = 0, headers at x = 0).
-/// Horizontal: x = kHeaderWidth + frame * pixelsPerFrame - scrollX.
+/// Horizontal: x = defaultHeaderWidth() + frame * pixelsPerFrame - scrollX.
 /// Vertical: rows are stacked V(n)..V1, a divider, A1..A(n) (V1 and A1 meet in the middle,
-/// like a sync line); row view y = kRulerHeight + verticalOffset() + row.top - scrollY.
+/// like a sync line); row view y = rulerHeight() + verticalOffset() + row.top - scrollY.
 /// When all rows fit, verticalOffset() places the V/A divider near the middle of the view.
 ///
 /// Thread-safety: plain value type, no shared state.
@@ -152,6 +187,9 @@ public:
     /// effect on the next rebuild().
     void setHeightScale(double scale);
     [[nodiscard]] double heightScale() const { return m_heightScale; }
+    /// Largest height scale at which no row is taller than half of the row area (never below
+    /// 1, never above kMaxHeightScale); the wheel and menu track-height zoom stop there.
+    [[nodiscard]] double maxHeightScaleFor(const TimelineData& data) const;
     /// Extra height factor of the audio rows only (compact audio, Cut page); takes effect on
     /// the next rebuild().
     void setAudioHeightScale(double scale) { m_audioHeightScale = std::clamp(scale, 0.1, 3.0); }
@@ -162,6 +200,9 @@ public:
     /// Rows start at the top of the view even when they all fit (no centred divider; the
     /// Audio page).
     void setRowsFromTop(bool on) { m_rowsFromTop = on; }
+    /// Width of the track header column (default timelinemetrics::defaultHeaderWidth()); 0 = the default.
+    void setHeaderWidth(int width) { m_headerWidth = width > 0 ? width : timelinemetrics::defaultHeaderWidth(); }
+    [[nodiscard]] int headerWidth() const { return m_headerWidth; }
     [[nodiscard]] bool rowsFromTop() const { return m_rowsFromTop; }
     [[nodiscard]] double videoHeightScale() const { return m_videoHeightScale; }
     /// Audio page headers: audio tracks get a record arm button and a level meter at the
@@ -183,12 +224,12 @@ public:
     /// View x of timeline frame @p frame (fractional frames allowed).
     [[nodiscard]] double frameToX(double frame) const
     {
-        return timelinemetrics::kHeaderWidth + frame * m_pixelsPerFrame - m_scrollX;
+        return m_headerWidth + frame * m_pixelsPerFrame - m_scrollX;
     }
     /// Fractional timeline frame at view x @p x.
     [[nodiscard]] double xToFrame(double x) const
     {
-        return (x - timelinemetrics::kHeaderWidth + m_scrollX) / m_pixelsPerFrame;
+        return (x - m_headerWidth + m_scrollX) / m_pixelsPerFrame;
     }
     /// Frame boundary nearest to view x @p x (edit points snap to frame boundaries), >= 0.
     [[nodiscard]] int64_t nearestFrameAtX(double x) const;
@@ -197,7 +238,7 @@ public:
     /// Width of the track area in pixels.
     [[nodiscard]] int trackAreaWidth() const
     {
-        return std::max(0, m_viewSize.width() - timelinemetrics::kHeaderWidth);
+        return std::max(0, m_viewSize.width() - m_headerWidth);
     }
     /// First (floor) and last (ceil) frames visible in the track area.
     [[nodiscard]] std::pair<int64_t, int64_t> visibleFrames() const;
@@ -212,7 +253,7 @@ public:
     /// Height available for rows (view height minus ruler).
     [[nodiscard]] int rowAreaHeight() const
     {
-        return std::max(0, m_viewSize.height() - timelinemetrics::kRulerHeight);
+        return std::max(0, m_viewSize.height() - timelinemetrics::rulerHeight());
     }
     /// Largest useful vertical scroll.
     [[nodiscard]] int maxScrollY() const { return std::max(0, m_contentHeight - rowAreaHeight()); }
@@ -281,6 +322,7 @@ public:
 
 private:
     QSize m_viewSize;
+    int m_headerWidth = timelinemetrics::defaultHeaderWidth(); ///< track header column (per view)
     double m_pixelsPerFrame = 2.0;
     double m_heightScale = 1.0;
     double m_audioHeightScale = 1.0; ///< setAudioHeightScale()

@@ -21,6 +21,8 @@ ScopesWindow::ScopesWindow(PlaybackEngine* engine, QWidget* parent)
     layout->setContentsMargins(4, 4, 4, 4);
     m_left = new ScopesPanel(QStringLiteral("scopesWindow/left"), this);
     m_right = new ScopesPanel(QStringLiteral("scopesWindow/right"), this);
+    m_left->setTitleVisible(false);
+    m_right->setTitleVisible(false);
     if (!QSettings().contains(QStringLiteral("scopesWindow/left")))
         m_left->setType(scopes::ScopeType::Parade);
     if (!QSettings().contains(QStringLiteral("scopesWindow/right")))

@@ -11,9 +11,11 @@
 #include "playback/PlaybackEngine.h"
 #include "ui/color/ColorBrowsers.h"
 #include "ui/color/ColorFrameSource.h"
+#include "ui/color/ColorGlyphs.h"
 #include "ui/color/ColorKeyframes.h"
 #include "ui/color/ColorSizing.h"
 #include "ui/color/ColorLightbox.h"
+#include "ui/color/ColorMagicMask.h"
 #include "ui/color/ColorTracker.h"
 #include "ui/color/ColorNodeEditor.h"
 #include "ui/color/ColorPalettes.h"
@@ -25,7 +27,10 @@
 #include "ui/common/AppContext.h"
 #include "ui/common/PanelFrame.h"
 #include "ui/common/PanelInfo.h"
+#include "ui/common/Metrics.h"
 #include "ui/common/PanelSplitter.h"
+#include "ui/common/StyleTokens.h"
+#include "ui/inspector/InspectorGlyphs.h"
 #include "ui/common/TimecodeFormat.h"
 #include "ui/common/TimelineCommandSuspension.h"
 #include "ui/help/Guide.h"
@@ -37,6 +42,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QFrame>
+#include <QPainter>
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QHideEvent>
@@ -60,8 +67,11 @@ namespace kk {
 
 namespace {
 
+/// Header height of the Gallery, viewer and Nodes panels (R21 measured: 23 px + line).
+constexpr int kColorHeaderHeight = 24;
+
 /// Layout version of the saved splitter states (bump when the structure changes).
-constexpr int kLayoutVersion = 2;
+constexpr int kLayoutVersion = 3;
 /// Node editor thumbnails.
 constexpr QSize kNodeThumb(88, 50);
 /// Quiet time before node thumbnails and the highlight follow an edit.
@@ -84,23 +94,118 @@ QToolButton* headerButton(const QString& text, const QString& name, QWidget* par
     return b;
 }
 
-/// A row of checkable tab buttons over a stack (the palette selectors).
-QWidget* tabRow(
-    QButtonGroup* group, const QStringList& names, const QString& objectPrefix, QWidget* parent)
+/// Icon-only variant of headerButton(): the glyph shows, @p name is the tooltip (and the text
+/// assistive technology and tests read).
+QToolButton* iconButton(ColorGlyph glyph, const QString& name, const QString& objectName,
+    QWidget* parent)
+{
+    QToolButton* b = headerButton(name, objectName, parent);
+    b->setIcon(colorGlyph(glyph));
+    b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    b->setIconSize(QSize(18, 18));
+    b->setFixedSize(30, 26);
+    b->setToolTip(name);
+    return b;
+}
+
+/// A palette's header line: 24 px, darker than the panel, a hairline above and below
+/// (Resolve: #212126 between two #090909 lines).
+class PanelHeaderBar : public QWidget
+{
+public:
+    explicit PanelHeaderBar(QWidget* parent)
+        : QWidget(parent)
+    {
+        setFixedHeight(24);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        const QColor window = palette().color(QPalette::Window);
+        p.fillRect(rect(), style::mix(window, Qt::black, 0.175));
+        p.setPen(style::mix(window, Qt::black, 0.78));
+        p.drawLine(0, 0, width(), 0);
+        p.drawLine(0, height() - 1, width(), height() - 1);
+    }
+};
+
+/// The palette's header line: a PanelHeaderBar in the Resolve look, a plain widget otherwise.
+QWidget* makeHeaderLine(QWidget* parent)
+{
+    if (style::resolveLook())
+        return new PanelHeaderBar(parent);
+    return new QWidget(parent);
+}
+
+/// A 1 x 30 px divider between two icon cells of the palette bar (Resolve: a lighter grey line).
+QFrame* paletteDivider(QWidget* parent)
+{
+    auto* sep = new QFrame(parent);
+    sep->setObjectName(QStringLiteral("ColorPaletteSeparator"));
+    sep->setFixedSize(1, 30);
+    sep->setAutoFillBackground(true);
+    QPalette pal = sep->palette();
+    pal.setColor(QPalette::Window,
+        style::mix(pal.color(QPalette::Window), pal.color(QPalette::WindowText), 0.15));
+    sep->setPalette(pal);
+    return sep;
+}
+
+/// A row of checkable icon buttons that picks a page of a stack (the palette selectors). The
+/// buttons keep the ids 0..n-1 of @p names; @p groups lists the ids in the order they are laid
+/// out, with a thin separator between the groups.
+QWidget* iconTabRow(QButtonGroup* group, const QStringList& names, const QList<ColorGlyph>& glyphs,
+    const QList<QList<int>>& groups, const QString& objectPrefix, QWidget* parent)
 {
     auto* row = new QWidget(parent);
     row->setObjectName(QStringLiteral("ColorPaletteBar"));
     auto* l = new QHBoxLayout(row);
-    l->setContentsMargins(4, 2, 4, 2);
-    l->setSpacing(1);
-    for (int i = 0; i < names.size(); ++i) {
-        auto* b = headerButton(names[i], objectPrefix + QString::number(i), row);
-        group->addButton(b, i);
-        l->addWidget(b);
+    if (style::resolveLook()) {
+        // Resolve's icon bar: every icon in its own 60 px cell, a 1 px divider between the cells.
+        l->setContentsMargins(0, 3, 0, 3);
+        l->setSpacing(0);
+        bool first = true;
+        for (qsizetype g = 0; g < groups.size(); ++g) {
+            for (const int i : groups[g]) {
+                if (!first)
+                    l->addWidget(paletteDivider(row));
+                first = false;
+                QToolButton* b
+                    = iconButton(glyphs[i], names[i], objectPrefix + QString::number(i), row);
+                b->setIconSize(QSize(26, 26));
+                b->setFixedSize(59, 30);
+                group->addButton(b, i);
+                l->addWidget(b);
+            }
+        }
+    } else {
+        l->setContentsMargins(4, 3, 4, 3);
+        l->setSpacing(1);
+        for (qsizetype g = 0; g < groups.size(); ++g) {
+            if (g > 0) {
+                auto* sep = new QFrame(row);
+                sep->setObjectName(QStringLiteral("ColorPaletteSeparator"));
+                sep->setFrameShape(QFrame::VLine);
+                sep->setFrameShadow(QFrame::Plain);
+                sep->setFixedHeight(16);
+                l->addSpacing(4);
+                l->addWidget(sep);
+                l->addSpacing(4);
+            }
+            for (const int i : groups[g]) {
+                QToolButton* b
+                    = iconButton(glyphs[i], names[i], objectPrefix + QString::number(i), row);
+                b->setFixedSize(28, 24);
+                group->addButton(b, i);
+                l->addWidget(b);
+            }
+        }
     }
-    l->addStretch(1);
     group->setExclusive(true);
-    group->button(0)->setChecked(true);
+    if (!groups.isEmpty() && !groups.first().isEmpty())
+        group->button(groups.first().first())->setChecked(true);
     return row;
 }
 
@@ -141,6 +246,8 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
         tr("The stills grabbed from graded clips, in albums (Stills, PowerGrade for every project, "
            "Memories A to Z); use one to compare in the viewer or copy its grade."));
     m_galleryFrame = new PanelFrame(tr("Gallery"));
+    if (style::resolveLook())
+        m_galleryFrame->setTitleHeightOverride(kColorHeaderHeight);
     m_galleryFrame->setContentWidget(m_gallery);
     if (QAction* grab = registryAction(ctx, QStringLiteral("color.grab_still")))
         m_galleryFrame->addTitleBarAction(grab);
@@ -150,7 +257,13 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     m_nodes = new ColorNodeEditor(m_session, ctx.actions);
     setPanelInfo(m_nodes, tr("Nodes"), tr("The node graph of the grade of the current clip."));
     m_nodesFrame = new PanelFrame(tr("Nodes"));
+    if (style::resolveLook())
+        m_nodesFrame->setTitleHeightOverride(kColorHeaderHeight);
     m_nodesFrame->setContentWidget(m_nodes);
+    // The nodes header names what the graph grades (Clip or Timeline), at its right like Resolve.
+    m_nodesMode = new QLabel(tr("Clip"));
+    m_nodesMode->setObjectName(QStringLiteral("ColorNodesMode"));
+    m_nodesFrame->addTitleBarWidget(m_nodesMode);
     m_top = new PanelSplitter(Qt::Horizontal);
     m_top->setObjectName(QStringLiteral("ColorTopSplitter"));
     m_top->addWidget(m_galleryFrame);
@@ -173,13 +286,13 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     m_mini = new ColorMiniTimeline(m_session, ctx.project);
     setPanelInfo(m_mini, tr("Timeline"),
         tr("The video tracks fitted to the width; click or drag to move the playhead."));
-    m_mini->setFixedHeight(30);
+    m_mini->setFixedHeight(style::resolveLook() ? 77 : 46); // Resolve: ruler and three track rows
     ml->addWidget(m_strip);
     ml->addWidget(m_mini);
     m_middle->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 
     // ---- Bottom: palettes | scopes / key ----
-    QWidget* palettes = buildPalettes();
+    buildPalettes();
     m_scopes = new ScopesPanel(QStringLiteral("colorPage/scopeType"));
     setPanelInfo(
         m_scopes, tr("Scopes"), tr("A scope of the picture; choose the type from its menu."));
@@ -192,33 +305,109 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     m_rightStack = new QStackedWidget;
     m_rightStack->addWidget(m_scopes);
     m_rightStack->addWidget(m_key);
+    m_rightStack->addWidget(m_keyframes);
     auto* right = new QWidget;
     auto* rl = new QVBoxLayout(right);
     rl->setContentsMargins(0, 0, 0, 0);
     rl->setSpacing(0);
     m_rightButtons = new QButtonGroup(this);
-    rl->addWidget(
-        tabRow(m_rightButtons, {tr("Scopes"), tr("Key")}, QStringLiteral("ColorRightTab_"), right));
+    QWidget* rightBar = iconTabRow(m_rightButtons, {tr("Scopes"), tr("Key")},
+        {ColorGlyph::Scopes, ColorGlyph::Key}, {{0, 1}}, QStringLiteral("ColorRightTab_"), nullptr);
+    // Keyframes sits in the right group too (page 3 of the right panel).
+    auto* rightBarLayout = static_cast<QHBoxLayout*>(rightBar->layout());
+    QToolButton* kfTab = iconButton(ColorGlyph::Keyframes, tr("Keyframes"),
+        QStringLiteral("ColorPaletteTab_%1").arg(int(Palette::Keyframes)), rightBar);
+    m_rightButtons->addButton(kfTab, 2);
+    if (style::resolveLook()) {
+        kfTab->setFixedSize(59, 30);
+        kfTab->setIconSize(QSize(26, 26));
+        rightBarLayout->addWidget(paletteDivider(rightBar));
+        rightBarLayout->addWidget(kfTab);
+        rightBarLayout->insertStretch(0, 1); // Resolve right-aligns this group
+    } else {
+        kfTab->setFixedSize(28, 24);
+        rightBarLayout->addWidget(kfTab);
+        rightBarLayout->addStretch(1);
+    }
+    m_columnBar[2] = rightBar;
+    // The Keyframes page has its own header line (name and Reset) above it.
+    QWidget* rightHeader = makeHeaderLine(right);
+    rightHeader->setObjectName(QStringLiteral("ColorPaletteHeader"));
+    auto* rhl = new QHBoxLayout(rightHeader);
+    rhl->setContentsMargins(style::resolveLook() ? 10 : 6, 0, 4, 0);
+    rhl->setSpacing(2);
+    if (style::resolveLook())
+        rightHeader->setFixedHeight(24);
+    m_columnTitle[2] = new QLabel(tr("Keyframes"), rightHeader);
+    if (style::resolveLook())
+        uifonts::bindLabel(m_columnTitle[2], uifonts::Role::PanelTitle);
+    m_columnTitle[2]->setObjectName(QStringLiteral("ColorPaletteTitle_2"));
+    m_columnReset[2] = makeReset(rightHeader, 2);
+    rhl->addWidget(m_columnTitle[2]);
+    rhl->addStretch(1);
+    rhl->addWidget(m_columnReset[2]);
+    rightHeader->hide();
+    rl->addWidget(rightHeader);
     rl->addWidget(m_rightStack, 1);
-    connect(
-        m_rightButtons, &QButtonGroup::idClicked, m_rightStack, &QStackedWidget::setCurrentIndex);
+    connect(m_rightButtons, &QButtonGroup::idClicked, this, [this](int id) {
+        if (id == 2)
+            showPalette(Palette::Keyframes);
+        else
+            showRightPage(id);
+    });
     m_scopesFrame = new PanelFrame(tr("Scopes"));
     m_scopesFrame->setContentWidget(right);
-    m_scopesFrame->setTitleBarVisible(false); // the Scopes / Key tabs are the header
+    m_scopesFrame->setTitleBarVisible(false); // the Scopes / Key / Keyframes tabs are the header
 
+    // Resolve's bottom row: the left palette, the centre palette and the right one side by side.
     m_bottom = new PanelSplitter(Qt::Horizontal);
     m_bottom->setObjectName(QStringLiteral("ColorBottomSplitter"));
-    m_bottom->addWidget(palettes);
+    m_bottom->addWidget(m_leftFrame);
+    m_bottom->addWidget(m_centreFrame);
     m_bottom->addWidget(m_scopesFrame);
-    m_bottom->setStretchFactor(0, 3);
-    m_bottom->setStretchFactor(1, 1);
+    m_bottom->setStretchFactor(0, 37);
+    m_bottom->setStretchFactor(1, 36);
+    m_bottom->setStretchFactor(2, 27);
     m_bottom->setCollapsible(0, false);
+    m_bottom->setCollapsible(1, false);
 
     m_rows = new PanelSplitter(Qt::Vertical);
     m_rows->setObjectName(QStringLiteral("ColorRowsSplitter"));
     m_rows->addWidget(m_top);
     m_rows->addWidget(m_middle);
-    m_rows->addWidget(m_bottom);
+    // One thin icon bar across the whole bottom area: the left palette's icons over the left
+    // panel, the centre palette's over the centre panel, the right group over the right panel.
+    auto* bottomArea = new QWidget;
+    bottomArea->setObjectName(QStringLiteral("ColorBottomArea"));
+    auto* bal = new QVBoxLayout(bottomArea);
+    bal->setContentsMargins(0, 0, 0, 0);
+    bal->setSpacing(0);
+    m_paletteBar = new QWidget(bottomArea);
+    m_paletteBar->setObjectName(QStringLiteral("ColorPaletteBarRow"));
+    m_paletteBar->setFixedHeight(style::resolveLook() ? 36 : 32);
+    auto* pbl = new QHBoxLayout(m_paletteBar);
+    pbl->setContentsMargins(0, 0, 0, 0);
+    pbl->setSpacing(0);
+    for (QWidget* section : m_columnBar) {
+        section->setParent(m_paletteBar);
+        pbl->addWidget(section);
+    }
+    pbl->setStretch(2, 1);
+    bal->addWidget(m_paletteBar);
+    bal->addWidget(m_bottom, 1);
+    connect(m_primaries, &PrimariesPanel::modeChanged, this, [this] {
+        if (paletteOfColumn(0) == Palette::Primaries)
+            updateColumnTitle(0);
+    });
+    connect(m_curves, &ColorCurvesPanel::modeChanged, this, [this] {
+        if (paletteOfColumn(1) == Palette::Curves)
+            updateColumnTitle(1);
+    });
+    updateColumnTitle(0);
+    updateColumnTitle(1);
+    m_leftFrame->installEventFilter(this);
+    m_centreFrame->installEventFilter(this);
+    m_rows->addWidget(bottomArea);
     m_rows->setStretchFactor(0, 5);
     m_rows->setStretchFactor(1, 0);
     m_rows->setStretchFactor(2, 4);
@@ -269,9 +458,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     connect(m_ctx.project->powerGrades()->gallery(), &GradeGallery::changed, this,
         &ColorPage::updateWipe);
     connect(m_overlay, &ColorViewerOverlay::pickRequested, this, &ColorPage::pickFromViewer);
-    auto syncPickMode = [this] {
-        m_overlay->setPickMode(m_qualifier->pickMode().has_value() || m_curves->pickActive());
-    };
+    auto syncPickMode = [this] { syncViewerPick(); };
     connect(m_qualifier, &QualifierPanel::pickModeChanged, this, syncPickMode);
     connect(m_curves, &ColorCurvesPanel::pickModeChanged, this, syncPickMode);
     connect(m_qualifier, &QualifierPanel::highlightModeChanged, this, &ColorPage::refreshPictures);
@@ -291,7 +478,7 @@ ColorPage::ColorPage(AppContext& ctx, QWidget* parent)
     m_scopesFrame->setPanelKey(QStringLiteral("color_scopes"));
     const std::pair<QWidget*, const char*> helpContexts[] = {{m_primaries, "color_primaries"},
         {m_curves, "color_curves"}, {m_qualifier, "color_qualifier"}, {m_windows, "color_windows"},
-        {m_luts, "color_luts"}, {m_strip, "color_clips"}};
+        {m_luts, "color_luts"}, {m_strip, "color_clips"}, {m_magicMask, "color_magic_mask"}};
     for (const auto& [widget, key] : helpContexts)
         guide::setHelpContext(widget, QStringLiteral("panel:") + QLatin1String(key));
 
@@ -312,6 +499,8 @@ ColorPage::~ColorPage()
 QWidget* ColorPage::buildViewer()
 {
     m_viewerFrame = new PanelFrame(QString());
+    if (style::resolveLook())
+        m_viewerFrame->setTitleHeightOverride(kColorHeaderHeight);
     setPanelInfo(m_viewerFrame, tr("Viewer"),
         tr("The graded picture at the playhead, with transport controls."));
     m_viewerFrame->setTitleCentered(true);
@@ -320,9 +509,11 @@ QWidget* ColorPage::buildViewer()
     auto* tl = new QHBoxLayout(targets);
     tl->setContentsMargins(0, 0, 0, 0);
     tl->setSpacing(0);
-    m_clipButton = headerButton(tr("Clip"), QStringLiteral("ColorClipTargetButton"), targets);
+    m_clipButton = iconButton(
+        ColorGlyph::ClipMode, tr("Clip"), QStringLiteral("ColorClipTargetButton"), targets);
     m_clipButton->setToolTip(tr("Grade the clip under the playhead"));
-    m_targetButton = headerButton(tr("Timeline"), QStringLiteral("ColorTargetButton"), targets);
+    m_targetButton = iconButton(
+        ColorGlyph::TimelineMode, tr("Timeline"), QStringLiteral("ColorTargetButton"), targets);
     m_targetButton->setToolTip(tr("Grade the whole timeline (applied after the clip grades)"));
     auto* group = new QButtonGroup(targets);
     group->addButton(m_clipButton);
@@ -332,10 +523,11 @@ QWidget* ColorPage::buildViewer()
     tl->addWidget(m_clipButton);
     tl->addWidget(m_targetButton);
     m_viewerFrame->addTitleBarLeadingWidget(targets);
-    m_highlightButton
-        = headerButton(tr("Highlight"), QStringLiteral("ColorHighlightButton"), nullptr);
+    m_highlightButton = iconButton(
+        ColorGlyph::Highlight, tr("Highlight"), QStringLiteral("ColorHighlightButton"), nullptr);
     toolTipWithKey(m_ctx, m_highlightButton, "color.highlight", tr("Show the current node's key"));
-    m_wipeButton = headerButton(tr("Wipe"), QStringLiteral("ColorWipeButton"), nullptr);
+    m_wipeButton = iconButton(
+        ColorGlyph::Wipe, tr("Wipe"), QStringLiteral("ColorWipeButton"), nullptr);
     toolTipWithKey(
         m_ctx, m_wipeButton, "color.wipe", tr("Split the viewer with the selected gallery still"));
     // Split Screen: the button toggles it in the mode last used, the arrow picks the mode
@@ -344,7 +536,8 @@ QWidget* ColorPage::buildViewer()
     auto* splitLayout = new QHBoxLayout(splitBox);
     splitLayout->setContentsMargins(0, 0, 0, 0);
     splitLayout->setSpacing(0);
-    m_splitButton = headerButton(tr("Split"), QStringLiteral("ColorSplitButton"), splitBox);
+    m_splitButton = iconButton(
+        ColorGlyph::Split, tr("Split"), QStringLiteral("ColorSplitButton"), splitBox);
     toolTipWithKey(m_ctx, m_splitButton, "color.split_screen",
         tr("Show several clips side by side in the viewer (View > Split Screen)"));
     m_splitMenuButton = new QToolButton(splitBox);
@@ -364,7 +557,8 @@ QWidget* ColorPage::buildViewer()
     splitLayout->addWidget(m_splitButton);
     splitLayout->addWidget(m_splitMenuButton);
     m_viewerFrame->addTitleBarWidget(splitBox);
-    m_bypassButton = headerButton(tr("Bypass"), QStringLiteral("ColorBypassButton"), nullptr);
+    m_bypassButton = iconButton(
+        ColorGlyph::Bypass, tr("Bypass"), QStringLiteral("ColorBypassButton"), nullptr);
     toolTipWithKey(
         m_ctx, m_bypassButton, "color.bypass_all", tr("Bypass every grade in the viewers"));
     m_viewerFrame->addTitleBarWidget(m_highlightButton);
@@ -408,12 +602,14 @@ QWidget* ColorPage::buildViewer()
             auto* b = new QToolButton(transport);
             b->setDefaultAction(a);
             b->setAutoRaise(true);
+            b->setFocusPolicy(Qt::NoFocus); // keys stay with the page, like the Edit viewer
+            b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+            b->setIconSize(QSize(metrics::kTransportIconSize, metrics::kTransportIconSize));
             b->setObjectName(QStringLiteral("ColorTransport_") + QLatin1String(id));
-            if (a->icon().isNull()) {
-                b->setToolButtonStyle(Qt::ToolButtonTextOnly);
-                if (id == std::string_view("transport.play_reverse"))
-                    b->setText(QStringLiteral("◂"));
-            }
+            if (id == std::string_view("transport.play_reverse"))
+                a->setIcon(colorGlyph(ColorGlyph::PlayReverse)); // the button follows its action
+            else if (a->icon().isNull())
+                b->setText(a->text().remove(QLatin1Char('&')));
             trl->addWidget(b);
         }
     }
@@ -429,7 +625,7 @@ QWidget* ColorPage::buildViewer()
     return m_viewerFrame;
 }
 
-QWidget* ColorPage::buildPalettes()
+void ColorPage::buildPalettes()
 {
     m_primaries = new PrimariesPanel(m_session);
     setPanelInfo(
@@ -467,6 +663,12 @@ QWidget* ColorPage::buildPalettes()
     m_tracker = new ColorTrackerPanel(m_session, m_ctx.playback, m_ctx.project);
     setPanelInfo(m_tracker, tr("Tracker"),
         tr("Track a window so it follows the subject, or stabilize the clip."));
+    m_magicMask = new ColorMagicMaskPanel(m_session, m_ctx.playback, m_ctx.project);
+    setPanelInfo(m_magicMask, tr("Magic Mask"),
+        tr("Outline a person or object (Optional AI) and follow it through the clip; the mask "
+           "limits the current node."));
+    connect(m_magicMask, &ColorMagicMaskPanel::toolChanged, this, [this] { syncViewerPick(); });
+    connect(m_magicMask, &ColorMagicMaskPanel::maskChanged, this, &ColorPage::refreshPictures);
     m_rgbMixer = new RgbMixerPanel(m_session);
     setPanelInfo(m_rgbMixer, tr("RGB Mixer"),
         tr("Mix the red, green and blue channels of the current node, or make it monochrome."));
@@ -489,107 +691,289 @@ QWidget* ColorPage::buildPalettes()
     setPanelInfo(m_keyframes, tr("Keyframes"),
         tr("The keyframes of the grade's nodes and of the Sizing values; Static keys hold, "
            "Dynamic keys change smoothly to the next one."));
-    m_paletteStack = new QStackedWidget;
-    m_paletteStack->setObjectName(QStringLiteral("ColorPaletteStack"));
-    for (QWidget* w : {static_cast<QWidget*>(m_primaries), static_cast<QWidget*>(m_curves),
-             static_cast<QWidget*>(m_qualifier), static_cast<QWidget*>(m_windows),
-             static_cast<QWidget*>(m_luts), static_cast<QWidget*>(m_blur),
-             static_cast<QWidget*>(m_tracker), static_cast<QWidget*>(m_rgbMixer),
-             static_cast<QWidget*>(m_agx), static_cast<QWidget*>(m_log),
-             static_cast<QWidget*>(m_warper), static_cast<QWidget*>(m_hdr),
-             static_cast<QWidget*>(m_sizing), static_cast<QWidget*>(m_keyframes)})
-        m_paletteStack->addWidget(w);
-    auto* box = new QWidget;
-    box->setObjectName(QStringLiteral("ColorPalettes"));
-    auto* l = new QVBoxLayout(box);
-    l->setContentsMargins(0, 0, 0, 0);
-    l->setSpacing(0);
-    m_paletteButtons = new QButtonGroup(this);
-    QWidget* bar = tabRow(m_paletteButtons,
-        {tr("Primaries"), tr("Curves"), tr("Qualifier"), tr("Windows"), tr("LUTs"), tr("Blur"), tr("Tracker"),
-            tr("RGB Mixer"), tr("AgX"), tr("Log"), tr("Color Warper"), tr("HDR"), tr("Sizing"),
-            tr("Keyframes")},
-        QStringLiteral("ColorPaletteTab_"), box);
-    // The primaries reset sits at the right of the bar (like Resolve's palette reset).
-    auto* reset = new QToolButton(bar);
-    reset->setObjectName(QStringLiteral("ColorPaletteReset"));
+    const QStringList names {tr("Primaries"), tr("Curves"), tr("Qualifier"), tr("Windows"),
+        tr("LUTs"), tr("Blur"), tr("Tracker"), tr("RGB Mixer"), tr("AgX"), tr("Log"),
+        tr("Color Warper"), tr("HDR"), tr("Sizing"), tr("Keyframes"), tr("Magic Mask")};
+    const QList<ColorGlyph> glyphs {ColorGlyph::Primaries, ColorGlyph::Curves,
+        ColorGlyph::Qualifier, ColorGlyph::Windows, ColorGlyph::Luts, ColorGlyph::Blur,
+        ColorGlyph::Tracker, ColorGlyph::RgbMixer, ColorGlyph::Agx, ColorGlyph::Log,
+        ColorGlyph::Warper, ColorGlyph::Hdr, ColorGlyph::Sizing, ColorGlyph::Keyframes,
+        ColorGlyph::MagicMask};
+    // Resolve's icon bar in two groups above their own panels: the wheel palettes (left) and the
+    // secondary tools (centre); keyframes sit with the scopes (right, built by the constructor).
+    const QList<QList<int>> groups {
+        {int(Palette::Primaries), int(Palette::RgbMixer), int(Palette::Log), int(Palette::Hdr),
+            int(Palette::Agx)},
+        {int(Palette::Curves), int(Palette::Warper), int(Palette::Qualifier),
+            int(Palette::Windows), int(Palette::Tracker), int(Palette::Blur),
+            int(Palette::Sizing), int(Palette::Luts), int(Palette::MagicMask)}};
+    const QMap<int, QWidget*> widgets {{int(Palette::Primaries), m_primaries},
+        {int(Palette::Curves), m_curves}, {int(Palette::Qualifier), m_qualifier},
+        {int(Palette::Windows), m_windows}, {int(Palette::Luts), m_luts},
+        {int(Palette::Blur), m_blur}, {int(Palette::Tracker), m_tracker},
+        {int(Palette::RgbMixer), m_rgbMixer}, {int(Palette::Agx), m_agx},
+        {int(Palette::Log), m_log}, {int(Palette::Warper), m_warper}, {int(Palette::Hdr), m_hdr},
+        {int(Palette::Sizing), m_sizing}, {int(Palette::MagicMask), m_magicMask}};
+    PanelFrame* frames[2] {};
+    for (int col = 0; col < 2; ++col) {
+        auto* stack = new QStackedWidget;
+        stack->setObjectName(QStringLiteral("ColorPaletteStack_%1").arg(col));
+        for (const int id : groups[col])
+            stack->addWidget(widgets[id]);
+        m_columnStack[col] = stack;
+        auto* box = new QWidget;
+        box->setObjectName(QStringLiteral("ColorPalettes"));
+        auto* l = new QVBoxLayout(box);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->setSpacing(0);
+        auto* group = new QButtonGroup(this);
+        // The icons sit in Resolve's order: Log, Primaries, HDR, RGB Mixer, AgX.
+        const QList<int> barOrder = col == 0 && style::resolveLook()
+            ? QList<int> {int(Palette::Log), int(Palette::Primaries), int(Palette::Hdr),
+                  int(Palette::RgbMixer), int(Palette::Agx)}
+            : groups[col];
+        QWidget* bar = iconTabRow(group, names, glyphs, {barOrder},
+            QStringLiteral("ColorPaletteTab_"), nullptr);
+        if (style::resolveLook())
+            group->button(groups[col].first())->setChecked(true);
+        connect(group, &QButtonGroup::idClicked, this,
+            [this](int id) { showPalette(Palette(id)); });
+        // Packed at the left; in the Resolve look the centre palette's icons start 30 px in.
+        if (style::resolveLook())
+            static_cast<QHBoxLayout*>(bar->layout())->insertSpacing(0, col == 1 ? 30 : 0);
+        static_cast<QHBoxLayout*>(bar->layout())->addStretch(1);
+        m_columnBar[col] = bar; // joins the page's full-width bar (see the constructor)
+        // The header line under the icons: the shown palette's name at the left, its reset at
+        // the right (like Resolve's panel headers).
+        QWidget* header = makeHeaderLine(box);
+        header->setObjectName(QStringLiteral("ColorPaletteHeader"));
+        auto* hl = new QHBoxLayout(header);
+        hl->setContentsMargins(style::resolveLook() ? 10 : 6, 0, 4, 0);
+        hl->setSpacing(2);
+        if (style::resolveLook())
+            header->setFixedHeight(24);
+        m_columnTitle[col] = new QLabel(names[groups[col].first()], header);
+        if (style::resolveLook())
+            uifonts::bindLabel(m_columnTitle[col], uifonts::Role::PanelTitle);
+        m_columnTitle[col]->setObjectName(QStringLiteral("ColorPaletteTitle_%1").arg(col));
+        m_columnReset[col] = makeReset(header, col);
+        hl->addWidget(m_columnTitle[col]);
+        hl->addStretch(1);
+        if (col == 0 && style::resolveLook()) {
+            // Wheels / Bars live in the Primaries header line, like Resolve's mode icons.
+            int at = 2;
+            for (QToolButton* b : {m_primaries->wheelsButton(), m_primaries->barsButton()}) {
+                b->setParent(header);
+                hl->insertWidget(at++, b);
+                b->show();
+            }
+        }
+        if (col == 1 && style::resolveLook()) {
+            // The curve modes and Pick live in the Curves header line.
+            QWidget* modes = m_curves->modeBar();
+            modes->setParent(header);
+            hl->insertWidget(2, modes);
+            modes->show();
+        }
+        hl->addWidget(m_columnReset[col]);
+        l->addWidget(header);
+        l->addWidget(stack, 1);
+        frames[col] = new PanelFrame(QString());
+        frames[col]->setContentWidget(box);
+        frames[col]->setTitleBarVisible(false); // the palette bar and header line are the title
+    }
+    m_leftFrame = frames[0];
+    m_centreFrame = frames[1];
+}
+
+QToolButton* ColorPage::makeReset(QWidget* parent, int column)
+{
+    auto* reset = new QToolButton(parent);
+    reset->setObjectName(QStringLiteral("ColorPaletteReset_%1").arg(column));
     reset->setText(tr("Reset"));
+    reset->setIcon(inspectorGlyph(InspectorGlyph::Reset));
+    reset->setToolButtonStyle(Qt::ToolButtonIconOnly);
     reset->setAutoRaise(true);
     reset->setToolTip(tr("Reset the shown palette's values of the current node"));
-    static_cast<QHBoxLayout*>(bar->layout())->addWidget(reset);
-    connect(reset, &QToolButton::clicked, this, [this] {
-        switch (currentPalette()) {
-        case Palette::Primaries:
-            m_primaries->resetAll();
-            break;
-        case Palette::Log:
-            m_log->resetAll();
-            break;
-        case Palette::Warper:
-            m_warper->resetAll();
-            break;
-        case Palette::Hdr:
-            m_hdr->resetAll();
-            break;
-        case Palette::Curves:
-            m_curves->resetCurve();
-            break;
-        case Palette::Qualifier:
-            if (const GradeNode* n = m_session->currentNode();
-                n && n->qualifier != GradeQualifier {})
-                m_session->setQualifier(0, GradeQualifier {}, tr("Reset Qualifier"));
-            break;
-        case Palette::Windows:
-            if (const GradeNode* n = m_session->currentNode(); n && !n->windows.isEmpty()) {
-                ClipGrade g = m_session->grade();
-                g.node(n->id)->windows.clear();
-                m_session->commit(g, tr("Reset Windows"));
-            }
-            break;
-        case Palette::Luts:
-            m_session->setLut(0, {});
-            break;
-        case Palette::Blur:
-            m_blur->resetAll();
-            break;
-        case Palette::Tracker:
-            m_tracker->resetAll();
-            break;
-        case Palette::RgbMixer:
-            m_rgbMixer->resetAll();
-            break;
-        case Palette::Agx:
-            m_agx->resetAll();
-            break;
-        case Palette::Sizing:
-            m_sizing->resetAll();
-            break;
-        case Palette::Keyframes:
-            m_keyframes->resetAll();
-            break;
-        }
+    connect(reset, &QToolButton::clicked, this, [this, column] {
+        resetPalette(column == 2 ? Palette::Keyframes : paletteOfColumn(column));
     });
-    l->addWidget(bar);
-    l->addWidget(m_paletteStack, 1);
-    connect(m_paletteButtons, &QButtonGroup::idClicked, this,
-        [this](int id) { showPalette(Palette(id)); });
-    auto* frame = new PanelFrame(QString());
-    frame->setContentWidget(box);
-    frame->setTitleBarVisible(false); // the palette bar is the header
-    return frame;
+    return reset;
+}
+
+ColorPage::Palette ColorPage::paletteOfColumn(int column) const
+{
+    static const Palette kLeft[] {Palette::Primaries, Palette::RgbMixer, Palette::Log,
+        Palette::Hdr, Palette::Agx};
+    static const Palette kCentre[] {Palette::Curves, Palette::Warper, Palette::Qualifier,
+        Palette::Windows, Palette::Tracker, Palette::Blur, Palette::Sizing, Palette::Luts,
+        Palette::MagicMask};
+    if (column == 2)
+        return Palette::Keyframes;
+    const int i = m_columnStack[column]->currentIndex();
+    return column == 0 ? kLeft[i] : kCentre[i];
+}
+
+void ColorPage::resetPalette(Palette p)
+{
+    switch (p) {
+    case Palette::Primaries:
+        m_primaries->resetAll();
+        break;
+    case Palette::Log:
+        m_log->resetAll();
+        break;
+    case Palette::Warper:
+        m_warper->resetAll();
+        break;
+    case Palette::Hdr:
+        m_hdr->resetAll();
+        break;
+    case Palette::Curves:
+        m_curves->resetCurve();
+        break;
+    case Palette::Qualifier:
+        if (const GradeNode* n = m_session->currentNode();
+            n && n->qualifier != GradeQualifier {})
+            m_session->setQualifier(0, GradeQualifier {}, tr("Reset Qualifier"));
+        break;
+    case Palette::Windows:
+        if (const GradeNode* n = m_session->currentNode(); n && !n->windows.isEmpty()) {
+            ClipGrade g = m_session->grade();
+            g.node(n->id)->windows.clear();
+            m_session->commit(g, tr("Reset Windows"));
+        }
+        break;
+    case Palette::Luts:
+        m_session->setLut(0, {});
+        break;
+    case Palette::Blur:
+        m_blur->resetAll();
+        break;
+    case Palette::Tracker:
+        m_tracker->resetAll();
+        break;
+    case Palette::RgbMixer:
+        m_rgbMixer->resetAll();
+        break;
+    case Palette::Agx:
+        m_agx->resetAll();
+        break;
+    case Palette::Sizing:
+        m_sizing->resetAll();
+        break;
+    case Palette::Keyframes:
+        m_keyframes->resetAll();
+        break;
+    case Palette::MagicMask:
+        m_magicMask->resetAll();
+        break;
+    }
+}
+
+void ColorPage::showRightPage(int index)
+{
+    m_rightStack->setCurrentIndex(index);
+    if (QAbstractButton* b = m_rightButtons->button(index); b && !b->isChecked())
+        b->setChecked(true);
+    m_columnTitle[2]->parentWidget()->setVisible(index == 2);
 }
 
 void ColorPage::showPalette(Palette palette)
 {
-    m_paletteStack->setCurrentIndex(int(palette));
-    if (QAbstractButton* b = m_paletteButtons->button(int(palette)); b && !b->isChecked())
-        b->setChecked(true);
+    m_current = palette;
+    if (palette == Palette::Keyframes) {
+        showRightPage(2);
+    } else {
+        static const QList<Palette> kLeft {Palette::Primaries, Palette::RgbMixer, Palette::Log,
+            Palette::Hdr, Palette::Agx};
+        static const QList<Palette> kCentre {Palette::Curves, Palette::Warper, Palette::Qualifier,
+            Palette::Windows, Palette::Tracker, Palette::Blur, Palette::Sizing, Palette::Luts,
+        Palette::MagicMask};
+        const qsizetype left = kLeft.indexOf(palette);
+        const int col = left >= 0 ? 0 : 1;
+        m_columnStack[col]->setCurrentIndex(int(col == 0 ? left : kCentre.indexOf(palette)));
+        QAbstractButton* b = paletteTab(palette);
+        updateColumnTitle(col);
+        if (b && !b->isChecked())
+            b->setChecked(true);
+    }
+    if (style::resolveLook() && m_curves && m_curves->modeBar() && m_columnStack[1])
+        m_curves->modeBar()->setVisible(paletteOfColumn(1) == Palette::Curves);
+    if (style::resolveLook() && m_primaries && m_primaries->wheelsButton() && m_columnStack[0]) {
+        const bool primaries = paletteOfColumn(0) == Palette::Primaries;
+        m_primaries->wheelsButton()->setVisible(primaries);
+        m_primaries->barsButton()->setVisible(primaries);
+    }
+    if (m_overlay)
+        syncViewerPick();
+    // The window handles follow the palette picked last (Windows or Tracker), as before.
     m_overlay->setWindowControls(palette == Palette::Windows || palette == Palette::Tracker);
 }
 
 ColorPage::Palette ColorPage::currentPalette() const
 {
-    return Palette(m_paletteStack->currentIndex());
+    return m_current;
+}
+
+QAbstractButton* ColorPage::paletteTab(Palette p) const
+{
+    // The bar sections may not be in the page's widget tree yet (the constructor), so look in each.
+    const QString name = QStringLiteral("ColorPaletteTab_%1").arg(int(p));
+    for (QWidget* section : m_columnBar) {
+        if (auto* b = section ? section->findChild<QAbstractButton*>(name) : nullptr)
+            return b;
+    }
+    return nullptr;
+}
+
+void ColorPage::updateColumnTitle(int col)
+{
+    const Palette p = paletteOfColumn(col);
+    const QAbstractButton* b = paletteTab(p);
+    QString text = b ? b->text() : QString();
+    // "Palette - mode", like Resolve's headers ("Primaries - Color Wheels", "Curves - Custom").
+    QString mode;
+    switch (p) {
+    case Palette::Primaries:
+        mode = m_primaries->barsMode() ? tr("Color Bars") : tr("Color Wheels");
+        break;
+    case Palette::Log:
+        text = tr("Primaries");
+        mode = tr("Log Wheels");
+        break;
+    case Palette::Curves:
+        mode = m_curves->modeName();
+        break;
+    default:
+        break;
+    }
+    m_columnTitle[col]->setText(mode.isEmpty() ? text : tr("%1 - %2").arg(text, mode));
+}
+
+void ColorPage::syncPaletteBar()
+{
+    if (!m_paletteBar || !m_leftFrame || !m_centreFrame)
+        return;
+    // The icon groups sit over their panels: the first two sections are as wide as the panels
+    // (and the splitter handle after each); the right section takes the rest.
+    const int handle = m_bottom->handleWidth();
+    m_columnBar[0]->setFixedWidth(m_leftFrame->width() + handle);
+    m_columnBar[1]->setFixedWidth(m_centreFrame->width() + handle);
+}
+
+QToolButton* ColorPage::paletteResetButton() const
+{
+    const Palette p = m_current;
+    const int col = p == Palette::Keyframes ? 2 : (paletteOfColumn(0) == p ? 0 : 1);
+    return m_columnReset[col];
+}
+
+QLabel* ColorPage::paletteTitleLabel() const
+{
+    const Palette p = m_current;
+    const int col = p == Palette::Keyframes ? 2 : (paletteOfColumn(0) == p ? 0 : 1);
+    return m_columnTitle[col];
 }
 
 QStringList ColorPage::commandIds(const ActionRegistry& registry)
@@ -625,6 +1009,12 @@ void ColorPage::connectActions()
     on("color.reset_node", [this] { m_session->resetNode(); });
     on("color.reset_grade", [this] { m_session->resetGrade(); });
     on("color.keyframe", [this] { m_session->toggleKeyframe(); });
+    on("view.show_luts", [this] { showPalette(Palette::Luts); });
+    // The top bar shows these two with icons (the Color page's own glyphs).
+    if (QAction* a = registryAction(m_ctx, QStringLiteral("view.show_luts")))
+        a->setIcon(colorGlyph(ColorGlyph::Luts));
+    if (QAction* a = registryAction(m_ctx, QStringLiteral("color.lightbox")))
+        a->setIcon(colorGlyph(ColorGlyph::Lightbox));
     on("color.grab_still", [this] { m_gallery->grabStill(); });
     on("color.apply_still", [this] {
         if (const quint64 id = m_gallery->currentStill())
@@ -835,8 +1225,20 @@ void ColorPage::refreshPictures()
     m_overlay->setHighlightImage(highlight);
 }
 
+void ColorPage::syncViewerPick()
+{
+    // The viewer's eyedropper / rectangle serves the Qualifier and Curves pickers and, while one
+    // of its tools is on, the Magic Mask palette.
+    m_overlay->setPickMode(m_qualifier->pickMode().has_value() || m_curves->pickActive()
+        || (m_magicMask && m_magicMask->toolActive() && m_current == Palette::MagicMask));
+}
+
 void ColorPage::pickFromViewer(const QRectF& frameRect)
 {
+    if (m_magicMask && m_magicMask->toolActive() && currentPalette() == Palette::MagicMask) {
+        m_magicMask->addPrompt(frameRect);
+        return;
+    }
     // The curves eyedropper owns the viewer while the Curves palette is shown with Pick on.
     if (currentPalette() == Palette::Curves && m_curves->pickActive())
         pickCurve(frameRect);
@@ -937,6 +1339,8 @@ void ColorPage::updateHeader()
     if (m_session->bypassAll())
         text += QStringLiteral(" — ") + tr("grades bypassed");
     m_title->setText(text);
+    m_nodesMode->setText(m_session->target() == ColorSession::Target::Timeline ? tr("Timeline")
+                                                                                : tr("Clip"));
     m_viewerFrame->setTitle(text);
     const QSignalBlocker block(m_bypassButton);
     m_bypassButton->setChecked(m_session->bypassAll());
@@ -978,6 +1382,8 @@ QAction* ColorPage::actionForKey(const QKeyEvent* event) const
 
 bool ColorPage::eventFilter(QObject* watched, QEvent* event)
 {
+    if (event->type() == QEvent::Resize && (watched == m_leftFrame || watched == m_centreFrame))
+        syncPaletteBar();
     // The page claims the keys of its commands while focus is on it (scope widget:color_page):
     // ShortcutOverride keeps the window shortcuts from taking them, the key press triggers.
     // A text field keeps its own keys (Ctrl+C copies text there, Backspace deletes).
@@ -1047,16 +1453,19 @@ void ColorPage::showEvent(QShowEvent* event)
 
 void ColorPage::applyDefaultSizes()
 {
-    // Resolve-like proportions (gallery and nodes narrow, palettes wide).
+    // Resolve 21's proportions, measured on its Color page: gallery 31.8 %, viewer 36.2 % and
+    // nodes 32 % of the width; the palette bar and panels 35.5 % of the height.
     m_defaultSizes = false;
     const int w = std::max(800, width());
-    const int side = std::clamp(w / 7, 170, 280);
-    const int nodes = std::clamp(w / 4, 260, 460);
+    const int side = std::clamp(w * 318 / 1000, 170, 700);
+    const int nodes = std::clamp(w * 320 / 1000, 260, 700);
     m_top->setSizes({side, w - side - nodes, nodes});
-    m_bottom->setSizes({w * 2 / 3, w - w * 2 / 3});
+    m_bottom->setSizes({w * 37 / 100, w * 36 / 100, w - w * 37 / 100 - w * 36 / 100});
     const int h = std::max(500, height());
     const int middle = m_middle->sizeHint().height();
-    const int bottom = std::clamp((h - middle) * 2 / 5, 230, 380);
+    // +2: the 3 px splitter handles above it take two rows more than R21's 1 px lines (bar at y = 690).
+    const int bottom = style::resolveLook() ? std::clamp(h * 351 / 1000 + 2, 250, 430)
+                                            : std::clamp(h * 355 / 1000, 250, 430);
     m_rows->setSizes({h - middle - bottom, middle, bottom});
 }
 
@@ -1142,6 +1551,8 @@ void ColorPage::saveLayout(QSettings& settings) const
     settings.setValue(QStringLiteral("top"), m_top->saveState());
     settings.setValue(QStringLiteral("bottom"), m_bottom->saveState());
     settings.setValue(QStringLiteral("palette"), int(currentPalette()));
+    settings.setValue(QStringLiteral("paletteLeft"), int(paletteOfColumn(0)));
+    settings.setValue(QStringLiteral("paletteCentre"), int(paletteOfColumn(1)));
     settings.setValue(QStringLiteral("bars"), m_primaries->barsMode());
     settings.setValue(QStringLiteral("rightTab"), m_rightStack->currentIndex());
     for (const PanelId id :
@@ -1157,11 +1568,11 @@ void ColorPage::restoreLayout(const QSettings& settings)
     m_rows->restoreState(settings.value(QStringLiteral("rows")).toByteArray());
     m_top->restoreState(settings.value(QStringLiteral("top")).toByteArray());
     m_bottom->restoreState(settings.value(QStringLiteral("bottom")).toByteArray());
+    showPalette(Palette(std::clamp(settings.value(QStringLiteral("paletteLeft"), 0).toInt(), 0, 13)));
+    showPalette(Palette(std::clamp(settings.value(QStringLiteral("paletteCentre"), 1).toInt(), 0, 13)));
     showPalette(Palette(std::clamp(settings.value(QStringLiteral("palette"), 0).toInt(), 0, 13)));
     m_primaries->setBarsMode(settings.value(QStringLiteral("bars"), false).toBool());
-    const int right = std::clamp(settings.value(QStringLiteral("rightTab"), 0).toInt(), 0, 1);
-    m_rightStack->setCurrentIndex(right);
-    m_rightButtons->button(right)->setChecked(true);
+    showRightPage(std::clamp(settings.value(QStringLiteral("rightTab"), 0).toInt(), 0, 2));
     for (const PanelId id : {PanelId::Gallery, PanelId::Nodes, PanelId::Clips,
              PanelId::ColorTimeline, PanelId::Scopes}) {
         const QString key = QStringLiteral("visible/") + panelIdToString(id);

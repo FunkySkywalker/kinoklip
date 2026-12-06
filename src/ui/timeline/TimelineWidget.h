@@ -66,6 +66,16 @@ struct TimelineViewOptions
     /// Audio page headers: record arm (disabled), channel format and a level meter in the
     /// headers of audio tracks (the meter reads headerMeter).
     bool audioPageHeaders = false;
+    /// The playhead timecode in the ruler's top-left corner (the Audio page shows it in its
+    /// transport row instead).
+    bool cornerTimecode = true;
+    /// Width of the track header column in px; 0 = the shared timelinemetrics::kHeaderWidth.
+    /// The Edit page needs the shared value; the Audio page and the Cut page's detail timeline
+    /// are narrower in Resolve 21.
+    int headerWidth = 0;
+    /// Nothing can be edited: no clip, header or marker gestures, no drops, no context menu.
+    /// The ruler still moves the playhead and the middle button pans (the Deliver page).
+    bool readOnly = false;
     /// Level (dBFS, left and right; mono: equal) of the audio track with the given id, for
     /// the header meters; empty = no meters.
     std::function<std::pair<float, float>(quint64 trackId)> headerMeter;
@@ -187,6 +197,11 @@ public slots:
     /// Adds the Track Height submenu (Small / Medium / Large, spec 12.10) for track @p ref, or
     /// for every track with @p allTracks (the Timeline View Options menu).
     void addTrackHeightMenu(QMenu& menu, TrackRef ref, bool allTracks);
+    /// Same, keeping the point of the track area at view y @p anchorY (the track under it, and
+    /// the place inside it) where it is; anchorY < 0 anchors at the top of the first visible
+    /// track. Stops at half the visible track area per row; the vertical scroll never shows
+    /// space past the last track.
+    void setTrackHeightScaleAt(double scale, double anchorY);
     [[nodiscard]] double trackHeightScale() const { return m_layout.heightScale(); }
     void zoomIn();
     void zoomOut();
@@ -497,6 +512,9 @@ private:
     void onAnimationSettingsChanged();
     void updateScrollBars();
     void zoomBy(double factor, double anchorX);
+    /// Wheel zoom by @p delta eighths of a degree around view x @p anchorX: gentle exact
+    /// steps, stops at fit, keeps the scroll inside the content.
+    void wheelZoomAt(double delta, double anchorX);
     [[nodiscard]] double zoomAnchorX() const;
 
     AppContext& m_ctx;

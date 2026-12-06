@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.24)
 set(APP_NAME "Kinoklip")
 set(APP_ID   "kinoklip")
 
-project(${APP_NAME} VERSION 1.14.1 LANGUAGES C CXX)
+project(${APP_NAME} VERSION 1.15.0 LANGUAGES C CXX)
 
 # mold forks a helper by default that nobody reaps in a container started without an init
 # process; thousands of zombies then use up the container's process limit. Link in one process.
@@ -124,6 +124,11 @@ add_executable(kinoklip-ofx-probe src/ofx/probe_main.cpp)
 target_link_libraries(kinoklip-ofx-probe PRIVATE kk_ofx)
 install(TARGETS kinoklip-ofx-probe RUNTIME DESTINATION bin)
 
+# kinoklip-hwenc-probe: opens one hardware encoder in a process of its own (a crashing driver, issue 18).
+add_executable(kinoklip-hwenc-probe src/export/hwenc_probe_main.cpp)
+target_link_libraries(kinoklip-hwenc-probe PRIVATE kinoklip_core)
+install(TARGETS kinoklip-hwenc-probe RUNTIME DESTINATION bin)
+
 # LV2 / CLAP audio effect host (spec 159): Qt Core, dlopen, lilv when found; CLAP headers in third_party/clap (MIT).
 add_library(kk_audioplug STATIC
   src/audioplug/AudioPluginInfo.cpp src/audioplug/AudioPluginHost.cpp src/audioplug/Lv2Host.cpp
@@ -173,7 +178,8 @@ target_compile_definitions(kinoklip_core PUBLIC
   KK_APP_NAME="${APP_NAME}" KK_APP_ID="${APP_ID}" KK_APP_VERSION="${PROJECT_VERSION}"
 )
 # Where plugins/examples is when running from a build of the source tree (PluginRegistry::examplesDir()).
-target_compile_definitions(kinoklip_core PRIVATE KK_PLUGIN_EXAMPLES_SOURCE_DIR="${CMAKE_SOURCE_DIR}/plugins/examples")
+target_compile_definitions(kinoklip_core PRIVATE KK_PLUGIN_EXAMPLES_SOURCE_DIR="${CMAKE_SOURCE_DIR}/plugins/examples"
+  KK_PLUGIN_BUNDLED_SOURCE_DIR="${CMAKE_SOURCE_DIR}/plugins/bundled")
 target_link_libraries(kinoklip_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Multimedia Qt6::Svg Qt6::SvgWidgets
   Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Concurrent Qt6::DBus Qt6::Network PkgConfig::FFMPEG)
@@ -277,10 +283,12 @@ install(TARGETS ${APP_ID} RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 # Example plugins and the plugin manifest schema (docs/plugins); bundled plugins go to
 # share/kinoklip/plugins.
 install(DIRECTORY plugins/examples/ DESTINATION share/kinoklip/plugin-examples)
+install(DIRECTORY plugins/bundled/ DESTINATION share/kinoklip/plugins)
 install(FILES docs/plugins/plugin.schema.json DESTINATION share/kinoklip)
 
 # ---- Tests: every tests/**/test_*.cpp becomes its own executable ----
 enable_testing()
+set(KK_TESTS_CLASSIC_LOOK test_theme test_themeswitch test_resolvelook test_welcome test_looklive test_otherstyles test_schemecolors)
 find_program(KK_DBUS_RUN_SESSION dbus-run-session)
 file(GLOB_RECURSE KK_TESTS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/test_*.cpp)
 foreach(test_src ${KK_TESTS})
@@ -303,7 +311,14 @@ foreach(test_src ${KK_TESTS})
   if(KK_SANITIZE)
     set(KK_TEST_TIMEOUT 3600) # a test property overrides ctest --timeout; sanitized runs are slower
   endif()
-  set_tests_properties(${test_name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT ${KK_TEST_TIMEOUT})
+  # The Resolve look (Settings > Look) is off by default, but most UI tests measure the Resolve 21
+  # sizes, so they run with it on; the tests listed in KK_TESTS_CLASSIC_LOOK check the stored
+  # style, colour scheme and icons (the look off) and test_resolvelook switches it itself.
+  set(KK_TEST_ENV "QT_QPA_PLATFORM=offscreen")
+  if(NOT test_name IN_LIST KK_TESTS_CLASSIC_LOOK)
+    list(APPEND KK_TEST_ENV "KK_RESOLVE_LOOK=1")
+  endif()
+  set_tests_properties(${test_name} PROPERTIES ENVIRONMENT "${KK_TEST_ENV}" TIMEOUT ${KK_TEST_TIMEOUT})
 endforeach()
 
 # Test OpenFX plugins (tests/ofx/kk_test_ofx.cpp): the plain plugin, one that aborts while loading and one that
@@ -313,7 +328,7 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
 else()
   set(KK_OFX_ARCH "Linux-x86-64")
 endif()
-foreach(variant IN ITEMS "" "Crash" "Hang")
+foreach(variant IN ITEMS "" "Crash" "Hang" "Transition")
   set(ofx_target "kk_test_ofx${variant}")
   set(ofx_name "KkTest${variant}")
   add_library(${ofx_target} MODULE tests/ofx/kk_test_ofx.cpp)
@@ -325,13 +340,23 @@ foreach(variant IN ITEMS "" "Crash" "Hang")
     target_compile_definitions(${ofx_target} PRIVATE KK_OFX_CRASH=1)
   elseif(variant STREQUAL "Hang")
     target_compile_definitions(${ofx_target} PRIVATE KK_OFX_HANG=1)
+  elseif(variant STREQUAL "Transition")
+    target_compile_definitions(${ofx_target} PRIVATE KK_OFX_TRANSITION=1)
   endif()
 endforeach()
 foreach(t IN ITEMS test_ofx test_ofxrender)
   if(TARGET ${t})
     target_compile_definitions(${t} PRIVATE KK_OFX_TEST_DIR="${CMAKE_BINARY_DIR}/ofx-test"
       KK_OFX_PROBE_PATH="$<TARGET_FILE:kinoklip-ofx-probe>")
-    add_dependencies(${t} kk_test_ofx kk_test_ofxCrash kk_test_ofxHang kinoklip-ofx-probe)
+    add_dependencies(${t} kk_test_ofx kk_test_ofxCrash kk_test_ofxHang kk_test_ofxTransition kinoklip-ofx-probe)
+  endif()
+endforeach()
+
+# The hardware encoder probe program (tests/export/test_hwencprobe.cpp): the tests run it for real.
+foreach(t IN ITEMS test_hwencprobe test_encoderprobe test_deliverpage)
+  if(TARGET ${t})
+    target_compile_definitions(${t} PRIVATE KK_HWENC_PROBE_PATH="$<TARGET_FILE:kinoklip-hwenc-probe>")
+    add_dependencies(${t} kinoklip-hwenc-probe)
   endif()
 endforeach()
 

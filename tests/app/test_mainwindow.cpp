@@ -27,6 +27,8 @@
 #include <QApplication>
 #include <QFileInfo>
 #include <QHash>
+#include <QMenu>
+#include <QMenuBar>
 #include <QSettings>
 #include <QSplitter>
 #include <QStandardPaths>
@@ -53,7 +55,7 @@ struct Fixture
     AppContext ctx;
     std::unique_ptr<MainWindow> window;
 
-    Fixture()
+    explicit Fixture(bool openInspector = true)
     {
         actions.loadDefaultKeymap();
         registerStandardActions(actions);
@@ -63,6 +65,10 @@ struct Fixture
         MainWindowOptions options;
         options.autosave = false;
         window = std::make_unique<MainWindow>(ctx, options);
+        // The Inspector starts closed (Resolve's default, layout version 5); most of these tests
+        // are about the layout with it open.
+        if (openInspector)
+            window->editPage()->setPanelVisible(PanelId::Inspector, true);
     }
 
     QAction* action(const char* id) const { return actions.action(QLatin1String(id)); }
@@ -161,9 +167,97 @@ private slots:
         QCOMPARE(f.window->currentPageId(), QStringLiteral("color"));
     }
 
+    // Start-up (MainWindowOptions::lazyPages): only the Edit page exists at first, the page
+    // bar buttons all work, and a page is built when it is first asked for or when its turn comes.
+    void lazyPagesBuildOnDemand()
+    {
+        Project project;
+        SelectionModel selection;
+        ActionRegistry actions;
+        actions.loadDefaultKeymap();
+        registerStandardActions(actions);
+        AppContext ctx;
+        ctx.project = &project;
+        ctx.selection = &selection;
+        ctx.actions = &actions;
+        MainWindowOptions options;
+        options.autosave = false;
+        options.lazyPages = true;
+        MainWindow window(ctx, options);
+        QVERIFY(window.hasUnbuiltPages());
+        QCOMPARE(window.currentPageId(), QStringLiteral("edit"));
+        // A button of an unbuilt page builds it and shows it.
+        actions.action(QStringLiteral("view.page_color"))->trigger();
+        QCOMPARE(window.currentPageId(), QStringLiteral("color"));
+        QVERIFY(actions.action(QStringLiteral("view.page_color"))->isChecked());
+        // An accessor builds on demand.
+        QVERIFY(window.mediaPage() != nullptr);
+        QVERIFY(window.page(QStringLiteral("deliver")) != nullptr);
+        // The rest arrives one page per event-loop turn.
+        window.buildRemainingPagesSoon();
+        QVERIFY(QTest::qWaitFor([&] { return !window.hasUnbuiltPages(); }, 10000));
+        for (const char* id : {"media", "cut", "edit", "compositing", "color", "audio", "deliver"})
+            QVERIFY2(window.page(QLatin1String(id)), id);
+        QVERIFY(window.setCurrentPage(QStringLiteral("cut")));
+        QVERIFY(actions.action(QStringLiteral("view.page_cut"))->isChecked());
+    }
+
+    // The live look switch while pages are still unbuilt (lazyPages): Resolve look -> Breeze Dark
+    // -> Breeze Light -> Resolve look. Every page must exist afterwards and the window must show
+    // the page it showed. KK_LOOKSHOT_DIR=<dir> also saves a picture of the window in each look.
+    void lazyPagesSurviveTheLiveLookSwitch()
+    {
+        Project project;
+        SelectionModel selection;
+        ActionRegistry actions;
+        actions.loadDefaultKeymap();
+        registerStandardActions(actions);
+        theme::registerActions(actions);
+        AppContext ctx;
+        ctx.project = &project;
+        ctx.selection = &selection;
+        ctx.actions = &actions;
+        theme::setResolveLook(true);
+        MainWindowOptions options;
+        options.autosave = false;
+        options.lazyPages = true;
+        MainWindow window(ctx, options);
+        window.resize(1600, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(window.hasUnbuiltPages());
+        const QString dir = qEnvironmentVariable("KK_LOOKSHOT_DIR");
+        const auto shot = [&](const char* name) {
+            QTest::qWait(300);
+            if (!dir.isEmpty())
+                window.grab().save(QStringLiteral("%1/%2.png").arg(dir, QLatin1String(name)));
+        };
+        shot("resolve-start");
+        const auto switchTo = [&](bool resolve, const QString& scheme, const char* name,
+                                  const QString& page) {
+            if (!resolve)
+                theme::setColorScheme(scheme);
+            theme::setResolveLook(resolve);
+            if (!resolve)
+                theme::setColorScheme(scheme);
+            QTest::qWait(100);
+            // The queued rebuild ran; the pages still unbuilt are built one per turn again.
+            QVERIFY(QTest::qWaitFor([&] { return !window.hasUnbuiltPages(); }, 15000));
+            for (const char* id : {"media", "cut", "edit", "compositing", "color", "audio", "deliver"})
+                QVERIFY2(window.page(QLatin1String(id)), id);
+            QCOMPARE(window.currentPageId(), page);
+            QVERIFY(window.page(page)->isVisible());
+            shot(name);
+        };
+        switchTo(false, QStringLiteral("BreezeDark"), "breeze-dark", QStringLiteral("edit"));
+        QVERIFY(window.setCurrentPage(QStringLiteral("color")));
+        switchTo(false, QStringLiteral("BreezeLight"), "breeze-light-color-page", QStringLiteral("color"));
+        theme::setResolveLook(true);
+    }
+
     void panelTogglesFollowPage()
     {
-        Fixture f;
+        Fixture f(false);
         f.window->setCurrentPage(QStringLiteral("edit"));
         EditPage* edit = f.window->editPage();
         QAction* effects = f.action("view.toggle_effects");
@@ -173,6 +267,9 @@ private slots:
         QVERIFY(edit->isPanelVisible(PanelId::Effects));
         QVERIFY(effects->isChecked());
 
+        QVERIFY(!edit->isPanelVisible(PanelId::Inspector)); // closed by default
+        f.action("view.toggle_inspector")->trigger(); // show
+        QVERIFY(edit->isPanelVisible(PanelId::Inspector));
         f.action("view.toggle_inspector")->trigger(); // hide
         QVERIFY(!edit->isPanelVisible(PanelId::Inspector));
 
@@ -715,7 +812,7 @@ private slots:
     void spec24_25_resetUiLayout()
     {
         QSettings().clear();
-        Fixture f;
+        Fixture f(false); // the default layout: the Inspector closed
         f.window->resize(1920, 1080);
         f.window->show();
         QVERIFY(QTest::qWaitForWindowExposed(f.window.get()));
@@ -742,7 +839,7 @@ private slots:
         QVERIFY(!edit->isPanelVisible(PanelId::Mixer));
         QVERIFY(!f.action("view.toggle_mixer")->isChecked());
         QVERIFY(edit->isPanelVisible(PanelId::MediaPool));
-        QVERIFY(edit->isPanelVisible(PanelId::Inspector));
+        QVERIFY(!edit->isPanelVisible(PanelId::Inspector));
         for (qsizetype i = 0; i < defaults.size(); ++i)
             QVERIFY2(std::abs(row->sizes()[i] - defaults[i]) <= 3,
                 qPrintable(QString::number(row->sizes()[i])));
@@ -756,6 +853,59 @@ private slots:
                     .arg(row->sizes().first())
                     .arg(row->width())
                     .arg(row->sizes().last())));
+        f.window->close();
+        QSettings().clear();
+    }
+
+    /// Spec 167: Workspace > Layout Presets keeps the panels and sizes of every page under a
+    /// name; loading it brings them back; deleting removes it; the menus list the names.
+    void spec167_layoutPresets()
+    {
+        QSettings().clear();
+        Fixture f;
+        f.window->resize(1920, 1080);
+        f.window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(f.window.get()));
+        EditPage* edit = f.window->editPage();
+        QVERIFY(MainWindow::layoutPresetNames().isEmpty());
+        QVERIFY(!f.window->saveLayoutPreset(QStringLiteral("  ")));
+        QVERIFY(!f.window->loadLayoutPreset(QStringLiteral("Nothing")));
+
+        // Mixer shown + single viewer: a layout worth keeping (the names have a '/' and an accent).
+        for (const char* id : {"view.toggle_mixer", "view.single_viewer"})
+            f.action(id)->trigger();
+        QVERIFY(edit->isPanelVisible(PanelId::Mixer));
+        QVERIFY(edit->isSingleViewer());
+        QVERIFY(f.window->saveLayoutPreset(QStringLiteral("Mix / été")));
+        QVERIFY(f.window->saveLayoutPreset(QStringLiteral("Edit only")));
+        QCOMPARE(MainWindow::layoutPresetNames(),
+            (QStringList {QStringLiteral("Edit only"), QStringLiteral("Mix / été")}));
+
+        f.action("view.reset_ui_layout")->trigger();
+        QVERIFY(!edit->isPanelVisible(PanelId::Mixer));
+        QVERIFY(!edit->isSingleViewer());
+        QVERIFY(f.window->loadLayoutPreset(QStringLiteral("Mix / été")));
+        QVERIFY(edit->isPanelVisible(PanelId::Mixer));
+        QVERIFY(edit->isSingleViewer());
+        QVERIFY(f.action("view.toggle_mixer")->isChecked()); // the toggles follow
+
+        // The Workspace menu lists the names in Load and Delete.
+        QMenu* load = f.window->menuBar()->findChild<QMenu*>(QStringLiteral("menu:settings.layout_load"));
+        QMenu* remove = f.window->menuBar()->findChild<QMenu*>(QStringLiteral("menu:settings.layout_delete"));
+        QVERIFY(load);
+        QVERIFY(remove);
+        QVERIFY(f.action("settings.layout_save"));
+        emit load->aboutToShow();
+        QStringList shown;
+        for (QAction* a : load->actions())
+            shown << a->text();
+        QCOMPARE(shown, (QStringList {QStringLiteral("Edit only"), QStringLiteral("Mix / été")}));
+        emit remove->aboutToShow();
+        remove->actions().first()->trigger(); // "Edit only"
+        QCOMPARE(MainWindow::layoutPresetNames(), QStringList {QStringLiteral("Mix / été")});
+        QVERIFY(!MainWindow::deleteLayoutPreset(QStringLiteral("Edit only")));
+        QVERIFY(MainWindow::deleteLayoutPreset(QStringLiteral("Mix / été")));
+        QVERIFY(MainWindow::layoutPresetNames().isEmpty());
         f.window->close();
         QSettings().clear();
     }

@@ -13,20 +13,25 @@
 #include "media/MediaCache.h"
 #include "platform/DroppedFiles.h"
 #include "ui/common/ActionRegistry.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/AppContext.h"
 #include "ui/common/DragAndDrop.h"
 #include "ui/common/DragMime.h"
 #include "ui/common/Icons.h"
+#include "ui/common/StyleTokens.h"
+#include "ui/common/UiFonts.h"
 #include "ui/common/MediaManagement.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/PanelSplitter.h"
 #include "ui/common/SaveMediaCopy.h"
 #include "ui/common/SelectedRows.h"
+#include "ui/common/SmoothWheelScroller.h"
 #include "ui/mediapool/BinList.h"
 #include "ui/mediapool/MediaHoverPreview.h"
 #include "ui/mediapool/MediaPoolDelegate.h"
 #include "ui/mediapool/MediaPoolStripDelegate.h"
 
+#include <functional>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
@@ -35,6 +40,10 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QStyledItemDelegate>
+#include <QBoxLayout>
+#include <QEvent>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
@@ -65,12 +74,13 @@ constexpr char kViewModeKey[] = "mediaPool/viewMode";
 constexpr char kBinsVisibleKey[] = "mediaPool/binsVisible";
 constexpr char kColumnsKey[] = "mediaPool/columns"; ///< list of visible column keys
 constexpr char kThumbnailWidthKey[] = "mediaPool/thumbnailWidth"; ///< poster width, px
-constexpr int kDefaultThumbnailStep = 5;
+constexpr int kDefaultThumbnailStep = 1;
 static_assert(
     MediaPoolPanel::kThumbnailWidths[kDefaultThumbnailStep] == MediaPoolModel::kPosterSize.width());
-/// A wheel notch scrolls the grid / strips by one row at the system's default of 3 lines per
-/// notch (QApplication::wheelScrollLines(); QListView's own step is three whole rows).
-constexpr int kWheelDefaultLines = 3;
+/// Rows scrolled per wheel notch at the default 3 lines (SmoothWheelScroller).
+constexpr double kGridRowsPerNotch = 0.4;
+constexpr double kStripRowsPerNotch = 0.5;
+constexpr double kListRowsPerNotch = 3.0;
 constexpr int kWheelNotch = 120; ///< QWheelEvent::angleDelta() of one notch
 constexpr int kMaxHistory = 100; ///< bins kept in the Back / Forward history
 constexpr int kZoomSliderWidth = 70;
@@ -78,8 +88,8 @@ constexpr int kZoomSliderMinWidth = 30; ///< px; narrower than this the slider i
 constexpr int kSearchChrome = 56; ///< px: search icon, clear button and text margins
 /// Below this panel width the bins sidebar hides itself (unless the user chose explicitly), so
 /// the grid keeps at least two tile columns in the narrow Edit page column.
-constexpr int kAutoBinsMinWidth = 460;
-constexpr int kBinsWidth = 130;
+constexpr int kAutoBinsMinWidth = 380;
+constexpr int kBinsWidth = 140;
 constexpr int kItemsWidth = 400;
 constexpr int kGridSpacing = 4;
 constexpr int kStackGrid = 0;
@@ -171,12 +181,12 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
         auto* import = new QAction(icon(QStringLiteral("import")), tr("Import Media…"), this);
         import->setToolTip(tr("Import media into the current bin"));
         connect(import, &QAction::triggered, this, &MediaPoolPanel::importWithDialog);
-        addTitleBarAction(import);
+        m_importButton = addTitleBarAction(import);
     }
     auto* newBin = new QAction(icon(QStringLiteral("folder")), tr("New Bin"), this);
     connect(
         newBin, &QAction::triggered, this, [this] { createBin(tr("New Bin"), currentBinKey()); });
-    addTitleBarAction(newBin);
+    m_newBinButton = addTitleBarAction(newBin);
 
     // Options menu ("..." at the right of the title bar), as in Resolve: Live Media Preview,
     // on by default and remembered.
@@ -208,7 +218,11 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     layout->setSpacing(0);
     auto* toolbar = new QWidget;
     buildToolbar(toolbar);
-    layout->addWidget(toolbar);
+    // R21: the tool bar is its own 23 px row above the panel's title row.
+    if (style::resolveLook())
+        setToolRowContent(toolbar);
+    else
+        layout->addWidget(toolbar);
 
     m_bins = new BinList;
     m_bins->setObjectName(QStringLiteral("MediaPoolBins"));
@@ -237,7 +251,7 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     m_strip->setObjectName(QStringLiteral("MediaPoolStrip"));
     m_strip->setViewMode(QListView::ListMode);
     m_strip->setUniformItemSizes(true);
-    m_strip->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); // scrollByWheel()
+    m_strip->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); // SmoothWheelScroller
     m_strip->setResizeMode(QListView::Adjust);
     m_strip->setItemDelegate(new MediaPoolStripDelegate(
         [this](const QString& id) {
@@ -315,6 +329,17 @@ MediaPoolPanel::MediaPoolPanel(AppContext& ctx, QWidget* parent)
     for (QWidget* viewport :
         {m_grid->viewport(), m_list->viewport(), m_strip->viewport(), m_bins->viewport()})
         viewport->installEventFilter(this);
+    // Smooth wheel scrolling, the same in every view (spec 223.1).
+    m_list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_bins->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    new SmoothWheelScroller(
+        m_grid, [this] { return m_grid->gridSize().height(); }, kGridRowsPerNotch);
+    new SmoothWheelScroller(
+        m_strip, [] { return MediaPoolStripDelegate::rowHeight(); }, kStripRowsPerNotch);
+    new SmoothWheelScroller(
+        m_list, [this] { return std::max(1, m_list->sizeHintForRow(0)); }, kListRowsPerNotch);
+    new SmoothWheelScroller(
+        m_bins, [this] { return std::max(1, m_bins->sizeHintForRow(0)); }, kListRowsPerNotch);
     QHeaderView* header = m_list->header();
     header->setStretchLastSection(true);
     header->setSectionsMovable(true);
@@ -443,7 +468,7 @@ void MediaPoolPanel::buildToolbar(QWidget* host)
     m_toolbar = host;
     host->installEventFilter(this);
     auto* layout = new QHBoxLayout(host);
-    layout->setContentsMargins(6, 4, 6, 4);
+    layout->setContentsMargins(6, style::resolveLook() ? 0 : 4, 6, style::resolveLook() ? 0 : 4);
     layout->setSpacing(4);
     m_binsButton = new QToolButton(host);
     m_binsButton->setObjectName(QStringLiteral("MediaPoolShowBins"));
@@ -514,7 +539,7 @@ void MediaPoolPanel::buildToolbar(QWidget* host)
     // Sort menu (Resolve's media pool sorts the thumbnail view too, not only the list).
     auto* sortButton = new QToolButton(host);
     sortButton->setObjectName(QStringLiteral("MediaPoolSort"));
-    sortButton->setIcon(QIcon::fromTheme(QStringLiteral("view-sort")));
+    sortButton->setIcon(themeIcon(QStringLiteral("view-sort")));
     sortButton->setToolTip(tr("Sort media"));
     sortButton->setAutoRaise(true);
     sortButton->setPopupMode(QToolButton::InstantPopup);
@@ -749,12 +774,193 @@ void MediaPoolPanel::setCurrentBinKey(const QString& key)
     showBinKey(shown);
 }
 
+namespace {
+/// Bin rows of the Media page: 27 px high as in Resolve 21.
+class BinRowDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QSize size = QStyledItemDelegate::sizeHint(option, index);
+        size.setHeight(27);
+        return size;
+    }
+};
+} // namespace
+
+void MediaPoolPanel::setMediaPageLook(bool on)
+{
+    const bool first = on && !m_pageLook;
+    m_pageLook = on;
+    if (first) {
+        // One header like Resolve 21's: the bin list toggle, import and new bin at the left
+        // (over the bin list, so the title starts where the clips do), the title, then the
+        // search, filter, size and view controls, instead of a second row under the title.
+        auto* group = new QWidget;
+        auto* groupLayout = new QHBoxLayout(group);
+        groupLayout->setContentsMargins(0, 0, 0, 0);
+        groupLayout->setSpacing(4);
+        for (QWidget* w : {static_cast<QWidget*>(m_binsButton), static_cast<QWidget*>(m_importButton),
+                 static_cast<QWidget*>(m_newBinButton)}) {
+            if (w)
+                groupLayout->addWidget(w);
+        }
+        groupLayout->addStretch(1);
+        group->setFixedWidth(255);
+        addTitleBarLeadingWidget(group);
+        m_toolbar->layout()->setContentsMargins(0, 0, 0, 0);
+        m_toolbar->setMaximumHeight(22);
+        titleBarToolsLayout()->insertWidget(1, m_toolbar, 1);
+        setToolRowVisible(false); // the toolbar left its row
+        setTitleHeightOverride(24); // R21 Media page header; the Cut page look sets 30
+
+        // Sub-headers, 30 px: "Bins" with a plus over the bin list, the bin's name over the clips.
+        // Swaps splitter child @p index for a wrapper that stacks @p host over the old child.
+        auto wrapChild = [this](int index, QWidget* host) {
+            auto* wrap = new QWidget;
+            auto* box = new QVBoxLayout(wrap);
+            box->setContentsMargins(0, 0, 0, 0);
+            box->setSpacing(0);
+            box->addWidget(host);
+            QWidget* body = m_splitter->replaceWidget(index, wrap);
+            box->addWidget(body, 1);
+            body->show();
+        };
+        auto* binsHeader = new QWidget;
+        binsHeader->setFixedHeight(30);
+        auto* binsLayout = new QHBoxLayout(binsHeader);
+        binsLayout->setContentsMargins(10, 0, 0, 0);
+        binsLayout->setSpacing(8);
+        auto* binsIcon = new QToolButton;
+        binsIcon->setIcon(icon(QStringLiteral("folder")));
+        binsIcon->setAutoRaise(true);
+        binsIcon->setEnabled(false);
+        binsLayout->addWidget(binsIcon);
+        auto* binsLabel = new QLabel(tr("Bins"));
+        uifonts::bindLabel(binsLabel, uifonts::Role::Body);
+        binsLayout->addWidget(binsLabel, 1);
+        auto* plus = new QToolButton;
+        plus->setIcon(icon(QStringLiteral("add")));
+        plus->setToolTip(tr("New Bin"));
+        plus->setAutoRaise(true);
+        connect(plus, &QToolButton::clicked, this, [this] { createBin(tr("New Bin"), currentBinKey()); });
+        binsLayout->addWidget(plus);
+        auto* crumb = new QWidget;
+        crumb->setFixedHeight(30);
+        auto* crumbLayout = new QHBoxLayout(crumb);
+        crumbLayout->setContentsMargins(8, 0, 8, 0);
+        m_crumb = new QLabel;
+        uifonts::bindLabel(m_crumb, uifonts::Role::Body);
+        crumbLayout->addWidget(m_crumb, 1);
+        wrapChild(0, binsHeader);
+        wrapChild(1, crumb);
+        m_bins->setItemDelegate(new BinRowDelegate(m_bins));
+    }
+    if (on && m_splitter) {
+        // 250 px of 1500 (the left column of the page at 1920 px); other widths scale.
+        m_splitter->setStretchFactor(0, 0);
+        m_splitter->setSizes({250, 1250});
+    }
+    applyPageLook();
+}
+
+namespace {
+/// Calls @p fn whenever the watched widget is shown or hidden.
+class VisibilityRelay : public QObject
+{
+public:
+    VisibilityRelay(QWidget* watched, std::function<void(bool)> fn)
+        : QObject(watched)
+        , m_fn(std::move(fn))
+    {
+        watched->installEventFilter(this);
+    }
+    bool eventFilter(QObject* o, QEvent* e) override
+    {
+        if (e->type() == QEvent::Show || e->type() == QEvent::Hide)
+            m_fn(e->type() == QEvent::Show);
+        return QObject::eventFilter(o, e);
+    }
+
+private:
+    std::function<void(bool)> m_fn;
+};
+} // namespace
+
+void MediaPoolPanel::setCutPageLook(bool on)
+{
+    m_cutLook = on;
+    if (!on)
+        return;
+    setMediaPageLook(true);
+    m_binsAuto = false;
+    m_bins->hide();
+    m_binsButton->setChecked(false);
+    if (m_splitter)
+        m_splitter->widget(0)->hide(); // the "Bins" header with the list
+    applyThumbnailStep(nearestThumbnailStep(105), false);
+    setTitleHeightOverride(30);
+    // The search field would be squeezed in the 960 px header: a search button stands in for
+    // it and the field takes its place while it has text or the focus.
+    if (m_search && m_toolbar && !m_searchButton) {
+        auto* box = qobject_cast<QBoxLayout*>(m_toolbar->layout());
+        const int at = box ? box->indexOf(m_search) : -1;
+        if (at >= 0) {
+            m_searchButton = new QToolButton(m_toolbar);
+            m_searchButton->setObjectName(QStringLiteral("MediaPoolSearchButton"));
+            m_searchButton->setIcon(icon(QStringLiteral("search")));
+            m_searchButton->setToolTip(tr("Search media"));
+            m_searchButton->setAutoRaise(true);
+            box->insertWidget(at, m_searchButton);
+            m_search->setMinimumWidth(150);
+            m_search->hide();
+            connect(m_searchButton, &QToolButton::clicked, this, [this] {
+                m_search->show();
+                m_search->setFocus();
+            });
+            connect(m_search, &QLineEdit::editingFinished, this, [this] {
+                if (m_search->text().isEmpty())
+                    m_search->hide();
+            });
+            new VisibilityRelay(m_search, [this](bool shown) { m_searchButton->setVisible(!shown); });
+        }
+    }
+}
+
+void MediaPoolPanel::applyPageLook()
+{
+    if (!m_pageLook || !style::resolveLook())
+        return;
+    QPalette pal = QApplication::palette();
+    const QColor window = pal.color(QPalette::Window);
+    pal.setColor(QPalette::Base, window);
+    pal.setColor(QPalette::AlternateBase, window.lighter(104));
+    pal.setColor(QPalette::Highlight, window.darker(165));
+    pal.setColor(QPalette::HighlightedText, pal.color(QPalette::Text));
+    for (QWidget* view : {static_cast<QWidget*>(m_bins), static_cast<QWidget*>(m_grid),
+             static_cast<QWidget*>(m_list), static_cast<QWidget*>(m_strip)})
+        view->setPalette(pal);
+    const QTreeWidgetItem* item = m_bins->itemForKey(currentBinKey());
+    setTitle(item ? item->text(0) : tr("Master"));
+    if (m_crumb)
+        m_crumb->setText(title());
+}
+
+void MediaPoolPanel::changeEvent(QEvent* event)
+{
+    PanelFrame::changeEvent(event);
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::ApplicationPaletteChange)
+        applyPageLook();
+}
+
 void MediaPoolPanel::showBinKey(const QString& key)
 {
     if (key == m_proxy->bin())
         return;
     m_proxy->setBin(key);
     applyBinView();
+    applyPageLook();
     if (m_recordHistory)
         recordHistory(key);
 }
@@ -888,33 +1094,10 @@ void MediaPoolPanel::zoomByWheel(const QWheelEvent* event)
     zoomThumbnails(steps);
 }
 
-bool MediaPoolPanel::scrollByWheel(QAbstractItemView* view, const QWheelEvent* event)
-{
-    // Ctrl / Shift (page steps) and Alt (horizontal) keep Qt's handling.
-    if (event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier))
-        return false;
-    const QPoint pixels = event->pixelDelta();
-    const QPoint angle = event->angleDelta();
-    if (pixels.y() == 0 && angle.y() == 0)
-        return false; // horizontal
-    const int row
-        = view == m_grid ? m_grid->gridSize().height() : MediaPoolStripDelegate::rowHeight();
-    // Touchpads report pixels: follow the fingers. Wheels: one row per notch, scaled by the
-    // system's lines-per-notch setting (a third of a row felt far slower than the touchpad).
-    const double lines = std::max(1, QApplication::wheelScrollLines());
-    double delta = pixels.y() != 0
-        ? double(pixels.y())
-        : angle.y() * double(row) * (lines / kWheelDefaultLines) / kWheelNotch;
-    delta += m_wheelRemainder;
-    const int scroll = int(delta);
-    m_wheelRemainder = delta - scroll;
-    QScrollBar* bar = view->verticalScrollBar();
-    bar->setValue(bar->value() - scroll);
-    return true;
-}
-
 void MediaPoolPanel::setSearchText(const QString& text)
 {
+    if (!text.isEmpty())
+        m_search->show(); // a collapsed field (Cut page look)
     m_search->setText(text); // textChanged updates the proxy
 }
 
@@ -1054,6 +1237,10 @@ void MediaPoolPanel::setBinsVisible(bool visible)
     m_binsAuto = false;
     m_bins->setVisible(visible);
     m_binsButton->setChecked(visible);
+    if (m_cutLook && m_splitter) {
+        m_splitter->widget(0)->setVisible(visible);
+        return; // the Edit page's choice stays as it was
+    }
     if (m_ctx.actions && m_ctx.actions->contains(QStringLiteral("view.show_bin_list")))
         m_ctx.actions->action(QStringLiteral("view.show_bin_list"))->setChecked(visible);
     QSettings().setValue(QLatin1String(kBinsVisibleKey), visible);
@@ -1093,7 +1280,12 @@ void MediaPoolPanel::fitZoomSlider()
     const int searchNeed
         = m_search->fontMetrics().horizontalAdvance(m_search->placeholderText()) + kSearchChrome;
     // Items plus the slider, each separated by the spacing.
-    const int room = m_toolbar->width() - others - items * spacing - searchNeed - spacing;
+    // In the tool row (Kinoklip look) the bar is laid out one event after the panel, so the
+    // panel's own width is the reliable one.
+    const bool inToolRow = m_toolbar->parentWidget()
+        && m_toolbar->parentWidget()->objectName() == QLatin1String("PanelToolRow");
+    const int avail = inToolRow ? width() : m_toolbar->width();
+    const int room = avail - others - items * spacing - searchNeed - spacing;
     const bool fits = room >= kZoomSliderMinWidth;
     if (fits)
         m_zoomSlider->setFixedWidth(std::min(kZoomSliderWidth, room));
@@ -1236,17 +1428,13 @@ bool MediaPoolPanel::eventFilter(QObject* watched, QEvent* event)
             return true;
         }
     }
-    if (event->type() == QEvent::Wheel
-        && (watched == m_grid->viewport() || watched == m_strip->viewport())) {
+    if (event->type() == QEvent::Wheel && watched == m_grid->viewport()) {
+        // Plain wheel scrolling is SmoothWheelScroller's (it passes Ctrl on).
         const auto* wheel = static_cast<QWheelEvent*>(event);
-        if (watched == m_grid->viewport() && (wheel->modifiers() & Qt::ControlModifier)) {
+        if (wheel->modifiers() & Qt::ControlModifier) {
             zoomByWheel(wheel);
             return true;
         }
-        if (scrollByWheel(
-                watched == m_grid->viewport() ? static_cast<QAbstractItemView*>(m_grid) : m_strip,
-                wheel))
-            return true;
     }
     if (watched == m_grid->viewport() && event->type() == QEvent::MouseButtonDblClick) {
         const auto* mouse = static_cast<QMouseEvent*>(event);

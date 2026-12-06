@@ -1466,6 +1466,31 @@
       "contexts": [
         "action:settings.plugins"
       ]
+    },
+    {
+      "id": "follow-a-person-with-magic-mask",
+      "title": "Grade a person or object with Magic Mask",
+      "file": "follow-a-person-with-magic-mask.md",
+      "summary": "Click on a person or object, follow it through the clip with a local AI model and grade only that subject.",
+      "keywords": [
+        "magic mask",
+        "mask",
+        "rotoscope",
+        "rotoscoping",
+        "ai",
+        "track",
+        "follow",
+        "person",
+        "object",
+        "subject",
+        "segment",
+        "sam",
+        "mobilesam",
+        "isolate"
+      ],
+      "contexts": [
+        "panel:color_magic_mask"
+      ]
     }
   ]
 }

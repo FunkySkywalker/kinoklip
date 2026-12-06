@@ -216,6 +216,21 @@ private slots:
         QVERIFY(std::abs(ml - kAmp / 2) < 1e-3 && std::abs(mr - kAmp / 2) < 1e-3);
     }
 
+    // Discord report: a mono track panned 100 % right showed a dead meter (it read the left side).
+    void monoTrackMeterShowsTheSignalAtAnyPan()
+    {
+        TimelineData tl = timeline(QStringLiteral("sine"));
+        QVERIFY(mixerops::setTrackMono(tl, tl.audioTracks[0].id, true));
+        for (const double pan : {-1.0, 0.0, 0.99, 1.0}) {
+            tl.audioTracks[0].mix.strip.pan = pan;
+            MixLevels levels;
+            render(tl, 0, 24000, &levels);
+            const ChannelLevel* a1 = levels.tracks.find(tl.audioTracks[0].id);
+            QVERIFY(a1 && a1->mono);
+            QVERIFY2(a1->peak[0] > 0.1f, qPrintable(QString::number(pan)));
+        }
+    }
+
     void eqAndDynamicsInTheMix()
     {
         TimelineData tl = timeline();

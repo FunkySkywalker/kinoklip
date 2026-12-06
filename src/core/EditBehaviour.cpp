@@ -36,9 +36,9 @@ EditBehaviour EditBehaviour::fromSettings()
     b.trimToolSlideInNameBar = flag("edit/trimToolSlideInNameBar", b.trimToolSlideInNameBar);
     b.timelineTabs = flag("edit/timelineTabs", b.timelineTabs);
     // Same key and values as prefs::kZoomAnchor / prefs::zoomAroundMouse().
-    b.zoomAnchor = s.value(QStringLiteral("edit/zoomAnchor")).toString() == QLatin1String("mouse")
-        ? ZoomAnchor::Cursor
-        : ZoomAnchor::Playhead;
+    b.zoomAnchor = s.value(QStringLiteral("edit/zoomAnchor")).toString() == QLatin1String("playhead")
+        ? ZoomAnchor::Playhead
+        : ZoomAnchor::Cursor;
     b.wheelScheme
         = s.value(QStringLiteral("edit/wheelScheme")).toString() == QLatin1String("classic")
         ? WheelScheme::Classic

@@ -8,9 +8,12 @@
 #include <QStringList>
 
 class QSplitter;
+class QAction;
 class QToolButton;
 
 namespace kk {
+
+class PanelFrame;
 
 class ActionRegistry;
 struct AppContext;
@@ -115,14 +118,15 @@ private:
 
     AppContext& m_ctx;
     CompSession* m_session = nullptr;
-    QToolButton* m_renderSavers = nullptr;
-    QToolButton* m_savePreset = nullptr; ///< "Save Transition Preset", enabled for a transition
+    QAction* m_renderSavers = nullptr;
+    QAction* m_savePreset = nullptr; ///< "Save Transition Preset", enabled for a transition
     quint64 m_pendingTransitionClip = 0; ///< openTransition() before the page was shown
     bool m_pendingTransitionTail = false;
     CompViewer* m_left = nullptr;
     CompViewer* m_right = nullptr;
     CompTransport* m_transport = nullptr;
     NodeEditor* m_editor = nullptr;
+    PanelFrame* m_nodesFrame = nullptr;
     QWidget* m_nodeArea = nullptr; ///< tool bar + node editor (the "Nodes" panel)
     CompInspector* m_inspector = nullptr;
     NodeLibraryPanel* m_library = nullptr;

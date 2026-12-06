@@ -83,7 +83,7 @@ private slots:
         }
         QCOMPARE(font(Role::Body, Choice::Resolve, base).pointSizeF(), 9.0);
         QCOMPARE(font(Role::Body, Choice::Resolve, base).weight(), QFont::Medium);
-        QCOMPARE(font(Role::PanelTitle, Choice::Resolve, base).weight(), QFont::Medium);
+        QCOMPARE(font(Role::PanelTitle, Choice::Resolve, base).weight(), QFont::Bold); // R21 panel titles: bold (ink density 1.55x of Medium)
         QCOMPARE(font(Role::PanelTitle, Choice::Resolve, base).pointSizeF(), 9.75);
         QCOMPARE(font(Role::Small, Choice::Resolve, base).pointSizeF(), 8.25);
         QCOMPARE(font(Role::Ruler, Choice::Resolve, base).pointSizeF(), 7.5); // 10 px

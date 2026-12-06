@@ -74,6 +74,7 @@ Menu fileMenu()
             A("file.import_media_folder", "Media Folder…"),
             A("file.import_timeline", "Timeline…"),
             A("file.import_subtitle", "Subtitles…"),
+            A("file.import_metadata", "Metadata To Media Pool…"),
         }),
         M("Export", {
             A("file.export_edl", "Timeline as EDL…"),
@@ -81,12 +82,17 @@ Menu fileMenu()
             S(),
             A("file.export_markers_edl", "Markers as EDL…"),
             A("file.export_markers_csv", "Markers as CSV…"),
+            S(),
+            A("file.export_metadata", "Metadata From Media Pool…"),
         }),
         M("Project Tools", {
             A("file.pack_project", "Pack…"),
             A("file.unpack_project", "Unpack…"),
             A("file.compact_project", "Compact…"),
             A("file.verify_project", "Verify Project File"),
+            S(),
+            A("file.export_archive", "Export Project Archive…"),
+            A("file.restore_archive", "Restore Project Archive…"),
             S(),
             A("mediapool.remove_unused", "Remove Unused Clips…"),
             S(),
@@ -164,10 +170,13 @@ Menu viewMenu()
             A("view.toggle_edit_index"),
             A("view.toggle_keyframes"),
             S(),
-            A("view.toggle_clips"),
-            A("view.toggle_nodes"),
-            A("view.toggle_gallery"),
-            A("view.toggle_scopes"),
+            M("Color Page", {
+                A("view.toggle_clips"),
+                A("view.toggle_nodes"),
+                A("view.toggle_gallery"),
+                A("view.show_luts"),
+                A("view.toggle_scopes"),
+            }),
         }),
         M("Viewer", {
             A("view.single_viewer", "Single Viewer"),
@@ -235,7 +244,24 @@ Menu viewMenu()
         S(),
         A("view.fullscreen", "Full Screen Window"),
         A("view.reset_ui_layout", "Reset Layout"),
+        M("Layout Presets", {
+            A("settings.layout_save", "Save Layout as Preset…"),
+            C("settings.layout_load", "Load Layout Preset"),
+            C("settings.layout_delete", "Delete Layout Preset"),
+        }),
+        S(),
+        M("Page Bar", {
+            A("view.show_page_navigation", "Show Page Navigation"),
+            S(),
+            A("view.page_bar_labels", "Icons and Labels"),
+            A("view.page_bar_icons", "Icons Only"),
+            S(),
+            A("view.page_bar_bottom", "Bar at the Bottom"),
+            A("view.page_bar_menu", "Switcher in the Menu Bar"),
+        }),
         M("Look", {
+            A("view.resolve_look", "Resolve Look"),
+            S(),
             C("settings.color_scheme", "Colour Scheme"),
             C("settings.style", "Widget Style"),
         }),
@@ -272,6 +298,9 @@ Menu timelineMenu()
             A("timeline.add_subtitle_track", "Add Subtitle Track"),
             S(),
             A("timeline.delete_empty_tracks", "Delete Empty Tracks"),
+            S(),
+            A("timeline.bounce_mix", "Bounce Mix to Track"),
+            A("timeline.bounce_tracks", "Bounce Selected Tracks"),
         }),
         M("Timelines", {
             A("timeline.new", "New Timeline…"),
@@ -466,6 +495,8 @@ Menu trimMenu()
             A("trim.select_nearest_edit", "Select Nearest"),
             A("trim.cycle_edit", "Cycle Side"),
         }),
+        S(),
+        A("trim.trim_editor", "Trim Editor…"),
     });
 }
 

@@ -119,9 +119,9 @@ private slots:
         QCOMPARE(rows[2].ref, (TrackRef {TrackType::Video, 0})); // V1 next to the divider
         QCOMPARE(rows[3].ref, (TrackRef {TrackType::Audio, 0})); // A1 below the divider
         QCOMPARE(rows[4].height, 80);
-        QCOMPARE(rows[3].top, 3 * kDefaultVideoHeight + kSectionGap);
+        QCOMPARE(rows[3].top, kTrackTopPad + 3 * kDefaultVideoHeight + kSectionGap);
         QCOMPARE(
-            L.contentHeight(), 3 * kDefaultVideoHeight + kSectionGap + kDefaultAudioHeight + 80);
+            L.contentHeight(), kTrackTopPad + 3 * kDefaultVideoHeight + kSectionGap + kDefaultAudioHeight + 80);
         // Content fits: the divider is centred in the row area.
         const int area = L.rowAreaHeight();
         QCOMPARE(L.dividerY(), kRulerHeight + area / 2);
@@ -145,7 +145,7 @@ private slots:
         QCOMPARE(L.verticalOffset(), 0);
         QVERIFY(L.maxScrollY() > 0);
         L.setScrollY(40);
-        QCOMPARE(L.rowRect(0).top(), kRulerHeight - 40);
+        QCOMPARE(L.rowRect(0).top(), kRulerHeight + kTrackTopPad - 40);
         QCOMPARE(L.rowAtY(kRulerHeight), 0);
         L.setScrollY(100000);
         QCOMPARE(L.scrollY(), L.maxScrollY());

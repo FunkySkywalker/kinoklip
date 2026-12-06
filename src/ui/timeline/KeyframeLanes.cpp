@@ -127,9 +127,9 @@ void KeyframeLanes::placeOpenPanelButton(
     int x = int(x1) + kOpenPanelGap;
     if (x + b->width() > m_viewport->width())
         x = int(x0) - kOpenPanelGap - b->width();
-    x = std::max(x, kHeaderWidth + kOpenPanelGap);
+    x = std::max(x, defaultHeaderWidth() + kOpenPanelGap);
     const int y = lane.top() + kButtonGap * 2;
-    if (y < kRulerHeight || y + b->height() > m_viewport->height()) {
+    if (y < rulerHeight() || y + b->height() > m_viewport->height()) {
         b->hide();
         return;
     }
@@ -284,7 +284,7 @@ void KeyframeLanes::syncGeometry()
                 l.keys = new KeyframeTrackWidget(m_ctx, m_timeMap, id, m_viewport);
                 setupLaneWidget(l.keys, id);
             }
-            l.keys->placeLane(QRect(lane.left(), lane.top(), lane.width(), keysH), kRulerHeight);
+            l.keys->placeLane(QRect(lane.left(), lane.top(), lane.width(), keysH), rulerHeight());
             l.keys->update();
         } else if (l.keys) {
             l.keys->deleteLater();
@@ -297,7 +297,7 @@ void KeyframeLanes::syncGeometry()
             }
             l.curves->placeLane(
                 QRect(lane.left(), lane.top() + keysH, lane.width(), lane.height() - keysH),
-                kRulerHeight);
+                rulerHeight());
             l.curves->update();
         } else if (l.curves) {
             l.curves->deleteLater();
@@ -322,7 +322,7 @@ CurveEditorWidget* KeyframeLanes::curveWidget(quint64 clipId) const
 std::pair<QRect, QRect> KeyframeLanes::clipButtonRects(int row, const ClipData& clip) const
 {
     const QRectF r = m_layout.clipRect(row, clip);
-    const double left = std::max(r.left(), double(kHeaderWidth));
+    const double left = std::max(r.left(), double(defaultHeaderWidth()));
     const double right = std::min(r.right(), double(m_layout.viewSize().width()));
     if (right - left < kMinClipWidthForButtons || r.height() < kMinClipHeightForButtons)
         return {};
@@ -343,7 +343,7 @@ void KeyframeLanes::paintClipButtons(QPainter& p) const
     p.setRenderHint(QPainter::Antialiasing, true);
     for (int row = 0; row < int(rows.size()); ++row) {
         const QRect rr = m_layout.rowRect(row);
-        if (rr.bottom() < kRulerHeight || rr.top() > m_layout.viewSize().height())
+        if (rr.bottom() < rulerHeight() || rr.top() > m_layout.viewSize().height())
             continue;
         const TrackData* track = data.track(rows[size_t(row)].ref);
         if (!track)
@@ -356,7 +356,7 @@ void KeyframeLanes::paintClipButtons(QPainter& p) const
             if (!keysOpen && !curvesOpen && !clipIsAnimated(clip))
                 continue;
             const auto [keys, curves] = clipButtonRects(row, clip);
-            if (keys.isEmpty() || keys.top() < kRulerHeight)
+            if (keys.isEmpty() || keys.top() < rulerHeight())
                 continue;
             for (const bool isCurve : {false, true}) {
                 const QRect b = isCurve ? curves : keys;

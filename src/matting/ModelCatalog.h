@@ -53,7 +53,7 @@ bool removeModel(const ModelInfo& model);
 [[nodiscard]] QString sha256OfFile(const QString& path);
 
 /// The only URLs a model may be fetched from: HTTPS on the hosts GitHub serves release assets
-/// from. Anything else (plain HTTP, other hosts) is refused, also after a redirect.
+/// from, and Hugging Face for Magic Mask's models. Anything else (plain HTTP, other hosts) is refused, also after a redirect.
 [[nodiscard]] bool isAllowedDownloadUrl(const QUrl& url);
 
 /// Checks the finished download @p partPath against @p model (size, SHA-256) and moves it to

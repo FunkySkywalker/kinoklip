@@ -8,10 +8,17 @@
 #include "playback/PlaybackEngine.h"
 #include "ui/common/AppContext.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
+#include "ui/common/TimecodeFormat.h"
 #include "ui/common/UiAnimation.h"
+#include "ui/common/UiFonts.h"
 #include "ui/timeline/TimelinePainter.h"
 
+#include "ui/common/ActionRegistry.h"
+#include "ui/common/Icons.h"
+
 #include <QMouseEvent>
+#include <QToolButton>
 #include <QPainter>
 
 #include <algorithm>
@@ -21,13 +28,20 @@ namespace kk {
 
 namespace {
 
-constexpr int kRulerHeight = 14; ///< tick strip at the top
-constexpr int kSidePadding = 6; ///< px left and right of the timeline
+// Resolve 21 (1920 px): ruler 20 px, a 233 px left column (tool area 203 + track names 30),
+// the playhead at 01:00:00:00 14 px right of it, lanes 22 px apart.
+// Without the Resolve look the overview is the older one: a 14 px ruler, 6 px side padding, no
+// left column, video rows over compact audio rows.
+constexpr int kNameColumn = 30; ///< the track names, at the right end of the left column
+constexpr int kMaxLane = 22; ///< px pitch of the rows at most
+constexpr double kAudioShare = 0.35; ///< of the track area for audio (classic look)
+constexpr int kRowGap = 1;
+int rulerHeight() { return style::resolveLook() ? 20 : 14; } ///< tick strip at the top
+int gutter() { return style::resolveLook() ? 233 : 0; } ///< left column with the track names
+int sidePadding() { return style::resolveLook() ? 14 : 6; } ///< px left of the first and right of the last frame
 constexpr double kEndMargin = 0.03; ///< extra width after the last frame (share of the length)
 constexpr int kMinSeconds = 10; ///< an empty or short timeline still spans this much
 constexpr int kTargetTicks = 12; ///< about this many ruler ticks across the width
-constexpr double kAudioShare = 0.35; ///< of the track area for audio (compact)
-constexpr int kRowGap = 1;
 constexpr int kGlideFrameMs = 16; ///< repaint interval while the playhead glides
 
 /// Tick spacing in seconds: the first "nice" step giving at most kTargetTicks ticks.
@@ -62,6 +76,19 @@ CutOverview::CutOverview(AppContext& ctx, QWidget* parent)
             m_glideTimer.stop();
         update();
     });
+    // The left column's tool icons (Resolve 21 puts three of them over the track names).
+    for (const char* id : {"timeline.snapping", "timeline.linked_selection", "tool.trim"}) {
+        if (!style::resolveLook() || !ctx.actions || !ctx.actions->contains(QLatin1String(id)))
+            continue;
+        auto* b = new QToolButton(this);
+        b->setObjectName(QStringLiteral("CutOverviewButton_") + QLatin1String(id));
+        b->setDefaultAction(ctx.actions->action(QLatin1String(id)));
+        b->setAutoRaise(true);
+        b->setFocusPolicy(Qt::NoFocus);
+        b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        b->setIconSize(QSize(22, 22));
+        m_tools.append(b);
+    }
     connect(ctx.project, &Project::activeTimelineChanged, this, qOverload<>(&QWidget::update));
     connect(SchemeColorsNotifier::instance(), &SchemeColorsNotifier::changed, this,
         qOverload<>(&QWidget::update));
@@ -96,15 +123,27 @@ int64_t CutOverview::visibleFrames() const
 
 double CutOverview::frameToX(double frame) const
 {
-    const double width = std::max(1, this->width() - 2 * kSidePadding);
-    return kSidePadding + frame * width / double(visibleFrames());
+    const double width = std::max(1, this->width() - gutter() - 2 * sidePadding());
+    return gutter() + sidePadding() + frame * width / double(visibleFrames());
 }
 
 int64_t CutOverview::xToFrame(double x) const
 {
-    const double width = std::max(1, this->width() - 2 * kSidePadding);
-    const double frame = (x - kSidePadding) * double(visibleFrames()) / width;
+    const double width = std::max(1, this->width() - gutter() - 2 * sidePadding());
+    const double frame = (x - gutter() - sidePadding()) * double(visibleFrames()) / width;
     return std::max<int64_t>(0, int64_t(std::floor(frame)));
+}
+
+void CutOverview::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    // Three buttons spread over the 203 px tool area, centred on the lanes.
+    const int n = int(m_tools.size());
+    for (int i = 0; i < n; ++i) {
+        const QSize size(36, 36);
+        const int x = (gutter() - kNameColumn) * (2 * i + 1) / (2 * n) - size.width() / 2;
+        m_tools[i]->setGeometry(QRect(QPoint(x, (height() + rulerHeight() - size.height()) / 2), size));
+    }
 }
 
 void CutOverview::paintEvent(QPaintEvent*)
@@ -116,19 +155,108 @@ void CutOverview::paintEvent(QPaintEvent*)
     p.fillRect(rect(), sc.lane);
 
     // Ruler with second ticks.
-    const QRect ruler(0, 0, width(), kRulerHeight);
+    const QRect ruler(gutter(), 0, width() - gutter(), rulerHeight());
     p.fillRect(ruler, sc.ruler);
+    const bool r21 = style::resolveLook();
+    if (r21) {
+        p.fillRect(QRect(0, 0, gutter(), height()), sc.window);
+        p.fillRect(QRect(gutter() - 1, 0, 1, height()), sc.shadow);
+    }
     const double fps = d.fps.toDouble() > 0 ? d.fps.toDouble() : 25.0;
     const double seconds = double(visibleFrames()) / fps;
     const int step = tickSeconds(seconds);
     p.setPen(sc.grid);
     for (int s = 0; s <= int(seconds); s += step) {
         const int x = int(std::lround(frameToX(s * fps)));
-        p.drawLine(x, kRulerHeight - 5, x, kRulerHeight - 1);
+        p.drawLine(x, rulerHeight() - (r21 ? 7 : 5), x, rulerHeight() - 1);
+    }
+    p.setFont(uifonts::font(uifonts::Role::Ruler));
+    p.setPen(sc.textDim);
+    const QFontMetrics fm(p.font());
+    int lastLabelEnd = gutter();
+    for (int s = 0; r21 && s <= int(seconds); s += step) { // tick labels: the Resolve look
+        const int x = int(std::lround(frameToX(s * fps))) + 4;
+        const QString label = timecode::format(int64_t(std::llround(s * fps)), d.fps);
+        if (x < lastLabelEnd + 8)
+            continue;
+        p.drawText(x, rulerHeight() - 7, label);
+        lastLabelEnd = x + fm.horizontalAdvance(label);
     }
 
-    // Tracks: video rows (V(n) at the top) share most of the height, audio rows the rest.
-    const int top = kRulerHeight + 2;
+    // Tracks: the video rows, V(n) at the top, 22 px apart like Resolve's overview; the audio
+    // rows are left out (the detail timeline shows them).
+    if (!r21) {
+        paintClassicTracks(p);
+    } else {
+    const int top = rulerHeight() + 13;
+    const int area = std::max(1, height() - top - 12);
+    const int videoCount = int(d.videoTracks.size());
+    const double videoRow = videoCount > 0 ? std::min<double>(kMaxLane, double(area) / videoCount) : 0.0;
+    p.setRenderHint(QPainter::Antialiasing, true);
+    for (int i = videoCount - 1; i >= 0; --i) {
+        const TrackData& track = d.videoTracks[size_t(i)];
+        const double y = top + (videoCount - 1 - i) * videoRow;
+        // Track name in the left column.
+        p.setFont(uifonts::font(uifonts::Role::Tiny));
+        p.setPen(track.enabled ? sc.textDim : sc.textDisabled);
+        p.drawText(QRectF(gutter() - kNameColumn, y, kNameColumn, videoRow),
+            Qt::AlignCenter, QStringLiteral("V%1").arg(i + 1));
+        for (const ClipData& c : track.clips) {
+            const MediaItem* item = c.mediaId.isEmpty() ? nullptr : pool->item(c.mediaId);
+            QColor fill = TimelinePainter::clipColor(c, TrackType::Video, item);
+            if (!c.enabled)
+                fill = mixColors(fill, sc.lane, 0.6);
+            const double x0 = frameToX(double(c.start)) + 0.5;
+            const double x1 = std::max(x0 + 2.0, frameToX(double(c.end())) - 0.5);
+            const QRectF r(x0, y + 2, x1 - x0, videoRow - 5);
+            p.setPen(QPen(fill.darker(125), 1));
+            p.setBrush(fill);
+            p.drawRoundedRect(r, 3, 3);
+        }
+    }
+    p.setRenderHint(QPainter::Antialiasing, false);
+    }
+
+    // The lower timeline's range.
+    if (m_detailLast > m_detailFirst) {
+        const double x0 = frameToX(m_detailFirst);
+        const double x1 = frameToX(m_detailLast);
+        const QRectF band(x0, 1, std::max(2.0, x1 - x0), height() - 2);
+        p.setClipRect(QRect(gutter(), 0, width() - gutter(), height()));
+        p.fillRect(band, withAlpha(sc.focus, r21 ? 16 : 40));
+        p.setPen(QPen(r21 ? withAlpha(sc.focus, 110) : sc.focus, 1));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(band);
+    }
+
+    // In / out marks and the playhead.
+    p.setPen(QPen(sc.playhead, 1, Qt::DashLine));
+    for (const int64_t mark : {d.markIn, d.markOut}) {
+        if (mark >= 0) {
+            const int x = int(std::lround(frameToX(double(mark))));
+            p.drawLine(x, 0, x, height());
+        }
+    }
+    const double px
+        = frameToX(m_glide.frame(m_ctx.project->timeline()->playhead(), uianim::nowMs()));
+    p.setPen(QPen(sc.playhead, 2));
+    p.drawLine(QPointF(px, 0), QPointF(px, height()));
+    // Head in the ruler: the part to grab for an audible scrub (spec 1.28).
+    const QPointF head[3] = {{px - 5, 0}, {px + 5, 0}, {px, rulerHeight() - 3.0}};
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setPen(sc.playhead.darker(140));
+    p.setBrush(sc.playhead);
+    p.drawConvexPolygon(head, 3);
+}
+
+/// Tracks of the overview without the Resolve look: video rows (V(n) at the top) share most of
+/// the height, audio rows the rest.
+void CutOverview::paintClassicTracks(QPainter& p) const
+{
+    const SchemeColors& sc = schemeColors();
+    const TimelineData& d = m_ctx.project->timeline()->data();
+    const MediaPool* pool = m_ctx.project->mediaPool();
+    const int top = rulerHeight() + 2;
     const int area = std::max(0, height() - top - 2);
     const int videoCount = int(d.videoTracks.size());
     const int audioCount = int(d.audioTracks.size());
@@ -160,36 +288,6 @@ void CutOverview::paintEvent(QPaintEvent*)
         const double y = top + videoArea + i * audioRow;
         paintTrack(d.audioTracks[size_t(i)], TrackType::Audio, y, audioRow);
     }
-
-    // The lower timeline's range.
-    if (m_detailLast > m_detailFirst) {
-        const double x0 = frameToX(m_detailFirst);
-        const double x1 = frameToX(m_detailLast);
-        const QRectF band(x0, 1, std::max(2.0, x1 - x0), height() - 2);
-        p.fillRect(band, withAlpha(sc.focus, 40));
-        p.setPen(QPen(sc.focus, 1));
-        p.setBrush(Qt::NoBrush);
-        p.drawRect(band);
-    }
-
-    // In / out marks and the playhead.
-    p.setPen(QPen(sc.playhead, 1, Qt::DashLine));
-    for (const int64_t mark : {d.markIn, d.markOut}) {
-        if (mark >= 0) {
-            const int x = int(std::lround(frameToX(double(mark))));
-            p.drawLine(x, 0, x, height());
-        }
-    }
-    const double px
-        = frameToX(m_glide.frame(m_ctx.project->timeline()->playhead(), uianim::nowMs()));
-    p.setPen(QPen(sc.playhead, 2));
-    p.drawLine(QPointF(px, 0), QPointF(px, height()));
-    // Head in the ruler: the part to grab for an audible scrub (spec 1.28).
-    const QPointF head[3] = {{px - 5, 0}, {px + 5, 0}, {px, kRulerHeight - 3.0}};
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setPen(sc.playhead.darker(140));
-    p.setBrush(sc.playhead);
-    p.drawConvexPolygon(head, 3);
 }
 
 void CutOverview::onPlayheadChanged(int64_t frame)
@@ -197,7 +295,7 @@ void CutOverview::onPlayheadChanged(int64_t frame)
     // A click glides the line (isolated jump); dragging and playback stay 1:1.
     const bool playing = m_ctx.playback && m_ctx.playback->isPlaying();
     const double pxPerFrame
-        = (width() - 2.0 * kSidePadding) / double(std::max<int64_t>(1, visibleFrames()));
+        = (width() - gutter() - 2.0 * sidePadding()) / double(std::max<int64_t>(1, visibleFrames()));
     if (m_glide.moved(m_lastPlayhead, frame, uianim::enabled() && !playing, pxPerFrame)
         && !m_glideTimer.isActive())
         m_glideTimer.start();
@@ -221,13 +319,13 @@ void CutOverview::mousePressEvent(QMouseEvent* event)
     if (event->button() != Qt::LeftButton)
         return QWidget::mousePressEvent(event);
     m_scrubbing = true;
-    m_audibleScrub = event->position().y() < kRulerHeight;
+    m_audibleScrub = event->position().y() < rulerHeight();
     scrubTo(event->position().x());
 }
 
 bool CutOverview::isRulerY(double y)
 {
-    return y >= 0 && y < kRulerHeight;
+    return y >= 0 && y < rulerHeight();
 }
 
 void CutOverview::mouseMoveEvent(QMouseEvent* event)

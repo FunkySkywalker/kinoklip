@@ -752,6 +752,30 @@ The program was probably closed by the system because the computer ran out of me
         <source>LUT files (*.cube)</source>
         <translation>Файли LUT (*.cube)</translation>
     </message>
+    <message>
+        <source>Project archive (*.%1)</source>
+        <translation>Архів проєкту (*.%1)</translation>
+    </message>
+    <message>
+        <source>Bounce Mix to Track</source>
+        <translation>Звести мікс у доріжку</translation>
+    </message>
+    <message>
+        <source>Bounce Selected Tracks</source>
+        <translation>Звести вибрані доріжки</translation>
+    </message>
+    <message>
+        <source>Select clips on the audio tracks to bounce, or switch on the track selector of those tracks.</source>
+        <translation>Виберіть кліпи на аудіодоріжках, які потрібно звести, або ввімкніть селектор доріжок у цих доріжок.</translation>
+    </message>
+    <message>
+        <source>Rendering the audio…</source>
+        <translation>Рендеринг звуку…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Видалити</translation>
+    </message>
 </context>
 <context>
     <name>TimelineRepair</name>
@@ -846,12 +870,36 @@ The program was probably closed by the system because the computer ran out of me
         <translation>Експортувати маркери таймлайну в CSV</translation>
     </message>
     <message>
+        <source>Export Metadata From Media Pool</source>
+        <translation>Експорт метаданих із медіапулу</translation>
+    </message>
+    <message>
+        <source>Media Pool</source>
+        <translation>Медіапул</translation>
+    </message>
+    <message>
         <source>CSV files (*.csv)</source>
         <translation>Файли CSV (*.csv)</translation>
     </message>
     <message>
+        <source>Import Metadata To Media Pool</source>
+        <translation>Імпорт метаданих у медіапул</translation>
+    </message>
+    <message>
         <source>Cannot read %1: %2</source>
         <translation>Не вдалося прочитати %1: %2</translation>
+    </message>
+    <message>
+        <source>Import Metadata</source>
+        <translation>Імпорт метаданих</translation>
+    </message>
+    <message>
+        <source>No clip found for: %1</source>
+        <translation>Кліп не знайдено для: %1</translation>
+    </message>
+    <message>
+        <source>Several clips have the name (add a Clip Directory column): %1</source>
+        <translation>Кілька кліпів мають таку назву (додайте стовпець Clip Directory): %1</translation>
     </message>
     <message>
         <source>Import Timeline</source>
@@ -1570,6 +1618,10 @@ The program was probably closed by the system because the computer ran out of me
         <translation>HQX (10 біт)</translation>
     </message>
     <message>
+        <source>FFV1 (lossless)</source>
+        <translation>FFV1 (без втрат)</translation>
+    </message>
+    <message>
         <source>PNG</source>
         <translation>PNG</translation>
     </message>
@@ -2161,6 +2213,22 @@ The program was probably closed by the system because the computer ran out of me
         <source>Plugins</source>
         <translation>Плагіни</translation>
     </message>
+    <message>
+        <source>Method</source>
+        <translation>Метод</translation>
+    </message>
+    <message>
+        <source>Bradford</source>
+        <translation>Bradford</translation>
+    </message>
+    <message>
+        <source>CAT02</source>
+        <translation>CAT02</translation>
+    </message>
+    <message>
+        <source>Von Kries</source>
+        <translation>Von Kries</translation>
+    </message>
 </context>
 <context>
     <name>kk::ActionDescriptions</name>
@@ -2255,6 +2323,14 @@ The program was probably closed by the system because the computer ran out of me
     <message>
         <source>Adds a SubRip (.srt) or WebVTT (.vtt) subtitle file to the media pool.</source>
         <translation>Додає до медіапулу файл субтитрів SubRip (.srt) або WebVTT (.vtt).</translation>
+    </message>
+    <message>
+        <source>Reads a CSV file and sets the description, comments, keywords, scene, shot, take, camera, angle, good take, rating, clip color and flags of the media pool clips with the same file name.</source>
+        <translation>Читає файл CSV і задає опис, коментарі, ключові слова, сцену, план, дубль, камеру, ракурс, вдалий дубль, оцінку, колір кліпу та прапорці кліпів медіапулу з тією самою назвою файлу.</translation>
+    </message>
+    <message>
+        <source>Writes the metadata of every media pool clip to a CSV file that opens in a spreadsheet.</source>
+        <translation>Записує метадані кожного кліпу медіапулу у файл CSV, що відкривається в електронній таблиці.</translation>
     </message>
     <message>
         <source>Writes the timeline as an edit decision list (EDL) file.</source>
@@ -2427,6 +2503,10 @@ The program was probably closed by the system because the computer ran out of me
     <message>
         <source>Moves the selected edit point to the playhead.</source>
         <translation>Переміщує вибрану точку монтажу на вказівник відтворення.</translation>
+    </message>
+    <message>
+        <source>Opens the Trim Editor: the frames on both sides of the selected edit point side by side, with buttons that trim the outgoing side, the roll or the incoming side.</source>
+        <translation>Відкриває редактор підрізання: кадри з обох боків вибраної точки монтажу поруч, з кнопками підрізання вихідної сторони, ролу або вхідної сторони.</translation>
     </message>
     <message>
         <source>Cycles the selected edit point between the outgoing side, both sides (roll) and the incoming side.</source>
@@ -3601,6 +3681,10 @@ The program was probably closed by the system because the computer ran out of me
         <translation>Повертає панелі кожної сторінки на типові місця та до типових розмірів.</translation>
     </message>
     <message>
+        <source>Keeps the panels and their sizes on every page under a name you choose; a preset with the same name is replaced.</source>
+        <translation>Зберігає панелі та їхні розміри на кожній сторінці під обраною назвою; пресет із такою самою назвою замінюється.</translation>
+    </message>
+    <message>
         <source>Opens the guide page about the panel or page under the pointer.</source>
         <translation>Відкриває сторінку посібника про панель або сторінку під вказівником.</translation>
     </message>
@@ -3655,6 +3739,26 @@ The program was probably closed by the system because the computer ran out of me
     <message>
         <source>Moves the selected clips so their start timecodes match the reference clip (the one on the lowest video track).</source>
         <translation>Зсуває вибрані кліпи так, щоб їхні початкові таймкоди збігалися з таймкодом опорного кліпу (кліпу на нижній відеодоріжці).</translation>
+    </message>
+    <message>
+        <source>Copies the project and every media file it uses into one archive folder (.dra), with the proxy media, optimized media and render cache if you ask for them.</source>
+        <translation>Копіює проєкт і кожен використаний ним медіафайл в одну теку архіву (.dra), за бажанням разом із проксі-медіа, оптимізованими медіа та кешем рендерингу.</translation>
+    </message>
+    <message>
+        <source>Copies a project archive folder (.dra) to a new folder and opens the project in it.</source>
+        <translation>Копіює теку архіву проєкту (.dra) в нову теку та відкриває проєкт із неї.</translation>
+    </message>
+    <message>
+        <source>Renders the whole audio mix, as it is heard and exported, into a new audio track as one clip.</source>
+        <translation>Рендерить весь звуковий мікс у тому вигляді, в якому він звучить і експортується, на нову аудіодоріжку одним кліпом.</translation>
+    </message>
+    <message>
+        <source>Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own.</source>
+        <translation>Рендерить кожну аудіодоріжку з вибраним кліпом (або з увімкненим селектором доріжки) разом з її ефектами та фейдером на окрему нову аудіодоріжку.</translation>
+    </message>
+    <message>
+        <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
+        <translation>Сторінка кольору: показує палітру LUT, огляд таблиць відповідності, в області палітр.</translation>
     </message>
 </context>
 <context>
@@ -3797,6 +3901,38 @@ The program was probably closed by the system because the computer ran out of me
 </context>
 <context>
     <name>kk::AiModelDialog</name>
+    <message>
+        <source>AI tool: Magic Mask</source>
+        <translation>ШІ-інструмент: Magic Mask</translation>
+    </message>
+    <message>
+        <source>Delete the downloaded Magic Mask models to free their disk space.</source>
+        <translation>Видалити завантажені моделі Magic Mask, щоб звільнити місце на диску.</translation>
+    </message>
+    <message>
+        <source>Download Magic Mask Models...</source>
+        <translation>Завантажити моделі Magic Mask...</translation>
+    </message>
+    <message>
+        <source>Download the two MobileSAM files Magic Mask needs. They are only downloaded when you ask.</source>
+        <translation>Завантажити два файли MobileSAM, потрібні для Magic Mask. Вони завантажуються лише на ваше прохання.</translation>
+    </message>
+    <message>
+        <source>Outlines a person or object that you click on and follows it through the clip, with a model that runs on this computer (two files).</source>
+        <translation>Виділяє людину або об'єкт, на який ви клацнули, і стежить за ним у кліпі моделлю, що працює на цьому комп'ютері (два файли).</translation>
+    </message>
+    <message>
+        <source>Remove Magic Mask Models</source>
+        <translation>Видалити моделі Magic Mask</translation>
+    </message>
+    <message>
+        <source>Remove Models</source>
+        <translation>Видалити моделі</translation>
+    </message>
+    <message>
+        <source>Remove the downloaded Magic Mask models? Magic Mask stops working until they are downloaded again.</source>
+        <translation>Видалити завантажені моделі Magic Mask? Magic Mask перестане працювати, доки їх не буде завантажено знову.</translation>
+    </message>
     <message>
         <source>AI Models</source>
         <translation>Моделі ШІ</translation>
@@ -4122,6 +4258,61 @@ The program was probably closed by the system because the computer ran out of me
     <message>
         <source>Correlation %1</source>
         <translation>Кореляція %1</translation>
+    </message>
+</context>
+<context>
+    <name>kk::AudioBounce</name>
+    <message>
+        <source>Bounce</source>
+        <translation>зведення</translation>
+    </message>
+    <message>
+        <source>Bounce Mix to Track</source>
+        <translation>Звести мікс у доріжку</translation>
+    </message>
+    <message>
+        <source>Bounce Selected Tracks</source>
+        <translation>Звести вибрані доріжки</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <translation>Скасовано</translation>
+    </message>
+    <message>
+        <source>Mix</source>
+        <translation>Мікс</translation>
+    </message>
+    <message>
+        <source>Mix Bounce</source>
+        <translation>Зведення міксу</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be added to the media pool: %1</source>
+        <translation>Не вдалося додати зведений звук до медіапулу: %1</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be added to the project.</source>
+        <translation>Не вдалося додати зведений звук до проєкту.</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be placed on a track.</source>
+        <translation>Не вдалося розмістити зведений звук на доріжці.</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be written: %1</source>
+        <translation>Не вдалося записати зведений звук: %1</translation>
+    </message>
+    <message>
+        <source>The folder for the bounced audio could not be created: %1</source>
+        <translation>Не вдалося створити теку для зведеного звуку: %1</translation>
+    </message>
+    <message>
+        <source>The timeline has nothing to bounce.</source>
+        <translation>На таймлайні нема чого зводити.</translation>
+    </message>
+    <message>
+        <source>There is no audio track to bounce.</source>
+        <translation>Немає аудіодоріжки для зведення.</translation>
     </message>
 </context>
 <context>
@@ -6698,6 +6889,10 @@ Thank you for watching</source>
         <translation>За годинниковою стрілкою</translation>
     </message>
     <message>
+        <source>Color Parameter %1</source>
+        <translation>Параметр кольору %1</translation>
+    </message>
+    <message>
         <source>Crash Zoom</source>
         <translation>Різкий зум</translation>
     </message>
@@ -6716,6 +6911,14 @@ Thank you for watching</source>
     <message>
         <source>Custom Curve</source>
         <translation>Власна крива</translation>
+    </message>
+    <message>
+        <source>DCTL File</source>
+        <translation>Файл DCTL</translation>
+    </message>
+    <message>
+        <source>DCTL Transition</source>
+        <translation>Перехід DCTL</translation>
     </message>
     <message>
         <source>Diamond Iris</source>
@@ -6918,6 +7121,10 @@ Thank you for watching</source>
         <translation>Малювання</translation>
     </message>
     <message>
+        <source>Parameter %1 (from default)</source>
+        <translation>Параметр %1 (зміна від значення за замовчуванням)</translation>
+    </message>
+    <message>
         <source>Pentagon Iris</source>
         <translation>П’ятикутна діафрагма</translation>
     </message>
@@ -6984,6 +7191,10 @@ Thank you for watching</source>
     <message>
         <source>Round and Down</source>
         <translation>Поворот донизу</translation>
+    </message>
+    <message>
+        <source>Runs a DaVinci CTL file (.dctl) with a transition() function between the two clips. The sliders of the file are the parameters below, each as a change from the default set in the file</source>
+        <translation>Виконує файл DaVinci CTL (.dctl) з функцією transition() між двома кліпами. Повзунки файлу — це параметри нижче, кожен як зміна від значення за замовчуванням, заданого у файлі</translation>
     </message>
     <message>
         <source>Shadow Blend</source>
@@ -7249,6 +7460,26 @@ Thank you for watching</source>
         <translation>Плитка відеодзвінка: зображення в заокругленій рамці на темному тлі з написом імені, значком мікрофона, смужками з’єднання, таймером дзвінка та кільцем, що світиться, коли людина говорить</translation>
     </message>
     <message>
+        <source>ACES 1.1</source>
+        <translation>ACES 1.1</translation>
+    </message>
+    <message>
+        <source>ACES 1.2</source>
+        <translation>ACES 1.2</translation>
+    </message>
+    <message>
+        <source>ACES 1.3</source>
+        <translation>ACES 1.3</translation>
+    </message>
+    <message>
+        <source>ACES Transform</source>
+        <translation>Перетворення ACES</translation>
+    </message>
+    <message>
+        <source>ACES Version</source>
+        <translation>Версія ACES</translation>
+    </message>
+    <message>
         <source>AF-C</source>
         <translation>AF-C</translation>
     </message>
@@ -7327,6 +7558,14 @@ Thank you for watching</source>
     <message>
         <source>Apply</source>
         <translation>Застосувати</translation>
+    </message>
+    <message>
+        <source>Apply Forward OOTF</source>
+        <translation>Застосувати пряму OOTF</translation>
+    </message>
+    <message>
+        <source>Apply Inverse OOTF</source>
+        <translation>Застосувати обернену OOTF</translation>
     </message>
     <message>
         <source>Apply LUT</source>
@@ -7513,6 +7752,10 @@ Thank you for watching</source>
         <translation>Блочне розмиття</translation>
     </message>
     <message>
+        <source>Bradford</source>
+        <translation>Bradford</translation>
+    </message>
+    <message>
         <source>Bright Only</source>
         <translation>Лише яскраві</translation>
     </message>
@@ -7553,6 +7796,10 @@ Thank you for watching</source>
         <translation>Повертає деталі, сховані в глибоких тінях і яскравих світлах</translation>
     </message>
     <message>
+        <source>Brings colors that lie outside a smaller gamut back inside it, softly, and keeps the picture in its own color space</source>
+        <translation>М&apos;яко повертає кольори, що вийшли за межі меншого охоплення, назад у нього; зображення залишається у своєму колірному просторі</translation>
+    </message>
+    <message>
         <source>Brush Size</source>
         <translation>Розмір пензля</translation>
     </message>
@@ -7563,6 +7810,10 @@ Thank you for watching</source>
     <message>
         <source>Bulge / Pinch</source>
         <translation>Випуклість / Стиснення</translation>
+    </message>
+    <message>
+        <source>CAT02</source>
+        <translation>CAT02</translation>
     </message>
     <message>
         <source>CCTV</source>
@@ -7617,6 +7868,10 @@ Thank you for watching</source>
         <translation>Виправлення хроматичної аберації</translation>
     </message>
     <message>
+        <source>Chromatic Adaptation</source>
+        <translation>Хроматична адаптація</translation>
+    </message>
+    <message>
         <source>Circle Dots</source>
         <translation>Круглі крапки</translation>
     </message>
@@ -7665,8 +7920,24 @@ Thank you for watching</source>
         <translation>Розтікання кольору</translation>
     </message>
     <message>
+        <source>Color Compressor</source>
+        <translation>Компресор кольору</translation>
+    </message>
+    <message>
         <source>Color Palette</source>
         <translation>Колірна палітра</translation>
+    </message>
+    <message>
+        <source>Color Parameter %1</source>
+        <translation>Параметр кольору %1</translation>
+    </message>
+    <message>
+        <source>Color Space</source>
+        <translation>Колірний простір</translation>
+    </message>
+    <message>
+        <source>Color Space Transform</source>
+        <translation>Перетворення колірного простору</translation>
     </message>
     <message>
         <source>Color Split</source>
@@ -7693,6 +7964,10 @@ Thank you for watching</source>
         <translation>Смуга компаса</translation>
     </message>
     <message>
+        <source>Compression Limit</source>
+        <translation>Межа стиснення</translation>
+    </message>
+    <message>
         <source>Connection Bars</source>
         <translation>Смужки з’єднання</translation>
     </message>
@@ -7703,6 +7978,10 @@ Thank you for watching</source>
     <message>
         <source>Contrast Pop</source>
         <translation>Підсилення контрасту</translation>
+    </message>
+    <message>
+        <source>Converts the picture from one color space and gamma to another, with tone mapping and gamut mapping for the step from HDR or wide gamut to a smaller display</source>
+        <translation>Перетворює зображення з одного колірного простору й гами в інші, з тональним та охоплювальним відображенням для переходу від HDR чи широкого охоплення до меншого дисплея</translation>
     </message>
     <message>
         <source>Corner Marks</source>
@@ -7757,12 +8036,24 @@ Thank you for watching</source>
         <translation>DCI-P3 D65</translation>
     </message>
     <message>
+        <source>DCTL</source>
+        <translation>DCTL</translation>
+    </message>
+    <message>
+        <source>DCTL File</source>
+        <translation>Файл DCTL</translation>
+    </message>
+    <message>
         <source>DSLR</source>
         <translation>DSLR</translation>
     </message>
     <message>
         <source>DVE</source>
         <translation>DVE</translation>
+    </message>
+    <message>
+        <source>DaVinci</source>
+        <translation>DaVinci</translation>
     </message>
     <message>
         <source>Dark Only</source>
@@ -8105,6 +8396,10 @@ Thank you for watching</source>
         <translation>Інтервал між кадрами</translation>
     </message>
     <message>
+        <source>Frame Step</source>
+        <translation>Крок кадрів</translation>
+    </message>
+    <message>
         <source>Framing Marks</source>
         <translation>Рамкові позначки</translation>
     </message>
@@ -8155,6 +8450,10 @@ Thank you for watching</source>
     <message>
         <source>Gamut Limiter</source>
         <translation>Обмежувач гами</translation>
+    </message>
+    <message>
+        <source>Gamut Mapping</source>
+        <translation>Відображення охоплення</translation>
     </message>
     <message>
         <source>Gap</source>
@@ -8273,8 +8572,16 @@ Thank you for watching</source>
         <translation>Шестикутники</translation>
     </message>
     <message>
+        <source>Hides a person or object that walks through a steady shot: inside the region every pixel is taken from the frames before and after, where the object is somewhere else</source>
+        <translation>Приховує людину чи предмет, що проходить через нерухомий кадр: в області кожен піксель береться з кадрів до і після, де об’єкт перебуває в іншому місці</translation>
+    </message>
+    <message>
         <source>High</source>
         <translation>Висока</translation>
+    </message>
+    <message>
+        <source>Highlight Limit</source>
+        <translation>Межа світлих ділянок</translation>
     </message>
     <message>
         <source>Highlight Protection</source>
@@ -8341,6 +8648,18 @@ Thank you for watching</source>
         <translation>Вхідний чорний</translation>
     </message>
     <message>
+        <source>Input Color Space</source>
+        <translation>Вхідний колірний простір</translation>
+    </message>
+    <message>
+        <source>Input Gamma</source>
+        <translation>Вхідна гама</translation>
+    </message>
+    <message>
+        <source>Input Transform</source>
+        <translation>Вхідне перетворення</translation>
+    </message>
+    <message>
         <source>Input White</source>
         <translation>Вхідний білий</translation>
     </message>
@@ -8359,6 +8678,10 @@ Thank you for watching</source>
     <message>
         <source>Invert</source>
         <translation>Інвертувати</translation>
+    </message>
+    <message>
+        <source>Invert Output Transform</source>
+        <translation>Інвертувати вихідне перетворення</translation>
     </message>
     <message>
         <source>JPEG Damage</source>
@@ -8505,6 +8828,10 @@ Thank you for watching</source>
         <translation>Низька яскравість</translation>
     </message>
     <message>
+        <source>Luminance Mapping</source>
+        <translation>Відображення яскравості</translation>
+    </message>
+    <message>
         <source>Luminance Softness</source>
         <translation>М’якість яскравості</translation>
     </message>
@@ -8527,6 +8854,10 @@ Thank you for watching</source>
     <message>
         <source>Makes the fine texture of surfaces stand out, without touching the large tones</source>
         <translation>Робить дрібну текстуру поверхонь виразнішою, не чіпаючи великих тонів</translation>
+    </message>
+    <message>
+        <source>Mapping Mode</source>
+        <translation>Режим відображення</translation>
     </message>
     <message>
         <source>Maps the shadows to one color and the highlights to another</source>
@@ -8555,6 +8886,14 @@ Thank you for watching</source>
     <message>
         <source>Matte Only</source>
         <translation>Лише матте</translation>
+    </message>
+    <message>
+        <source>Max Input Luminance</source>
+        <translation>Макс. вхідна яскравість</translation>
+    </message>
+    <message>
+        <source>Max Output Luminance</source>
+        <translation>Макс. вихідна яскравість</translation>
     </message>
     <message>
         <source>Maximum</source>
@@ -8633,6 +8972,14 @@ Thank you for watching</source>
         <translation>Вільно переміщує чотири кути (перспектива): зсуви від кутів кліпу</translation>
     </message>
     <message>
+        <source>Moves the picture into ACES with an input transform, or out of it with an output transform (reference rendering and display)</source>
+        <translation>Переводить зображення в ACES вхідним перетворенням або назад вихідним (еталонний рендеринг і дисплей)</translation>
+    </message>
+    <message>
+        <source>Moves the white point of the picture from one illuminant to another, like a white balance in XYZ</source>
+        <translation>Переносить точку білого зображення від одного джерела світла до іншого, як баланс білого в XYZ</translation>
+    </message>
+    <message>
         <source>Moves, scales and rotates the picture, as an effect that can sit anywhere in the stack</source>
         <translation>Переміщує, масштабує й обертає зображення як ефект, що може стояти будь-де в стеку</translation>
     </message>
@@ -8665,8 +9012,16 @@ Thank you for watching</source>
         <translation>Зменшення шуму</translation>
     </message>
     <message>
+        <source>None</source>
+        <translation>Немає</translation>
+    </message>
+    <message>
         <source>Normal</source>
         <translation>Звичайний</translation>
+    </message>
+    <message>
+        <source>Object Removal</source>
+        <translation>Видалення об’єктів</translation>
     </message>
     <message>
         <source>Off</source>
@@ -8703,6 +9058,18 @@ Thank you for watching</source>
     <message>
         <source>Output Black</source>
         <translation>Вихідний чорний</translation>
+    </message>
+    <message>
+        <source>Output Color Space</source>
+        <translation>Вихідний колірний простір</translation>
+    </message>
+    <message>
+        <source>Output Gamma</source>
+        <translation>Вихідна гама</translation>
+    </message>
+    <message>
+        <source>Output Transform</source>
+        <translation>Вихідне перетворення</translation>
     </message>
     <message>
         <source>Output White</source>
@@ -8747,6 +9114,10 @@ Thank you for watching</source>
     <message>
         <source>Paper Texture</source>
         <translation>Текстура паперу</translation>
+    </message>
+    <message>
+        <source>Parameter %1 (from default)</source>
+        <translation>Параметр %1 (зміна від значення за замовчуванням)</translation>
     </message>
     <message>
         <source>Patch Replacer</source>
@@ -8815,6 +9186,10 @@ Thank you for watching</source>
     <message>
         <source>Posterize</source>
         <translation>Постеризація</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Степінь</translation>
     </message>
     <message>
         <source>Preview (fast)</source>
@@ -9053,6 +9428,10 @@ Thank you for watching</source>
         <translation>Правило третин</translation>
     </message>
     <message>
+        <source>Runs a DaVinci CTL file (.dctl) on the picture. The sliders of the file are the parameters below, in the order of the file, each as a change from the default set in the file</source>
+        <translation>Виконує файл DaVinci CTL (.dctl) над зображенням. Повзунки файлу — це параметри нижче, у порядку файлу, кожен як зміна від значення за замовчуванням, заданого у файлі</translation>
+    </message>
+    <message>
         <source>Satellites</source>
         <translation>Супутники</translation>
     </message>
@@ -9065,16 +9444,32 @@ Thank you for watching</source>
         <translation>Насиченість</translation>
     </message>
     <message>
+        <source>Saturation Compression</source>
+        <translation>Стиснення насиченості</translation>
+    </message>
+    <message>
         <source>Saturation High</source>
         <translation>Висока насиченість</translation>
+    </message>
+    <message>
+        <source>Saturation Limit</source>
+        <translation>Межа насиченості</translation>
     </message>
     <message>
         <source>Saturation Low</source>
         <translation>Низька насиченість</translation>
     </message>
     <message>
+        <source>Saturation Mapping</source>
+        <translation>Відображення насиченості</translation>
+    </message>
+    <message>
         <source>Saturation Softness</source>
         <translation>М’якість насиченості</translation>
+    </message>
+    <message>
+        <source>Saturation Threshold</source>
+        <translation>Поріг насиченості</translation>
     </message>
     <message>
         <source>Scale</source>
@@ -9173,6 +9568,10 @@ Thank you for watching</source>
         <translation>Витримка</translation>
     </message>
     <message>
+        <source>Simple</source>
+        <translation>Просте</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>Розмір</translation>
     </message>
@@ -9223,6 +9622,18 @@ Thank you for watching</source>
     <message>
         <source>Softness</source>
         <translation>М’якість</translation>
+    </message>
+    <message>
+        <source>Source White Point</source>
+        <translation>Вихідна точка білого</translation>
+    </message>
+    <message>
+        <source>Source White x</source>
+        <translation>Вихідний білий x</translation>
+    </message>
+    <message>
+        <source>Source White y</source>
+        <translation>Вихідний білий y</translation>
     </message>
     <message>
         <source>Source X</source>
@@ -9279,6 +9690,10 @@ Thank you for watching</source>
     <message>
         <source>Square Pinch</source>
         <translation>Квадратне стиснення</translation>
+    </message>
+    <message>
+        <source>Squeezes values that are too bright and colors that are too saturated into the range, softly instead of clipping them</source>
+        <translation>М&apos;яко вжимає в діапазон надто яскраві значення й надто насичені кольори замість обрізання</translation>
     </message>
     <message>
         <source>Starburst spikes from the bright lights of the picture, like a stopped-down lens</source>
@@ -9339,6 +9754,22 @@ Thank you for watching</source>
     <message>
         <source>Takes the fog or haze out of the picture, from the darkest colors of each area</source>
         <translation>Прибирає туман або серпанок із зображення за найтемнішими кольорами кожної ділянки</translation>
+    </message>
+    <message>
+        <source>Target Color Space</source>
+        <translation>Цільовий колірний простір</translation>
+    </message>
+    <message>
+        <source>Target White Point</source>
+        <translation>Цільова точка білого</translation>
+    </message>
+    <message>
+        <source>Target White x</source>
+        <translation>Цільовий білий x</translation>
+    </message>
+    <message>
+        <source>Target White y</source>
+        <translation>Цільовий білий y</translation>
     </message>
     <message>
         <source>Target X</source>
@@ -9449,6 +9880,10 @@ Thank you for watching</source>
         <translation>Допуск</translation>
     </message>
     <message>
+        <source>Tone Mapping</source>
+        <translation>Тональне відображення</translation>
+    </message>
+    <message>
         <source>Tone curves: a master curve and one per red, green and blue channel</source>
         <translation>Тонові криві: головна крива та по одній для червоного, зеленого й синього каналів</translation>
     </message>
@@ -9557,6 +9992,10 @@ Thank you for watching</source>
         <translation>Використати колір 3</translation>
     </message>
     <message>
+        <source>Use White Point Adaptation</source>
+        <translation>Використовувати адаптацію точки білого</translation>
+    </message>
+    <message>
         <source>Vertical Bow</source>
         <translation>Вертикальний вигин</translation>
     </message>
@@ -9583,6 +10022,10 @@ Thank you for watching</source>
     <message>
         <source>Vignette</source>
         <translation>Віньєтка</translation>
+    </message>
+    <message>
+        <source>Von Kries</source>
+        <translation>Von Kries</translation>
     </message>
     <message>
         <source>Warmer / cooler (blue - orange) and green - magenta white balance</source>
@@ -9639,6 +10082,158 @@ Thank you for watching</source>
     <message>
         <source>Zoom Blur</source>
         <translation>Розмиття масштабуванням</translation>
+    </message>
+    <message>
+        <source>Rec.709 / sRGB</source>
+        <translation>Rec.709 / sRGB</translation>
+    </message>
+    <message>
+        <source>Rec.2020</source>
+        <translation>Rec.2020</translation>
+    </message>
+    <message>
+        <source>P3-D65</source>
+        <translation>P3-D65</translation>
+    </message>
+    <message>
+        <source>P3-DCI</source>
+        <translation>P3-DCI</translation>
+    </message>
+    <message>
+        <source>P3-D60</source>
+        <translation>P3-D60</translation>
+    </message>
+    <message>
+        <source>ACES AP0 (ACES2065-1)</source>
+        <translation>ACES AP0 (ACES2065-1)</translation>
+    </message>
+    <message>
+        <source>ACES AP1 (ACEScg)</source>
+        <translation>ACES AP1 (ACEScg)</translation>
+    </message>
+    <message>
+        <source>Adobe RGB</source>
+        <translation>Adobe RGB</translation>
+    </message>
+    <message>
+        <source>DaVinci Wide Gamut</source>
+        <translation>DaVinci Wide Gamut</translation>
+    </message>
+    <message>
+        <source>ARRI Wide Gamut 3</source>
+        <translation>ARRI Wide Gamut 3</translation>
+    </message>
+    <message>
+        <source>Sony S-Gamut3</source>
+        <translation>Sony S-Gamut3</translation>
+    </message>
+    <message>
+        <source>Sony S-Gamut3.Cine</source>
+        <translation>Sony S-Gamut3.Cine</translation>
+    </message>
+    <message>
+        <source>Panasonic V-Gamut</source>
+        <translation>Panasonic V-Gamut</translation>
+    </message>
+    <message>
+        <source>REDWideGamutRGB</source>
+        <translation>REDWideGamutRGB</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation>Лінійна</translation>
+    </message>
+    <message>
+        <source>Gamma 2.2</source>
+        <translation>Gamma 2.2</translation>
+    </message>
+    <message>
+        <source>Gamma 2.4</source>
+        <translation>Gamma 2.4</translation>
+    </message>
+    <message>
+        <source>Gamma 2.6</source>
+        <translation>Gamma 2.6</translation>
+    </message>
+    <message>
+        <source>sRGB</source>
+        <translation>sRGB</translation>
+    </message>
+    <message>
+        <source>Rec.709</source>
+        <translation>Rec.709</translation>
+    </message>
+    <message>
+        <source>ST2084 (PQ)</source>
+        <translation>ST2084 (PQ)</translation>
+    </message>
+    <message>
+        <source>HLG</source>
+        <translation>HLG</translation>
+    </message>
+    <message>
+        <source>ACEScc</source>
+        <translation>ACEScc</translation>
+    </message>
+    <message>
+        <source>ACEScct</source>
+        <translation>ACEScct</translation>
+    </message>
+    <message>
+        <source>DaVinci Intermediate</source>
+        <translation>DaVinci Intermediate</translation>
+    </message>
+    <message>
+        <source>ARRI LogC3</source>
+        <translation>ARRI LogC3</translation>
+    </message>
+    <message>
+        <source>Sony S-Log3</source>
+        <translation>Sony S-Log3</translation>
+    </message>
+    <message>
+        <source>Panasonic V-Log</source>
+        <translation>Panasonic V-Log</translation>
+    </message>
+    <message>
+        <source>RED Log3G10</source>
+        <translation>RED Log3G10</translation>
+    </message>
+    <message>
+        <source>D50</source>
+        <translation>D50</translation>
+    </message>
+    <message>
+        <source>D55</source>
+        <translation>D55</translation>
+    </message>
+    <message>
+        <source>D60 (ACES)</source>
+        <translation>D60 (ACES)</translation>
+    </message>
+    <message>
+        <source>D65</source>
+        <translation>D65</translation>
+    </message>
+    <message>
+        <source>DCI</source>
+        <translation>DCI</translation>
+    </message>
+    <message>
+        <source>D75</source>
+        <translation>D75</translation>
+    </message>
+    <message>
+        <source>Illuminant A (tungsten)</source>
+        <translation>Джерело A (лампа розжарювання)</translation>
+    </message>
+    <message>
+        <source>Equal energy (E)</source>
+        <translation>Рівноенергетичний (E)</translation>
+    </message>
+    <message>
+        <source>Custom (x, y)</source>
+        <translation>Свій (x, y)</translation>
     </message>
 </context>
 <context>
@@ -10126,6 +10721,81 @@ Thank you for watching</source>
     <message>
         <source>Reset Equalizer Band %1</source>
         <translation>Скинути смугу еквалайзера %1</translation>
+    </message>
+</context>
+<context>
+    <name>kk::CloneToolDialog</name>
+    <message>
+        <source>Clone Tool</source>
+        <translation>Інструмент клонування</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Джерело</translation>
+    </message>
+    <message>
+        <source>Add Folder...</source>
+        <translation>Додати теку...</translation>
+    </message>
+    <message>
+        <source>Add File...</source>
+        <translation>Додати файл...</translation>
+    </message>
+    <message>
+        <source>Clone Tool: Source Folder</source>
+        <translation>Інструмент клонування: тека-джерело</translation>
+    </message>
+    <message>
+        <source>Clone Tool: Source Files</source>
+        <translation>Інструмент клонування: файли-джерела</translation>
+    </message>
+    <message>
+        <source>Destination</source>
+        <translation>Призначення</translation>
+    </message>
+    <message>
+        <source>Clone Tool: Destination Folder</source>
+        <translation>Інструмент клонування: тека призначення</translation>
+    </message>
+    <message>
+        <source>Checksum Type</source>
+        <translation>Тип контрольної суми</translation>
+    </message>
+    <message>
+        <source>Verify copies after cloning</source>
+        <translation>Перевіряти копії після клонування</translation>
+    </message>
+    <message>
+        <source>Clone</source>
+        <translation>Клонувати</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрити</translation>
+    </message>
+    <message>
+        <source>Add a source and a destination first.</source>
+        <translation>Спочатку додайте джерело та призначення.</translation>
+    </message>
+    <message>
+        <source>Cancelled.</source>
+        <translation>Скасовано.</translation>
+    </message>
+    <message>
+        <source>Cloned %n file; every copy matches its source.</source>
+        <translation>Клоновано %n файл; кожна копія збігається з джерелом.</translation>
+    </message>
+    <message>
+        <source>Cloned %n files; every copy matches its source.</source>
+        <translation>Клоновано файлів: %n; кожна копія збігається з джерелом.</translation>
+    </message>
+    <message>
+        <source>Cloned with problems:</source>
+        <translation>Клоновано з помилками:</translation>
     </message>
 </context>
 <context>
@@ -10859,6 +11529,22 @@ Thank you for watching</source>
 </context>
 <context>
     <name>kk::ColorPage</name>
+    <message>
+        <source>Color Wheels</source>
+        <translation>Кольорові кола</translation>
+    </message>
+    <message>
+        <source>Color Bars</source>
+        <translation>Кольорові смуги</translation>
+    </message>
+    <message>
+        <source>Log Wheels</source>
+        <translation>Лог-кола</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
     <message>
         <source>Gallery</source>
         <translation>Галерея</translation>
@@ -11770,6 +12456,10 @@ Thank you for watching</source>
     <message>
         <source>Interface language for this run (en, de, es, ru, uk); the stored choice is kept. The environment variable KK_LANG does the same.</source>
         <translation>Мова інтерфейсу для цього запуску (en, de, es, ru, uk); збережений вибір не змінюється. Те саме робить змінна середовища KK_LANG.</translation>
+    </message>
+    <message>
+        <source>Draw a test picture with the graphics card, read it back, say which card and driver are used and whether video decodes on the card (and why not), print a report for bug reports, then exit (status 1 if the picture is wrong). Optional: a video file to decode with every backend: --graphics-check clip.mp4</source>
+        <translation>Малює тестову картинку за допомогою відеокарти, зчитує її назад, повідомляє, яка карта і який драйвер використовуються і чи декодується відео на карті (а якщо ні, то чому), друкує звіт для повідомлень про помилки та завершується (код 1, якщо картинка неправильна). Необов’язково: відеофайл, який декодується кожним бекендом: --graphics-check clip.mp4</translation>
     </message>
 </context>
 <context>
@@ -13479,6 +14169,10 @@ Thank you for watching</source>
     <message>
         <source>Modify Marker</source>
         <translation>Змінити маркер</translation>
+    </message>
+    <message>
+        <source>Change Marker Duration</source>
+        <translation>Змінити тривалість маркера</translation>
     </message>
     <message>
         <source>Delete Marker</source>
@@ -15563,6 +16257,26 @@ Thank you for watching</source>
         <translation>Плавність</translation>
     </message>
     <message>
+        <source>DCTL File</source>
+        <translation>Файл DCTL</translation>
+    </message>
+    <message>
+        <source>Parameter %1 (from default)</source>
+        <translation>Параметр %1 (зміна від значення за замовчуванням)</translation>
+    </message>
+    <message>
+        <source>Color Parameter %1</source>
+        <translation>Параметр кольору %1</translation>
+    </message>
+    <message>
+        <source>DCTL Transition</source>
+        <translation>Перехід DCTL</translation>
+    </message>
+    <message>
+        <source>Runs a DaVinci CTL file (.dctl) with a transition() function between the two clips. The sliders of the file are the parameters below, each as a change from the default set in the file</source>
+        <translation>Виконує файл DaVinci CTL (.dctl) з функцією transition() між двома кліпами. Повзунки файлу — це параметри нижче, кожен як зміна від значення за замовчуванням, заданого у файлі</translation>
+    </message>
+    <message>
         <source>Custom</source>
         <translation>Власна</translation>
     </message>
@@ -17327,6 +18041,18 @@ Thank you for watching</source>
         <translation>Уся область</translation>
     </message>
     <message>
+        <source>Object Removal</source>
+        <translation>Видалення об’єктів</translation>
+    </message>
+    <message>
+        <source>Hides a person or object that walks through a steady shot: inside the region every pixel is taken from the frames before and after, where the object is somewhere else</source>
+        <translation>Приховує людину чи предмет, що проходить через нерухомий кадр: в області кожен піксель береться з кадрів до і після, де об’єкт перебуває в іншому місці</translation>
+    </message>
+    <message>
+        <source>Frame Step</source>
+        <translation>Крок кадрів</translation>
+    </message>
+    <message>
         <source>Patch Replacer</source>
         <translation>Заміна латкою</translation>
     </message>
@@ -18234,6 +18960,202 @@ Thank you for watching</source>
         <source>How long the tail takes to die away (to a thousandth of its loudness).</source>
         <translation>Скільки часу хвіст згасає (до однієї тисячної гучності).</translation>
     </message>
+    <message>
+        <source>Color Space Transform</source>
+        <translation>Перетворення колірного простору</translation>
+    </message>
+    <message>
+        <source>Converts the picture from one color space and gamma to another, with tone mapping and gamut mapping for the step from HDR or wide gamut to a smaller display</source>
+        <translation>Перетворює зображення з одного колірного простору й гами в інші, з тональним та охоплювальним відображенням для переходу від HDR чи широкого охоплення до меншого дисплея</translation>
+    </message>
+    <message>
+        <source>Input Color Space</source>
+        <translation>Вхідний колірний простір</translation>
+    </message>
+    <message>
+        <source>Input Gamma</source>
+        <translation>Вхідна гама</translation>
+    </message>
+    <message>
+        <source>Tone Mapping</source>
+        <translation>Тональне відображення</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Немає</translation>
+    </message>
+    <message>
+        <source>Simple</source>
+        <translation>Просте</translation>
+    </message>
+    <message>
+        <source>Luminance Mapping</source>
+        <translation>Відображення яскравості</translation>
+    </message>
+    <message>
+        <source>DaVinci</source>
+        <translation>DaVinci</translation>
+    </message>
+    <message>
+        <source>Output Color Space</source>
+        <translation>Вихідний колірний простір</translation>
+    </message>
+    <message>
+        <source>Output Gamma</source>
+        <translation>Вихідна гама</translation>
+    </message>
+    <message>
+        <source>Gamut Mapping</source>
+        <translation>Відображення охоплення</translation>
+    </message>
+    <message>
+        <source>Saturation Mapping</source>
+        <translation>Відображення насиченості</translation>
+    </message>
+    <message>
+        <source>Saturation Compression</source>
+        <translation>Стиснення насиченості</translation>
+    </message>
+    <message>
+        <source>Apply Forward OOTF</source>
+        <translation>Застосувати пряму OOTF</translation>
+    </message>
+    <message>
+        <source>Apply Inverse OOTF</source>
+        <translation>Застосувати обернену OOTF</translation>
+    </message>
+    <message>
+        <source>Use White Point Adaptation</source>
+        <translation>Використовувати адаптацію точки білого</translation>
+    </message>
+    <message>
+        <source>Max Input Luminance</source>
+        <translation>Макс. вхідна яскравість</translation>
+    </message>
+    <message>
+        <source>Max Output Luminance</source>
+        <translation>Макс. вихідна яскравість</translation>
+    </message>
+    <message>
+        <source>ACES Transform</source>
+        <translation>Перетворення ACES</translation>
+    </message>
+    <message>
+        <source>Moves the picture into ACES with an input transform, or out of it with an output transform (reference rendering and display)</source>
+        <translation>Переводить зображення в ACES вхідним перетворенням або назад вихідним (еталонний рендеринг і дисплей)</translation>
+    </message>
+    <message>
+        <source>ACES Version</source>
+        <translation>Версія ACES</translation>
+    </message>
+    <message>
+        <source>ACES 1.1</source>
+        <translation>ACES 1.1</translation>
+    </message>
+    <message>
+        <source>ACES 1.2</source>
+        <translation>ACES 1.2</translation>
+    </message>
+    <message>
+        <source>ACES 1.3</source>
+        <translation>ACES 1.3</translation>
+    </message>
+    <message>
+        <source>Input Transform</source>
+        <translation>Вхідне перетворення</translation>
+    </message>
+    <message>
+        <source>Output Transform</source>
+        <translation>Вихідне перетворення</translation>
+    </message>
+    <message>
+        <source>Invert Output Transform</source>
+        <translation>Інвертувати вихідне перетворення</translation>
+    </message>
+    <message>
+        <source>Brings colors that lie outside a smaller gamut back inside it, softly, and keeps the picture in its own color space</source>
+        <translation>М&apos;яко повертає кольори, що вийшли за межі меншого охоплення, назад у нього; зображення залишається у своєму колірному просторі</translation>
+    </message>
+    <message>
+        <source>Target Color Space</source>
+        <translation>Цільовий колірний простір</translation>
+    </message>
+    <message>
+        <source>Mapping Mode</source>
+        <translation>Режим відображення</translation>
+    </message>
+    <message>
+        <source>Compression Limit</source>
+        <translation>Межа стиснення</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Степінь</translation>
+    </message>
+    <message>
+        <source>Chromatic Adaptation</source>
+        <translation>Хроматична адаптація</translation>
+    </message>
+    <message>
+        <source>Moves the white point of the picture from one illuminant to another, like a white balance in XYZ</source>
+        <translation>Переносить точку білого зображення від одного джерела світла до іншого, як баланс білого в XYZ</translation>
+    </message>
+    <message>
+        <source>Color Space</source>
+        <translation>Колірний простір</translation>
+    </message>
+    <message>
+        <source>Source White Point</source>
+        <translation>Вихідна точка білого</translation>
+    </message>
+    <message>
+        <source>Source White x</source>
+        <translation>Вихідний білий x</translation>
+    </message>
+    <message>
+        <source>Source White y</source>
+        <translation>Вихідний білий y</translation>
+    </message>
+    <message>
+        <source>Target White Point</source>
+        <translation>Цільова точка білого</translation>
+    </message>
+    <message>
+        <source>Target White x</source>
+        <translation>Цільовий білий x</translation>
+    </message>
+    <message>
+        <source>Target White y</source>
+        <translation>Цільовий білий y</translation>
+    </message>
+    <message>
+        <source>Color Compressor</source>
+        <translation>Компресор кольору</translation>
+    </message>
+    <message>
+        <source>Squeezes values that are too bright and colors that are too saturated into the range, softly instead of clipping them</source>
+        <translation>М&apos;яко вжимає в діапазон надто яскраві значення й надто насичені кольори замість обрізання</translation>
+    </message>
+    <message>
+        <source>Highlight Limit</source>
+        <translation>Межа світлих ділянок</translation>
+    </message>
+    <message>
+        <source>Saturation Threshold</source>
+        <translation>Поріг насиченості</translation>
+    </message>
+    <message>
+        <source>Saturation Limit</source>
+        <translation>Межа насиченості</translation>
+    </message>
+    <message>
+        <source>DCTL</source>
+        <translation>DCTL</translation>
+    </message>
+    <message>
+        <source>Runs a DaVinci CTL file (.dctl) on the picture. The sliders of the file are the parameters below, in the order of the file, each as a change from the default set in the file</source>
+        <translation>Виконує файл DaVinci CTL (.dctl) над зображенням. Повзунки файлу — це параметри нижче, у порядку файлу, кожен як зміна від значення за замовчуванням, заданого у файлі</translation>
+    </message>
 </context>
 <context>
     <name>kk::EffectsLibraryPanel</name>
@@ -18312,6 +19234,10 @@ Thank you for watching</source>
     <message>
         <source>Deletes the saved macro file; titles already on the timeline are not changed</source>
         <translation>Видаляє збережений файл макросу; титри, що вже лежать на таймлайні, не змінюються</translation>
+    </message>
+    <message>
+        <source>Apply to Selected Edit Point</source>
+        <translation>Застосувати до вибраної точки монтажу</translation>
     </message>
     <message>
         <source>Apply to Selected Clips</source>
@@ -18608,6 +19534,10 @@ Standard transition of this project</source>
         <translation>DNxHR</translation>
     </message>
     <message>
+        <source>FFV1 (lossless)</source>
+        <translation>FFV1 (без втрат)</translation>
+    </message>
+    <message>
         <source>FLAC</source>
         <translation>FLAC</translation>
     </message>
@@ -18749,6 +19679,10 @@ Standard transition of this project</source>
     <message>
         <source>Cannot create the folder %1.</source>
         <translation>Не вдалося створити теку %1.</translation>
+    </message>
+    <message>
+        <source>The hardware encoder %1 failed (%2). The render was done again with the software encoder %3.</source>
+        <translation>Апаратний кодувальник %1 зазнав збою (%2). Рендеринг виконано знову програмним кодувальником %3.</translation>
     </message>
     <message>
         <source>Rendering frame %1 failed.</source>
@@ -18901,6 +19835,50 @@ Standard transition of this project</source>
         <source>GIF</source>
         <translation>GIF</translation>
     </message>
+    <message>
+        <source>YouTube 720p</source>
+        <translation>YouTube 720p</translation>
+    </message>
+    <message>
+        <source>YouTube 1440p</source>
+        <translation>YouTube 1440p</translation>
+    </message>
+    <message>
+        <source>Vimeo 720p</source>
+        <translation>Vimeo 720p</translation>
+    </message>
+    <message>
+        <source>Vimeo 4K</source>
+        <translation>Vimeo 4K</translation>
+    </message>
+    <message>
+        <source>X 720p</source>
+        <translation>X 720p</translation>
+    </message>
+    <message>
+        <source>X 1080p</source>
+        <translation>X 1080p</translation>
+    </message>
+    <message>
+        <source>TikTok 1080x1920</source>
+        <translation>TikTok 1080x1920</translation>
+    </message>
+    <message>
+        <source>Instagram Reels 1080x1920</source>
+        <translation>Instagram Reels 1080x1920</translation>
+    </message>
+    <message>
+        <source>Instagram Feed 1080x1350</source>
+        <translation>Instagram Feed 1080x1350</translation>
+    </message>
+    <message>
+        <source>Facebook 1080p</source>
+        <translation>Facebook 1080p</translation>
+    </message>
+    <message>
+        <source>Lossless FFV1 + FLAC</source>
+        <translation>FFV1 без втрат + FLAC</translation>
+    </message>
 </context>
 <context>
     <name>kk::ExportSettings</name>
@@ -18935,6 +19913,10 @@ Standard transition of this project</source>
     <message>
         <source>Invalid output resolution %1x%2.</source>
         <translation>Недійсна роздільність виводу %1x%2.</translation>
+    </message>
+    <message>
+        <source>%1 cannot carry Rec.2020, PQ or HLG; use H.265, AV1 or ProRes.</source>
+        <translation>%1 не підтримує Rec.2020, PQ і HLG; використайте H.265, AV1 або ProRes.</translation>
     </message>
     <message>
         <source>The video bitrate must be positive.</source>
@@ -18975,10 +19957,6 @@ Standard transition of this project</source>
     <message>
         <source>VAAPI (Intel/AMD)</source>
         <translation>VAAPI (Intel/AMD)</translation>
-    </message>
-    <message>
-        <source>%1 cannot carry Rec.2020, PQ or HLG; use H.265 or AV1.</source>
-        <translation>%1 не може зберігати Rec.2020, PQ або HLG; використайте H.265 або AV1.</translation>
     </message>
     <message>
         <source>PQ and HLG need the Rec.2020 color space.</source>
@@ -19416,6 +20394,18 @@ Standard transition of this project</source>
     <message>
         <source>Follow Track</source>
         <translation>Слідувати за треком</translation>
+    </message>
+    <message>
+        <source>Make this mask follow the subject under it: tracks from the playhead to the end of the clip and back to its start, then keys the mask&apos;s position, scale and rotation</source>
+        <translation>Змушує цю маску слідувати за об’єктом під нею: відстежує від маркера до кінця кліпа й назад до початку, потім ставить ключі положення, масштабу та повороту маски</translation>
+    </message>
+    <message>
+        <source>Follow Subject</source>
+        <translation>Слідувати за об’єктом</translation>
+    </message>
+    <message>
+        <source>Tracking... %1 frames</source>
+        <translation>Відстеження... %1 кадрів</translation>
     </message>
     <message>
         <source>%n point, drawing in the viewer</source>
@@ -20070,6 +21060,22 @@ Drag one from the Effects library onto the clip, or add one here.</source>
     <message>
         <source>Cannot track: nothing to track.</source>
         <translation>Не вдалося відстежити: нічого відстежувати.</translation>
+    </message>
+    <message>
+        <source>Tracking cancelled. The mask is unchanged.</source>
+        <translation>Відстеження скасовано. Маску не змінено.</translation>
+    </message>
+    <message>
+        <source>The mask could not be keyed.</source>
+        <translation>Не вдалося поставити ключі на маску.</translation>
+    </message>
+    <message>
+        <source>Tracking stopped. Keys up to there: %1 frames.</source>
+        <translation>Відстеження зупинено. Ключі до цього місця: %1 кадрів.</translation>
+    </message>
+    <message>
+        <source>The mask follows its subject (%1 frames tracked).</source>
+        <translation>Маска слідує за об’єктом (відстежено кадрів: %1).</translation>
     </message>
     <message>
         <source>Tracking cancelled. The effect is unchanged.</source>
@@ -21378,6 +22384,14 @@ You can also double-click the header, or drag the header out of the panel.</sour
         <translation>Перелічує стилі віджетів, знайдені на цьому комп’ютері; вибір змінює вигляд кнопок і панелей.</translation>
     </message>
     <message>
+        <source>Lists the saved layouts; choosing one puts the panels of every page back as they were saved.</source>
+        <translation>Список збережених розкладок; вибір повертає панелі кожної сторінки такими, якими їх було збережено.</translation>
+    </message>
+    <message>
+        <source>Lists the saved layouts; choosing one deletes it.</source>
+        <translation>Список збережених розкладок; вибір видаляє її.</translation>
+    </message>
+    <message>
         <source>Lists the scripts of the enabled plugins; choosing one runs it and shows its output.</source>
         <translation>Показує скрипти ввімкнених плагінів; вибір запускає скрипт і показує його вивід.</translation>
     </message>
@@ -21412,6 +22426,22 @@ You can also double-click the header, or drag the header out of the panel.</sour
     <message>
         <source>%1 (Read-Only)</source>
         <translation>%1 (лише читання)</translation>
+    </message>
+    <message>
+        <source>Save Layout as Preset</source>
+        <translation>Зберегти розкладку як пресет</translation>
+    </message>
+    <message>
+        <source>Name of the layout preset:</source>
+        <translation>Назва пресета розкладки:</translation>
+    </message>
+    <message>
+        <source>Replace the layout preset “%1”?</source>
+        <translation>Замінити пресет розкладки «%1»?</translation>
+    </message>
+    <message>
+        <source>No Layout Presets</source>
+        <translation>Немає пресетів розкладки</translation>
     </message>
 </context>
 <context>
@@ -21582,12 +22612,20 @@ You can also double-click the header, or drag the header out of the panel.</sour
         <translation>Додати до медіапулу</translation>
     </message>
     <message>
+        <source>Clone Tool</source>
+        <translation>Інструмент клонування</translation>
+    </message>
+    <message>
         <source>Add Folder into Media Pool</source>
         <translation>Додати теку до медіапулу</translation>
     </message>
     <message>
         <source>Add Folder and Subfolders into Media Pool (Create Bins)</source>
         <translation>Додати теку та підтеки до медіапулу (створити теки)</translation>
+    </message>
+    <message>
+        <source>Clone Folder...</source>
+        <translation>Клонувати теку...</translation>
     </message>
     <message>
         <source>Add %1 Files to Media Pool</source>
@@ -21754,6 +22792,57 @@ You can also double-click the header, or drag the header out of the panel.</sour
     <message>
         <source>Render Cache Clip Output</source>
         <translation>Кеш рендеру виходу кліпу</translation>
+    </message>
+</context>
+<context>
+    <name>kk::MediaMetadataFiles</name>
+    <message numerus="yes">
+        <source>Updated the metadata of %n clip(s).</source>
+        <translation>
+            <numerusform>Оновлено метадані %n кліпу.</numerusform>
+            <numerusform>Оновлено метадані %n кліпів.</numerusform>
+            <numerusform>Оновлено метадані %n кліпів.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n clip(s) already matched.</source>
+        <translation>
+            <numerusform>%n кліп уже збігався.</numerusform>
+            <numerusform>%n кліпи вже збігалися.</numerusform>
+            <numerusform>%n кліпів уже збігалися.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>CSV files (*.csv)</source>
+        <translation>Файли CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>Не вдається прочитати %1: %2</translation>
+    </message>
+    <message>
+        <source>Export Metadata From Media Pool</source>
+        <translation>Експорт метаданих із медіапулу</translation>
+    </message>
+    <message>
+        <source>Import Metadata</source>
+        <translation>Імпорт метаданих</translation>
+    </message>
+    <message>
+        <source>Import Metadata To Media Pool</source>
+        <translation>Імпорт метаданих у медіапул</translation>
+    </message>
+    <message>
+        <source>Media Pool</source>
+        <translation>Медіапул</translation>
+    </message>
+    <message>
+        <source>No clip found for: %1</source>
+        <translation>Кліп не знайдено для: %1</translation>
+    </message>
+    <message>
+        <source>Several clips have the name (add a Clip Directory column): %1</source>
+        <translation>Кілька кліпів мають таку назву (додайте стовпець Clip Directory): %1</translation>
     </message>
 </context>
 <context>
@@ -22619,6 +23708,14 @@ Import files with %1 or drop them here.</source>
 <context>
     <name>kk::MenuLayouts</name>
     <message>
+        <source>Color Page</source>
+        <translation>Сторінка Колір</translation>
+    </message>
+    <message>
+        <source>Resolve Look</source>
+        <translation>Вигляд Resolve</translation>
+    </message>
+    <message>
         <source>Outside</source>
         <translation>Зовні</translation>
     </message>
@@ -23071,6 +24168,10 @@ Import files with %1 or drop them here.</source>
         <translation>Видалити порожні доріжки</translation>
     </message>
     <message>
+        <source>Delete Layout Preset</source>
+        <translation>Видалити пресет розкладки</translation>
+    </message>
+    <message>
         <source>Delete Marker</source>
         <translation>Видалити маркер</translation>
     </message>
@@ -23327,6 +24428,10 @@ Import files with %1 or drop them here.</source>
         <translation>Шар</translation>
     </message>
     <message>
+        <source>Layout Presets</source>
+        <translation>Пресети розкладки</translation>
+    </message>
+    <message>
         <source>Left 1 Frame</source>
         <translation>Ліворуч на 1 кадр</translation>
     </message>
@@ -23361,6 +24466,10 @@ Import files with %1 or drop them here.</source>
     <message>
         <source>Linked Selection</source>
         <translation>Зв’язане виділення</translation>
+    </message>
+    <message>
+        <source>Load Layout Preset</source>
+        <translation>Завантажити пресет розкладки</translation>
     </message>
     <message>
         <source>Load Preset</source>
@@ -23465,6 +24574,14 @@ Import files with %1 or drop them here.</source>
     <message>
         <source>Memory H</source>
         <translation>Пам&apos;ять H</translation>
+    </message>
+    <message>
+        <source>Metadata From Media Pool…</source>
+        <translation>Метадані з медіапулу…</translation>
+    </message>
+    <message>
+        <source>Metadata To Media Pool…</source>
+        <translation>Метадані в медіапул…</translation>
     </message>
     <message>
         <source>Mixer</source>
@@ -23815,6 +24932,10 @@ Import files with %1 or drop them here.</source>
         <translation>Зберегти як…</translation>
     </message>
     <message>
+        <source>Save Layout as Preset…</source>
+        <translation>Зберегти розкладку як пресет…</translation>
+    </message>
+    <message>
         <source>Save Preset…</source>
         <translation>Зберегти пресет…</translation>
     </message>
@@ -24047,6 +25168,10 @@ Import files with %1 or drop them here.</source>
         <translation>Трансформація</translation>
     </message>
     <message>
+        <source>Trim Editor…</source>
+        <translation>Редактор підрізання…</translation>
+    </message>
+    <message>
         <source>Trim Mode</source>
         <translation>Режим підрізки</translation>
     </message>
@@ -24137,6 +25262,46 @@ Import files with %1 or drop them here.</source>
     <message>
         <source>Auto Align Clips</source>
         <translation>Автовирівнювання кліпів</translation>
+    </message>
+    <message>
+        <source>Bounce Mix to Track</source>
+        <translation>Звести мікс у доріжку</translation>
+    </message>
+    <message>
+        <source>Bounce Selected Tracks</source>
+        <translation>Звести вибрані доріжки</translation>
+    </message>
+    <message>
+        <source>Export Project Archive…</source>
+        <translation>Експортувати архів проєкту…</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive…</source>
+        <translation>Відновити архів проєкту…</translation>
+    </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>Панель сторінок</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>Показувати навігацію сторінками</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>Значки та підписи</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>Лише значки</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>Панель унизу</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>Перемикач у рядку меню</translation>
     </message>
 </context>
 <context>
@@ -25176,6 +26341,10 @@ Import files with %1 or drop them here.</source>
 </context>
 <context>
     <name>kk::NodeRegistry</name>
+    <message>
+        <source>Animation</source>
+        <translation>Анімація</translation>
+    </message>
     <message>
         <source>Blend</source>
         <translation>Змішування</translation>
@@ -27898,7 +29067,7 @@ Import files with %1 or drop them here.</source>
     </message>
     <message>
         <source>Clone</source>
-        <translation>Клон</translation>
+        <translation>Клонувати</translation>
     </message>
     <message>
         <source>Clone Offset X</source>
@@ -28439,6 +29608,10 @@ Auto: Full, switching to Half only while playback cannot keep up (paused: Full).
     <message>
         <source>The preset is not available (its plugin is missing or disabled).</source>
         <translation>Пресет недоступний (його плагін відсутній або вимкнений).</translation>
+    </message>
+    <message>
+        <source>Select a clip next to the edit point to apply this preset to.</source>
+        <translation>Виберіть кліп поруч із точкою монтажу, до якої застосувати цей пресет.</translation>
     </message>
     <message>
         <source>Select a clip to apply this preset to.</source>
@@ -29397,6 +30570,58 @@ Estimated size after compacting: %3</source>
         <source>“%1” was repaired. Verify it again to check every byte.</source>
         <translation>«%1» виправлено. Перевірте його ще раз, щоб звірити кожен байт.</translation>
     </message>
+    <message>
+        <source>Export Project Archive</source>
+        <translation>Експорт архіву проєкту</translation>
+    </message>
+    <message>
+        <source>Include Proxy Media</source>
+        <translation>Включити проксі-медіа</translation>
+    </message>
+    <message>
+        <source>Include Optimized Media</source>
+        <translation>Включити оптимізовані медіа</translation>
+    </message>
+    <message>
+        <source>Include Render Cache</source>
+        <translation>Включити кеш рендерингу</translation>
+    </message>
+    <message>
+        <source>The project archive could not be written: %1</source>
+        <translation>Не вдалося записати архів проєкту: %1</translation>
+    </message>
+    <message>
+        <source>%n file stays linked (not stored in the archive):</source>
+        <translation>%n файл залишається пов’язаним (не зберігається в архіві):</translation>
+    </message>
+    <message>
+        <source>%n files stay linked (not stored in the archive):</source>
+        <translation>%n файлів залишаються пов’язаними (не зберігаються в архіві):</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive: Choose the Archive Folder</source>
+        <translation>Відновлення архіву проєкту: виберіть теку архіву</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive</source>
+        <translation>Відновлення архіву проєкту</translation>
+    </message>
+    <message>
+        <source>%1 is not a project archive.</source>
+        <translation>%1 не є архівом проєкту.</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive: Choose the Folder to Restore Into</source>
+        <translation>Відновлення архіву проєкту: виберіть теку призначення</translation>
+    </message>
+    <message>
+        <source>Copying the archive into %1…</source>
+        <translation>Архів копіюється до %1…</translation>
+    </message>
+    <message>
+        <source>The project archive could not be restored: %1</source>
+        <translation>Не вдалося відновити архів проєкту: %1</translation>
+    </message>
 </context>
 <context>
     <name>kk::ProjectKinds</name>
@@ -29674,6 +30899,18 @@ Estimated size after compacting: %3</source>
         <translation>Імпортувати…</translation>
     </message>
     <message>
+        <source>&amp;Add Library…</source>
+        <translation>&amp;Додати бібліотеку…</translation>
+    </message>
+    <message>
+        <source>Add Project Library</source>
+        <translation>Додати бібліотеку проєктів</translation>
+    </message>
+    <message>
+        <source>&amp;Remove Library from List</source>
+        <translation>&amp;Прибрати бібліотеку зі списку</translation>
+    </message>
+    <message>
         <source>Copy a project file into the library</source>
         <translation>Скопіювати файл проєкту до бібліотеки</translation>
     </message>
@@ -29808,6 +31045,10 @@ Estimated size after compacting: %3</source>
     <message>
         <source>&amp;Open</source>
         <translation>&amp;Відкрити</translation>
+    </message>
+    <message>
+        <source>Open in New &amp;Window</source>
+        <translation>Відкрити в новому &amp;вікні</translation>
     </message>
     <message>
         <source>&amp;Rename</source>
@@ -31379,12 +32620,16 @@ The timelines that use the project settings are converted: clips, markers and ef
         <translation>Кодек</translation>
     </message>
     <message>
-        <source>Hardware encoders are detected when the Deliver page opens. If the chosen one fails, the render falls back to the software encoder.</source>
-        <translation>Апаратні кодери виявляються, коли відкривається сторінка Виведення. Якщо вибраний не спрацює, рендер перемикається на програмний кодер.</translation>
-    </message>
-    <message>
         <source>Encoder</source>
         <translation>Кодер</translation>
+    </message>
+    <message>
+        <source>Test Hardware Encoders</source>
+        <translation>Перевірити апаратні кодувальники</translation>
+    </message>
+    <message>
+        <source>Tries every hardware encoder again in a separate process, so a faulty graphics driver cannot take Kinoklip down.</source>
+        <translation>Знову перевіряє кожен апаратний кодувальник в окремому процесі, щоб несправний графічний драйвер не міг закрити Kinoklip.</translation>
     </message>
     <message>
         <source>Encoding profile</source>
@@ -31513,6 +32758,18 @@ The timelines that use the project settings are converted: clips, markers and ef
     <message>
         <source>Gamma tag</source>
         <translation>Мітка гами</translation>
+    </message>
+    <message>
+        <source>P3-D65</source>
+        <translation>P3-D65</translation>
+    </message>
+    <message>
+        <source>The primaries of the mastering display (HDR10 metadata); P3-D65 for most grading monitors</source>
+        <translation>Основні кольори майстер-дисплея (метадані HDR10); P3-D65 для більшості моніторів колірної корекції</translation>
+    </message>
+    <message>
+        <source>Mastering display</source>
+        <translation>Майстер-дисплей</translation>
     </message>
     <message>
         <source>Export alpha</source>
@@ -31671,6 +32928,10 @@ The timelines that use the project settings are converted: clips, markers and ef
         <translation>Цей кодек не має керування бітрейтом</translation>
     </message>
     <message>
+        <source>Rec.2020, PQ and HLG need 10-bit H.265, AV1 or ProRes; this codec renders Rec.709 (sRGB for RGB image formats).</source>
+        <translation>Для Rec.2020, PQ і HLG потрібен 10-бітний H.265, AV1 або ProRes; цей кодек виводить Rec.709 (sRGB для RGB-форматів зображень).</translation>
+    </message>
+    <message>
         <source>This format has no audio</source>
         <translation>Цей формат не має аудіо</translation>
     </message>
@@ -31691,12 +32952,20 @@ The timelines that use the project settings are converted: clips, markers and ef
         <translation>&lt;назва кліпу&gt;.</translation>
     </message>
     <message>
+        <source>The driver crashed while testing %1; hardware encoding is off for this driver and the software encoder is used. Press Test Hardware Encoders to try again.</source>
+        <translation>Драйвер аварійно завершився під час перевірки %1; апаратне кодування для цього драйвера вимкнено, використовується програмний кодувальник. Натисніть «Перевірити апаратні кодувальники», щоб повторити.</translation>
+    </message>
+    <message>
         <source>No hardware encoder was found; software encoders are used.</source>
         <translation>Апаратного кодера не знайдено; використовуються програмні кодери.</translation>
     </message>
     <message>
         <source>Hardware encoders found: %1</source>
         <translation>Знайдені апаратні кодери: %1</translation>
+    </message>
+    <message>
+        <source>Testing hardware encoders...</source>
+        <translation>Перевірка апаратних кодувальників...</translation>
     </message>
     <message>
         <source>Render Location</source>
@@ -31763,6 +33032,10 @@ The timelines that use the project settings are converted: clips, markers and ef
         <translation>Rec.2020</translation>
     </message>
     <message>
+        <source>Hardware encoders are tested when the first render starts, or when you press Test Hardware Encoders. If the chosen one fails, the render falls back to the software encoder.</source>
+        <translation>Апаратні кодувальники перевіряються під час першого рендерингу або за кнопкою «Перевірити апаратні кодувальники». Якщо вибраний не працює, рендеринг переходить на програмний кодувальник.</translation>
+    </message>
+    <message>
         <source>ST 2084 (PQ)</source>
         <translation>ST 2084 (PQ)</translation>
     </message>
@@ -31789,10 +33062,6 @@ The timelines that use the project settings are converted: clips, markers and ef
     <message>
         <source>MaxFALL</source>
         <translation>MaxFALL</translation>
-    </message>
-    <message>
-        <source>Rec.2020, PQ and HLG need 10-bit H.265 or AV1; this codec renders Rec.709 (sRGB for RGB image formats).</source>
-        <translation>Rec.2020, PQ і HLG потребують 10-бітний H.265 або AV1; цей кодек рендерить у Rec.709 (sRGB для RGB-форматів).</translation>
     </message>
     <message>
         <source>PQ and HLG are Rec.2020; choosing Rec.709 switches the gamma back to Rec.709</source>
@@ -32853,6 +34122,18 @@ Restart Kinoklip to apply them.</source>
     <message>
         <source>&amp;Retime</source>
         <translation>&amp;Ретайминг</translation>
+    </message>
+    <message>
+        <source>Metadata To Media &amp;Pool…</source>
+        <translation>Метадані в медіа&amp;пул…</translation>
+    </message>
+    <message>
+        <source>Metadata From Media &amp;Pool…</source>
+        <translation>Метадані з медіа&amp;пулу…</translation>
+    </message>
+    <message>
+        <source>Trim &amp;Editor…</source>
+        <translation>&amp;Редактор підрізання…</translation>
     </message>
     <message>
         <source>&amp;Retime Controls</source>
@@ -33919,6 +35200,22 @@ Restart Kinoklip to apply them.</source>
         <translation>&amp;Скинути розкладку інтерфейсу</translation>
     </message>
     <message>
+        <source>&amp;Layout Presets</source>
+        <translation>&amp;Пресети розкладки</translation>
+    </message>
+    <message>
+        <source>&amp;Save Layout as Preset…</source>
+        <translation>&amp;Зберегти розкладку як пресет…</translation>
+    </message>
+    <message>
+        <source>&amp;Load Layout Preset</source>
+        <translation>&amp;Завантажити пресет розкладки</translation>
+    </message>
+    <message>
+        <source>&amp;Delete Layout Preset</source>
+        <translation>&amp;Видалити пресет розкладки</translation>
+    </message>
+    <message>
         <source>&amp;Color Theme</source>
         <translation>&amp;Кольорова тема</translation>
     </message>
@@ -34057,6 +35354,26 @@ Restart Kinoklip to apply them.</source>
     <message>
         <source>Auto &amp;Align Clips</source>
         <translation>&amp;Автовирівнювання кліпів</translation>
+    </message>
+    <message>
+        <source>&amp;Export Project Archive…</source>
+        <translation>&amp;Експортувати архів проєкту…</translation>
+    </message>
+    <message>
+        <source>&amp;Restore Project Archive…</source>
+        <translation>&amp;Відновити архів проєкту…</translation>
+    </message>
+    <message>
+        <source>&amp;Bounce Mix to Track</source>
+        <translation>&amp;Звести мікс у доріжку</translation>
+    </message>
+    <message>
+        <source>Bounce &amp;Selected Tracks</source>
+        <translation>Звести &amp;вибрані доріжки</translation>
+    </message>
+    <message>
+        <source>LUTs</source>
+        <translation>Таблиці LUT</translation>
     </message>
 </context>
 <context>
@@ -35790,6 +37107,41 @@ Trim the clips so the media covers the transition?</source>
     <message>
         <source>Move Clip</source>
         <translation>Перемістити кліп</translation>
+    </message>
+</context>
+<context>
+    <name>kk::TrimEditorWindow</name>
+    <message>
+        <source>Trim Editor</source>
+        <translation>Редактор підрізання</translation>
+    </message>
+    <message>
+        <source>Outgoing</source>
+        <translation>Вихідний</translation>
+    </message>
+    <message>
+        <source>Roll</source>
+        <translation>Рол</translation>
+    </message>
+    <message>
+        <source>Incoming</source>
+        <translation>Вхідний</translation>
+    </message>
+    <message>
+        <source>Previous Edit</source>
+        <translation>Попередня точка монтажу</translation>
+    </message>
+    <message>
+        <source>Trim %1 by %2 frame(s)</source>
+        <translation>Підрізати: %1, на кадрів: %2</translation>
+    </message>
+    <message>
+        <source>Next Edit</source>
+        <translation>Наступна точка монтажу</translation>
+    </message>
+    <message>
+        <source>Select an edit point in the timeline.</source>
+        <translation>Виберіть точку монтажу на таймлайні.</translation>
     </message>
 </context>
 <context>
@@ -37546,6 +38898,10 @@ Open a multicam clip from the media pool or move the playhead over one.</source>
 </context>
 <context>
     <name>kk::compadapter</name>
+    <message>
+        <source>Plugins</source>
+        <translation>Плагіни</translation>
+    </message>
     <message>
         <source>Reset Composition</source>
         <translation>Скинути композицію</translation>

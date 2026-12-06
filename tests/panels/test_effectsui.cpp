@@ -19,6 +19,7 @@
 
 #include <QApplication>
 #include <QLineEdit>
+#include <QFontMetrics>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QStandardPaths>
@@ -137,7 +138,8 @@ private slots:
         panel.setFilterText(QStringLiteral("chroma"));
         QCOMPARE(panel.visibleDescriptorIds(),
             QStringList({QLatin1String(fxid::ChromaticAberrationFix),
-                QLatin1String(fxid::ChromaKey), QLatin1String(fxid::ChromaticAberration)}));
+                QLatin1String(fxid::ChromaticAdaptation), QLatin1String(fxid::ChromaKey),
+                QLatin1String(fxid::ChromaticAberration)}));
         QVERIFY(!key->isHidden());
         QVERIFY(video->child(0)->isHidden()); // Blur: nothing matches
         saveScreenshot(panel, QStringLiteral("effects_library_folders"));
@@ -200,6 +202,26 @@ private slots:
         QCOMPARE(f.clip(c2)->effects.size(), 1);
         QCOMPARE(f.clip(c3)->effects.size(), 0);
         QCOMPARE(f.clip(au)->effects.size(), 0);
+    }
+
+    void addEffectMenuKeepsItsWidth()
+    {
+        // The menu was measured with every effect listed: taller than the screen, QMenu laid it
+        // out in columns and the popup came out as wide as the window.
+        PanelFixture f;
+        const quint64 clip = f.addClip(kV1, 0, 50);
+        InspectorPanel inspector(f.ctx);
+        f.selection.clear();
+        f.selection.selectClip(clip);
+        inspector.tabs()->setCurrentIndex(InspectorPanel::EffectsTab);
+        auto* search = inspector.findChild<QLineEdit*>(QStringLiteral("add-effect-search"));
+        QVERIFY(search);
+        QMenu* menu = qobject_cast<QMenu*>(search->parentWidget()->parentWidget());
+        QVERIFY(menu);
+        emit menu->aboutToShow();
+        const int avg = QFontMetrics(menu->font()).averageCharWidth();
+        QVERIFY2(menu->width() < 60 * avg, qPrintable(QString::number(menu->width())));
+        QVERIFY(menu->width() >= menu->sizeHint().width() || menu->width() > 20 * avg);
     }
 
     void addEffectMenuSearch()

@@ -60,6 +60,8 @@ const ActionSpec kActions[] = {
     {"file", "file.unpack_project",   QT_TRANSLATE_NOOP("kk::StandardActions", "U&npack Project…")},
     {"file", "file.compact_project",  QT_TRANSLATE_NOOP("kk::StandardActions", "Co&mpact Project…")},
     {"file", "file.verify_project",   QT_TRANSLATE_NOOP("kk::StandardActions", "&Verify Project File")},
+    {"file", "file.export_archive",   QT_TRANSLATE_NOOP("kk::StandardActions", "&Export Project Archive…")},
+    {"file", "file.restore_archive",  QT_TRANSLATE_NOOP("kk::StandardActions", "&Restore Project Archive…")},
     {"file", "-"},
     // File > Import, as in Resolve (Media, Subtitle; Media Folder is our own).
     {"file", ">file.import",          QT_TRANSLATE_NOOP("kk::StandardActions", "&Import")},
@@ -67,6 +69,7 @@ const ActionSpec kActions[] = {
     {"file.import", "file.import_media_folder", QT_TRANSLATE_NOOP("kk::StandardActions", "Media &Folder…"), "folder"},
     {"file.import", "file.import_timeline", QT_TRANSLATE_NOOP("kk::StandardActions", "&Timeline…")},
     {"file.import", "file.import_subtitle", QT_TRANSLATE_NOOP("kk::StandardActions", "&Subtitle…")},
+    {"file.import", "file.import_metadata", QT_TRANSLATE_NOOP("kk::StandardActions", "Metadata To Media &Pool…")},
     // The media pool's proxy / optimized media commands also live here (act on the media
     // pool selection); Resolve offers them in the media pool context menu.
     // File > Export: the timeline as an edit decision list, its markers as EDL / CSV.
@@ -75,6 +78,7 @@ const ActionSpec kActions[] = {
     {"file.export", "file.export_otio", QT_TRANSLATE_NOOP("kk::StandardActions", "Timeline as &OpenTimelineIO (.otio)…")},
     {"file.export", "file.export_markers_edl", QT_TRANSLATE_NOOP("kk::StandardActions", "Timeline &Markers to EDL…")},
     {"file.export", "file.export_markers_csv", QT_TRANSLATE_NOOP("kk::StandardActions", "Timeline Markers to &CSV…")},
+    {"file.export", "file.export_metadata", QT_TRANSLATE_NOOP("kk::StandardActions", "Metadata From Media &Pool…")},
     {"file", ">mediapool",            QT_TRANSLATE_NOOP("kk::StandardActions", "Pro&xy and Optimized Media")},
     // Media pool organisation commands acting on the visible media pool (bins branch).
     {"file", ">mediapool.organize",   QT_TRANSLATE_NOOP("kk::StandardActions", "Media &Pool")},
@@ -95,7 +99,7 @@ const ActionSpec kActions[] = {
     {"edit", "edit.ripple_cut",       QT_TRANSLATE_NOOP("kk::StandardActions", "Ripple Cu&t")},
     {"edit", "-"},
     {"edit", "edit.delete",           QT_TRANSLATE_NOOP("kk::StandardActions", "&Delete Selected")},
-    {"edit", "edit.ripple_delete",    QT_TRANSLATE_NOOP("kk::StandardActions", "Ripple De&lete")},
+    {"edit", "edit.ripple_delete",    QT_TRANSLATE_NOOP("kk::StandardActions", "Ripple De&lete"), "ripple_delete"},
     {"edit", "edit.delete_gaps",      QT_TRANSLATE_NOOP("kk::StandardActions", "Delete &Gaps")},
     {"edit", "-"},
     {"edit", "edit.select_all",       QT_TRANSLATE_NOOP("kk::StandardActions", "Select &All")},
@@ -145,6 +149,8 @@ const ActionSpec kActions[] = {
     {"trim", "trim.swap_right",       QT_TRANSLATE_NOOP("kk::StandardActions", "Swap Clip with Next")},
     {"trim", "trim.move_up",          QT_TRANSLATE_NOOP("kk::StandardActions", "Move Clips Up a Track")},
     {"trim", "trim.move_down",        QT_TRANSLATE_NOOP("kk::StandardActions", "Move Clips Down a Track")},
+    {"trim", "-"},
+    {"trim", "trim.trim_editor",      QT_TRANSLATE_NOOP("kk::StandardActions", "Trim &Editor…")},
 
     // ---- Timeline ----
     {"timeline", "edit.split",        QT_TRANSLATE_NOOP("kk::StandardActions", "&Split Clip at Playhead"), "split"},
@@ -164,6 +170,8 @@ const ActionSpec kActions[] = {
     {"timeline", "timeline.add_subtitle_track", QT_TRANSLATE_NOOP("kk::StandardActions", "Add Su&btitle Track")},
     {"timeline", "timeline.add_subtitle", QT_TRANSLATE_NOOP("kk::StandardActions", "Add Subtit&le")},
     {"timeline", "timeline.delete_empty_tracks", QT_TRANSLATE_NOOP("kk::StandardActions", "Delete &Empty Tracks")},
+    {"timeline", "timeline.bounce_mix", QT_TRANSLATE_NOOP("kk::StandardActions", "&Bounce Mix to Track")},
+    {"timeline", "timeline.bounce_tracks", QT_TRANSLATE_NOOP("kk::StandardActions", "Bounce &Selected Tracks")},
     {"timeline", "-"},
     {"timeline", "timeline.duplicate", QT_TRANSLATE_NOOP("kk::StandardActions", "D&uplicate Timeline")},
     {"timeline", "timeline.delete",   QT_TRANSLATE_NOOP("kk::StandardActions", "Delete Timel&ine")},
@@ -319,11 +327,12 @@ const ActionSpec kActions[] = {
     {"view.panels", "view.toggle_keyframes", QT_TRANSLATE_NOOP("kk::StandardActions", "Keyframes"), "panel_keyframes", true},
     {"view.panels", "view.keyframes_panel_toggle_view", QT_TRANSLATE_NOOP("kk::StandardActions", "Keyframes Panel: Toggle Keyframe / Curve"), "curve_editor"},
     {"view.panels", "view.toggle_nodes",     QT_TRANSLATE_NOOP("kk::StandardActions", "Nodes"), "panel_nodes", true},
-    {"view.panels", "view.toggle_spline",    QT_TRANSLATE_NOOP("kk::StandardActions", "Spline"), "curve_editor", true},
-    {"view.panels", "view.toggle_gallery",   QT_TRANSLATE_NOOP("kk::StandardActions", "Gallery"), "image", true},
-    {"view.panels", "view.toggle_clips",     QT_TRANSLATE_NOOP("kk::StandardActions", "Clips"), "strip_view", true},
-    {"view.panels", "view.toggle_color_timeline", QT_TRANSLATE_NOOP("kk::StandardActions", "Timeline"), "timeline", true},
-    {"view.panels", "view.toggle_scopes",    QT_TRANSLATE_NOOP("kk::StandardActions", "Scopes"), "grid_view", true},
+    {"view.panels", "view.toggle_spline",    QT_TRANSLATE_NOOP("kk::StandardActions", "Spline"), "panel_spline", true},
+    {"view.panels", "view.toggle_gallery",   QT_TRANSLATE_NOOP("kk::StandardActions", "Gallery"), "panel_gallery", true},
+    {"view.panels", "view.show_luts",       QT_TRANSLATE_NOOP("kk::StandardActions", "LUTs"), "panel_luts"},
+    {"view.panels", "view.toggle_clips",     QT_TRANSLATE_NOOP("kk::StandardActions", "Clips"), "panel_clips", true},
+    {"view.panels", "view.toggle_color_timeline", QT_TRANSLATE_NOOP("kk::StandardActions", "Timeline"), "panel_timeline", true},
+    {"view.panels", "view.toggle_scopes",    QT_TRANSLATE_NOOP("kk::StandardActions", "Scopes"), "panel_scopes", true},
     {"view.panels", "view.stacked_timelines", QT_TRANSLATE_NOOP("kk::StandardActions", "S&tacked Timelines"), "", true},
     {"view.panels", "view.toggle_mixer",     QT_TRANSLATE_NOOP("kk::StandardActions", "Mixer"), "panel_mixer", true},
     {"view.panels", "view.toggle_metadata",  QT_TRANSLATE_NOOP("kk::StandardActions", "Metadata"), "panel_metadata", true},
@@ -503,7 +512,7 @@ const ActionSpec kActions[] = {
     {"color", "color.split_screen",   QT_TRANSLATE_NOOP("kk::StandardActions", "&Split Screen"), "", true},
     {"color", "color.split_selected", QT_TRANSLATE_NOOP("kk::StandardActions", "Split Screen: Selected &Clips"), "", true},
     {"color", "color.split_timeline", QT_TRANSLATE_NOOP("kk::StandardActions", "Split Screen: &Timeline"), "", true},
-    {"color", "color.lightbox",       QT_TRANSLATE_NOOP("kk::StandardActions", "&Lightbox"), "", true},
+    {"color", "color.lightbox",       QT_TRANSLATE_NOOP("kk::StandardActions", "&Lightbox"), "panel_lightbox", true},
     {"color", "-"},
     {"color", "color.copy_grade",     QT_TRANSLATE_NOOP("kk::StandardActions", "&Copy Grade")},
     {"color", "color.paste_grade",    QT_TRANSLATE_NOOP("kk::StandardActions", "&Paste Grade")},
@@ -531,12 +540,27 @@ const ActionSpec kActions[] = {
     //      filled by src/app/Theme; category id "settings" kept for stored data) ----
     {"settings", "view.fullscreen",    QT_TRANSLATE_NOOP("kk::StandardActions", "&Full Screen Window"), "", true},
     {"settings", "view.reset_ui_layout", QT_TRANSLATE_NOOP("kk::StandardActions", "&Reset UI Layout")},
+    // Resolve's Workspace > Layout Presets: the panels and sizes of every page under a name.
+    // Resolve: Workspace > Show Page Navigation (the page bar at the bottom); the submenu is ours:
+    // the bar's contents (Resolve has them in the bar's right-click menu) and where it sits.
+    {"settings", "view.show_page_navigation", QT_TRANSLATE_NOOP("kk::StandardActions", "Show Page &Navigation"), "", true},
+    {"settings", ">settings.page_bar", QT_TRANSLATE_NOOP("kk::StandardActions", "Page &Bar")},
+    {"settings.page_bar", "view.page_bar_labels", QT_TRANSLATE_NOOP("kk::StandardActions", "Show Icons and &Labels"), "", true},
+    {"settings.page_bar", "view.page_bar_icons", QT_TRANSLATE_NOOP("kk::StandardActions", "Show &Icons Only"), "", true},
+    {"settings.page_bar", "-"},
+    {"settings.page_bar", "view.page_bar_bottom", QT_TRANSLATE_NOOP("kk::StandardActions", "Page Bar at the &Bottom"), "", true},
+    {"settings.page_bar", "view.page_bar_menu", QT_TRANSLATE_NOOP("kk::StandardActions", "Page Switcher in the &Menu Bar"), "", true},
+    {"settings", ">settings.layouts",  QT_TRANSLATE_NOOP("kk::StandardActions", "&Layout Presets")},
+    {"settings.layouts", "settings.layout_save", QT_TRANSLATE_NOOP("kk::StandardActions", "&Save Layout as Preset…")},
+    {"settings.layouts", ">settings.layout_load", QT_TRANSLATE_NOOP("kk::StandardActions", "&Load Layout Preset")},
+    {"settings.layouts", ">settings.layout_delete", QT_TRANSLATE_NOOP("kk::StandardActions", "&Delete Layout Preset")},
     {"settings", "-"},
     {"settings", ">settings.color_scheme", QT_TRANSLATE_NOOP("kk::StandardActions", "&Color Theme")},
     {"settings", ">settings.style",    QT_TRANSLATE_NOOP("kk::StandardActions", "&Style")},
     {"settings", "-"},
     // Plugins (src/plugins, docs/plugins): the manager is a Preferences page; the scripts of the
     // enabled plugins are listed by app/PluginHost.
+    {"settings", "view.resolve_look",  QT_TRANSLATE_NOOP("kk::StandardActions", "&Resolve Look"), "", true},
     {"settings", "settings.plugins",   QT_TRANSLATE_NOOP("kk::StandardActions", "&Plugins…")},
     {"settings", ">settings.scripts",  QT_TRANSLATE_NOOP("kk::StandardActions", "S&cripts")},
 

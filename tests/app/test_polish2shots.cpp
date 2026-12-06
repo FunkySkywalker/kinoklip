@@ -79,6 +79,8 @@ struct App
         wo.restoreLayout = false;
         wo.saveLayout = false;
         window = std::make_unique<MainWindow>(ctx, wo);
+        // The Inspector starts closed (Resolve's default); these tests drive it.
+        window->editPage()->setPanelVisible(PanelId::Inspector, true);
         window->resize(1600, 900);
         window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window.get()));

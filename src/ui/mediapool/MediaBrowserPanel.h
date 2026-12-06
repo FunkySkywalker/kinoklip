@@ -7,21 +7,31 @@
 
 #include <QStringList>
 
-class QComboBox;
+class QAction;
+class QLineEdit;
+class QListView;
+class QSlider;
+class QStackedWidget;
+class QToolButton;
+class QObject;
+class QSplitter;
 class QFileSystemModel;
-class QPushButton;
 class QSortFilterProxyModel;
 class QTreeView;
 
 namespace kk {
 
 struct AppContext;
+class CloneToolDialog;
 
 /// Browses the local file system (Media page, left column).
 ///
-/// - A places combo (Home, Videos, Pictures, Music, Desktop, file system root) picks the root
-///   of the folder tree; selecting a folder lists its media files (only importable extensions,
-///   see mediaFileNamePatterns()) with size and date.
+/// - Resolve 21 arrangement: the title bar holds the toolbar (folder list toggle, back /
+///   forward, the current folder as the title, thumbnail size, sort, thumbnail / list view,
+///   search, "..." with the places, Add to Media Pool and Clone Tool); below it the folder tree
+///   (250 px) and the clip browser (thumbnails 112 x 63 px, or a list with size and date).
+/// - Selecting a folder lists its media files (only importable extensions,
+///   see mediaFileNamePatterns()).
 /// - Selecting a file emits fileSelected() (preview); double-click, the button or the context
 ///   menu adds the selected files to the media pool (one undo step).
 /// - The folder tree's context menu adds a whole folder: "Add Folder into Media Pool" (its own
@@ -54,6 +64,10 @@ public:
     /// only its own files, or with @p withSubfolders its subfolders too, as a bin named after
     /// it with sub-bins. One undo step. Returns the new media ids.
     QStringList addFolderToMediaPool(const QString& path, bool withSubfolders);
+    /// Media page > Clone Tool: shows the clone dialog (made on first use) with @p sourceFolder
+    /// as a source when it is a folder.
+    void openCloneTool(const QString& sourceFolder = {});
+    [[nodiscard]] CloneToolDialog* cloneDialog() const { return m_cloneDialog; }
 
 signals:
     /// A file was selected (e.g. to preview it in the viewer).
@@ -61,18 +75,32 @@ signals:
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
 private:
     void updateButton();
+    void applyPosterWidth(int width);
+    void applyViewColors();
 
     AppContext& m_ctx;
-    QComboBox* m_places = nullptr;
+    QAction* m_clone = nullptr;
+    CloneToolDialog* m_cloneDialog = nullptr;
+    QToolButton* m_back = nullptr;
+    QToolButton* m_forward = nullptr;
+    QToolButton* m_gridButton = nullptr;
+    QToolButton* m_listButton = nullptr;
+    QSlider* m_zoom = nullptr;
+    QLineEdit* m_search = nullptr;
+    QStackedWidget* m_stack = nullptr;
+    QSplitter* m_split = nullptr;
+    QListView* m_thumbs = nullptr;
+    QObject* m_tiles = nullptr; ///< the thumbnail delegate
     QFileSystemModel* m_dirs = nullptr;
     QFileSystemModel* m_files = nullptr;
     QSortFilterProxyModel* m_filesProxy = nullptr; ///< hides folders from the file list
     QTreeView* m_tree = nullptr;
     QTreeView* m_list = nullptr;
-    QPushButton* m_add = nullptr;
+    QAction* m_add = nullptr;
     QString m_folder;
     QStringList m_history; ///< folders shown, oldest first
     int m_historyPos = -1;

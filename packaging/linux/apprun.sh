@@ -73,6 +73,49 @@ log() {
     [ "${KINOKLIP_QUIET:-0}" = 1 ] || printf 'kinoklip-launcher: %s\n' "$*" >&2
 }
 
+# ---- fast start from a cache copy (AppImage only) -------------------------------------
+# An AppImage runs from a squashfs mount: every page the program touches is decompressed through
+# FUSE, which costs about 0.6 s at each start when the file is in memory and several seconds when
+# it is not. So the first start runs from the mount as usual and leaves a background job that
+# unpacks the bundle once into ~/.cache/kinoklip/appimage/<size>-<mtime> (about 500 MB, low
+# priority, 20 s after the start); the following starts run from that copy. A new AppImage file
+# (an update) has another size / time: its copy is made and the old one removed. Nothing leaves
+# the computer. KINOKLIP_NO_CACHE_COPY=1 switches it off; the folder can be deleted at any time.
+if [ -n "${APPIMAGE:-}" ] && [ -f "$APPIMAGE" ] && [ -n "${HOME:-}" ] &&
+    [ "${KINOKLIP_NO_CACHE_COPY:-0}" != 1 ] && [ -z "${KINOKLIP_CACHE_COPY:-}" ]; then
+    _cc_base="${XDG_CACHE_HOME:-$HOME/.cache}/kinoklip/appimage"
+    _cc_id="$(stat -L -c '%s-%Y' "$APPIMAGE" 2>/dev/null)"
+    if [ -n "$_cc_id" ]; then
+        _cc_dir="$_cc_base/$_cc_id"
+        if [ -f "$_cc_dir/.complete" ] && [ -x "$_cc_dir/AppRun" ]; then
+            KINOKLIP_CACHE_COPY=1
+            export KINOKLIP_CACHE_COPY
+            exec "$_cc_dir/AppRun" "$@"
+        fi
+        (
+            mkdir -p "$_cc_base" 2>/dev/null || exit 0
+            # one job at a time (a lock older than an hour is a crashed job's)
+            find "$_cc_base/.lock" -maxdepth 0 -mmin +60 -exec rmdir {} \; 2>/dev/null
+            mkdir "$_cc_base/.lock" 2>/dev/null || exit 0
+            sleep 20
+            # 1 GB free at least; the copy is about half of that
+            _cc_free="$(df -Pk "$_cc_base" 2>/dev/null | awk 'NR==2 {print $4}')"
+            if [ "${_cc_free:-0}" -gt 1000000 ]; then
+                rm -rf "$_cc_base/.tmp"
+                mkdir "$_cc_base/.tmp" && cd "$_cc_base/.tmp" &&
+                    nice -n 19 "$APPIMAGE" --appimage-extract >/dev/null 2>&1 &&
+                    [ -x squashfs-root/AppRun ] && mv squashfs-root "$_cc_base/$_cc_id" &&
+                    touch "$_cc_base/$_cc_id/.complete" &&
+                    for _cc_old in "$_cc_base"/*; do
+                        [ -d "$_cc_old" ] && [ "${_cc_old##*/}" != "$_cc_id" ] && rm -rf "$_cc_old"
+                    done
+            fi
+            cd / && rm -rf "$_cc_base/.tmp"
+            rmdir "$_cc_base/.lock" 2>/dev/null
+        ) >/dev/null 2>&1 </dev/null &
+    fi
+fi
+
 # ---- environment bookkeeping -----------------------------------------------------------
 # set_var NAME VALUE: exports NAME=VALUE and remembers the original value once, so the app
 # can give child processes the user's environment back (src/platform/ChildProcessEnv.h).
@@ -649,6 +692,12 @@ if [ "$BUNDLED_GLIBC" = 1 ]; then
     log "using the bundled glibc (host: ${_glibc_have:-forced}, bundle needs: ${_glibc_need:-forced})"
     LDSO="$LIB/glibc/$ARCH_LDSO_NAME"
     LDSO_PATH="$LIB/glibc${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    # Helper programs of the bundle (the plugin and encoder probes) are started through the same
+    # loader (src/core/HelperProcess.h): with the host's older glibc they could not load plugins
+    # built against the bundled one.
+    KINOKLIP_LDSO="$LDSO"
+    KINOKLIP_LDSO_PATH="$LDSO_PATH"
+    export KINOKLIP_LDSO KINOKLIP_LDSO_PATH
 else
     LDSO="$ARCH_LDSO_HOST"
 fi

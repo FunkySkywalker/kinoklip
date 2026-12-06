@@ -59,8 +59,8 @@ std::vector<AVPixelFormat> preferredFormats(const VideoEncoderConfig& c)
     if (c.backend == EncoderBackend::Vaapi || c.backend == EncoderBackend::Qsv) {
         return {AV_PIX_FMT_NV12};
     }
-    if (c.settings.wideGamut() && codecCarriesHdr(codec)) {
-        return {AV_PIX_FMT_YUV420P10LE}; // Main 10 / AV1 10-bit
+    if (c.settings.wideGamut() && codecCarriesHdr(codec) && codec != QLatin1String("prores")) {
+        return {AV_PIX_FMT_YUV420P10LE}; // Main 10 / AV1 10-bit (ProRes is 10-bit below)
     }
     if (codec == QLatin1String("prores")) {
         if (c.settings.profile.startsWith(QLatin1String("4444"))) {
@@ -72,6 +72,10 @@ std::vector<AVPixelFormat> preferredFormats(const VideoEncoderConfig& c)
     if (codec == QLatin1String("dnxhr")) {
         return c.settings.profile == QLatin1String("hqx") ? std::vector {AV_PIX_FMT_YUV422P10LE}
                                                           : std::vector {AV_PIX_FMT_YUV422P};
+    }
+    if (codec == QLatin1String("ffv1")) {
+        // 10-bit 4:2:2 keeps the grade's precision; the codec is lossless from there on.
+        return {AV_PIX_FMT_YUV422P10LE, AV_PIX_FMT_YUV420P};
     }
     if (codec == QLatin1String("png") || codec == QLatin1String("tiff")) {
         return c.alpha ? std::vector {AV_PIX_FMT_RGBA} : std::vector {AV_PIX_FMT_RGB24};
@@ -123,13 +127,15 @@ void setOpt(AVDictionary** dict, const char* key, long long value)
 void addHdr10SideData(AVCodecContext* ctx, const HdrMetadata& hdr)
 {
     if (auto* m = av_mastering_display_metadata_alloc()) {
-        // P3-D65, same as x265MasterDisplay(); order is R, G, B.
-        m->display_primaries[0][0] = av_d2q(0.680, 50000);
-        m->display_primaries[0][1] = av_d2q(0.320, 50000);
-        m->display_primaries[1][0] = av_d2q(0.265, 50000);
-        m->display_primaries[1][1] = av_d2q(0.690, 50000);
-        m->display_primaries[2][0] = av_d2q(0.150, 50000);
-        m->display_primaries[2][1] = av_d2q(0.060, 50000);
+        // P3-D65 or BT.2020, same as x265MasterDisplay(); order is R, G, B.
+        const bool rec2020 = hdr.primaries == MasterPrimaries::Rec2020;
+        const double xy[3][2] = {{rec2020 ? 0.708 : 0.680, rec2020 ? 0.292 : 0.320},
+            {rec2020 ? 0.170 : 0.265, rec2020 ? 0.797 : 0.690},
+            {rec2020 ? 0.131 : 0.150, rec2020 ? 0.046 : 0.060}};
+        for (int i = 0; i < 3; ++i) {
+            m->display_primaries[i][0] = av_d2q(xy[i][0], 50000);
+            m->display_primaries[i][1] = av_d2q(xy[i][1], 50000);
+        }
         m->white_point[0] = av_d2q(0.3127, 50000);
         m->white_point[1] = av_d2q(0.3290, 50000);
         m->max_luminance = av_d2q(hdr.masterMaxNits, 10000);
@@ -255,6 +261,13 @@ void configureEncoder(AVCodecContext* ctx, AVDictionary** opts, const VideoEncod
     } else if (name == QLatin1String("dnxhd")) {
         setOpt(opts, "profile",
             QByteArray("dnxhr_") + (s.profile.isEmpty() ? QByteArray("hq") : s.profile.toLatin1()));
+        ctx->bit_rate = 0;
+    } else if (name == QLatin1String("ffv1")) {
+        setOpt(opts, "level", 3); // multithreaded slices, per-slice CRC
+        setOpt(opts, "coder", 1); // range coder
+        setOpt(opts, "context", 1);
+        setOpt(opts, "slicecrc", 1);
+        setOpt(opts, "slices", 16);
         ctx->bit_rate = 0;
     } else if (name == QLatin1String("mjpeg")) {
         ctx->flags |= AV_CODEC_FLAG_QSCALE;

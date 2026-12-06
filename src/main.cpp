@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Application entry point: graphics setup, application objects, command-line modes, main window.
 #include "app/AppInfo.h"
+#include "core/StartupTrace.h"
 #include "app/CliRunner.h"
 #include "app/CommandLine.h"
+#include "app/GraphicsCheck.h"
 #include "app/MainWindow.h"
 #include "app/MenuReference.h"
 #include "app/ProjectController.h"
@@ -148,6 +150,20 @@ bool wantsMenuReference(int argc, char** argv)
     return false;
 }
 
+/// True if --graphics-check was given: runs on the real platform (that is what is tested); with no
+/// display at all it runs on Qt's offscreen platform and the report says that no card was tested.
+bool wantsGraphicsCheck(int argc, char** argv)
+{
+    for (int i = 1; i < argc; ++i) {
+        const QByteArray arg(argv[i]);
+        if (arg == "--")
+            return false;
+        if (arg == "--graphics-check")
+            return true;
+    }
+    return false;
+}
+
 void setApplicationIdentity()
 {
     QCoreApplication::setOrganizationName(QLatin1String(kk::appinfo::id));
@@ -237,6 +253,7 @@ int main(int argc, char** argv)
     // First of all: keep this session's messages for Help > Export Log File (in memory only;
     // stderr is unchanged because the previous handler still gets every message).
     kk::sessionlog::installMessageHandler();
+    kk::startuptrace::mark("main entered");
     kk::membudget::tuneAllocator(); // before the first big allocation (core/MemoryBudget.h)
     QStringList commandArguments;
     if (wantsCommandLine(argc, argv, &commandArguments))
@@ -268,10 +285,14 @@ int main(int argc, char** argv)
         qputenv("XDG_DATA_HOME", isolatedSettings->path().toLocal8Bit());
         qputenv("XDG_CACHE_HOME", isolatedSettings->path().toLocal8Bit());
     }
+    if (wantsGraphicsCheck(argc, argv) && qEnvironmentVariableIsEmpty("DISPLAY")
+        && qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY"))
+        qputenv("QT_QPA_PLATFORM", "offscreen");
     applyUiScale();
     configureOpenGL();
     kk::theme::initBeforeApplication(); // bundled Breeze icons; must precede QApplication
     QApplication app(argc, argv);
+    kk::startuptrace::mark("QApplication created");
     chooseOpenGLApi(); // needs a platform: after QApplication, before any viewer or compositor
     kk::liveresize::adjustSwapInterval(); // needs the platform name: after QApplication
     setApplicationIdentity();
@@ -279,12 +300,24 @@ int main(int argc, char** argv)
     // so the compositor shows the right icon and groups windows with the desktop entry.
     QGuiApplication::setDesktopFileName(QLatin1String(kk::appinfo::desktopId));
     kk::initResources();
+    if (wantsGraphicsCheck(argc, argv)) {
+        // Before the plugin scans and the settings migration: nothing but the card is tested.
+        kk::CommandLineOptions check;
+        QString checkError;
+        if (!kk::parseCommandLine(QCoreApplication::arguments(), check, &checkError)) {
+            std::fprintf(stderr, "%s\n", qPrintable(checkError));
+            return 2;
+        }
+        return kk::graphicscheck::runCommandLine(check.graphicsCheckFile);
+    }
     kk::EditBehaviour::migrateSettings();
+    kk::startuptrace::mark("settings migrated");
     kk::plugins::PluginRegistry::instance().load(); // before any project loads
     // OpenFX, LV2 and CLAP bundles: the cache is read now, new or changed bundles are probed in the
     // background (up to three at once) and the effects library updates when they are done
     kk::plugins::OfxRegistry::instance().loadAsync();
     kk::plugins::AudioPluginRegistry::instance().loadAsync();
+    kk::startuptrace::mark("plugin registries loaded");
 
     kk::CommandLineOptions options;
     QString error;
@@ -294,6 +327,7 @@ int main(int argc, char** argv)
     }
     // Before any widget exists: --lang, KK_LANG, the Preferences choice, the desktop language.
     kk::i18n::install(options.language);
+    kk::startuptrace::mark("i18n installed");
     if (options.isRender())
         return kk::runRender(options.renderProject, options.renderOutput, options.renderPreset);
     if (options.isRenderFrame())
@@ -303,6 +337,7 @@ int main(int argc, char** argv)
     kk::uifonts::setSessionOverride(options.interfaceFont);
     kk::theme::setSessionOverrides(options.style, options.colorScheme);
     kk::theme::apply(app);
+    kk::startuptrace::mark("theme applied");
 
     // Application-wide objects, handed to every widget through AppContext (no singletons).
     kk::Project project;
@@ -316,6 +351,7 @@ int main(int argc, char** argv)
     kk::theme::registerSettingsPage(settingsPages, actions);
     kk::registerSettingsTransferPage(settingsPages); // Preferences > Import and Export
     kk::registerAiModelsPage(settingsPages); // Preferences > AI Models (Background Removal)
+    kk::startuptrace::mark("actions + settings pages registered");
     kk::registerPluginsPage(settingsPages); // Preferences > Plugins
     // Program playback: owns the compositor (render thread + GL context) shared by every
     // viewer, follows the project's timeline and media pool.
@@ -357,6 +393,7 @@ int main(int argc, char** argv)
     kk::MediaManagement mediaManagement(ctx);
     // Voice-over recording (arm buttons, Record, input level); sets ctx.voiceOver.
     kk::VoiceOverController voiceOver(ctx);
+    kk::startuptrace::mark("app context ready (playback engine, media management)");
 
     // ---- Non-interactive modes ----
     if (options.isMenuReference()) {
@@ -395,11 +432,17 @@ int main(int argc, char** argv)
     // ---- Interactive ----
     kk::MainWindowOptions windowOptions;
     windowOptions.restoreLayout = !options.resetLayout;
+    windowOptions.lazyPages = qEnvironmentVariableIntValue("KK_EAGER_PAGES") == 0; // KK_EAGER_PAGES=1: measurements // Edit now, the other pages one per event-loop turn after the window shows
+    kk::startuptrace::mark("constructing main window");
     kk::MainWindow window(ctx, windowOptions);
+    kk::startuptrace::mark("main window constructed");
     // The hardware decoder device (the window applied the stored preference): opened in the
     // background now, so the first frame after an import does not wait 200 - 300 ms for it.
     kk::media::warmUpHwDecoding();
     window.showRestored();
+    kk::startuptrace::mark("window shown (show() returned)");
+    window.buildRemainingPagesSoon();
+    QTimer::singleShot(0, &window, [] { kk::startuptrace::mark("event loop idle (first iteration)"); });
     // The project given on the command line (openFile() first offers its autosave if a crash
     // left one), otherwise crash recovery of any project. Without either, the Project Manager (or,
     // by preference, the last project). Offscreen runs (CI, scripted checks) never get the Project

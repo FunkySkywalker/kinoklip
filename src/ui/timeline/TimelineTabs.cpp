@@ -5,6 +5,7 @@
 #include "core/Project.h"
 #include "ui/common/AppContext.h"
 #include "ui/common/Icons.h"
+#include "ui/common/StyleTokens.h"
 
 #include <QComboBox>
 #include <QContextMenuEvent>
@@ -178,6 +179,8 @@ void TimelineTabs::sync()
             m_combo->setCurrentIndex(m_combo->count() - 1);
     }
     m_syncing = false;
+    // R21 shows no tab strip while there is only one timeline (its name is in the viewer's header).
+    setVisible(!style::resolveLook() || m_bar->count() > 1 || m_combo->count() > 1);
 }
 
 void TimelineTabs::showTabMenu(int index, const QPoint& globalPos)

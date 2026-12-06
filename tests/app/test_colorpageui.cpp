@@ -19,7 +19,10 @@
 #include "core/Timeline.h"
 #include "render/GradeEval.h"
 #include "ui/color/ColorBrowsers.h"
+#include "magicmask/MagicMaskModels.h"
+#include "magicmask/MagicMaskStore.h"
 #include "ui/color/ColorFrameSource.h"
+#include "ui/color/ColorMagicMask.h"
 #include "ui/color/ColorKeyframes.h"
 #include "ui/color/ColorNodeEditor.h"
 #include "ui/color/ColorSizing.h"
@@ -1343,7 +1346,7 @@ private slots:
         QCOMPARE(f.steps(), beforeClear + 1);
         QVERIFY(f.session()->currentNode()->qualifier.colors.isEmpty());
         // The palette bar's Reset clears the mode, the colours and the finesse; undo brings them back.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int beforeReset = f.steps();
         reset->click();
@@ -1354,6 +1357,43 @@ private slots:
         f.project.undoStack()->undo();
         QCOMPARE(f.session()->currentNode()->qualifier.mode, QualifierMode::ThreeD);
         QVERIFY(f.session()->currentNode()->qualifier.hasFinesse());
+    }
+
+    void iconLayout()
+    {
+        // Spec 44b.35: icon-only palette bar with tooltips, the palette's name as a title.
+        Fixture f;
+        f.showPage();
+        ColorPage* page = f.page();
+        for (int i = 0; i < 14; ++i) {
+            auto* tab = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteTab_%1").arg(i));
+            QVERIFY(tab);
+            QCOMPARE(tab->toolButtonStyle(), Qt::ToolButtonIconOnly);
+            QVERIFY(!tab->icon().isNull());
+            QCOMPARE(tab->toolTip(), tab->text());
+        }
+        QLabel* title = page->paletteTitleLabel();
+        QVERIFY(title);
+        QCOMPARE(title->text(), QStringLiteral("Primaries - Color Wheels"));
+        page->showPalette(ColorPage::Palette::Luts);
+        title = page->paletteTitleLabel(); // the centre panel's header now
+        QVERIFY(title);
+        QCOMPARE(title->text(), QStringLiteral("LUTs"));
+        // Both panels are up at once: the wheels stay while a tool shows beside them.
+        QVERIFY(page->primaries()->isVisible());
+        QVERIFY(page->luts()->isVisible());
+        for (const char* name : {"ColorHighlightButton", "ColorWipeButton", "ColorSplitButton",
+                 "ColorBypassButton", "ColorTargetButton", "ColorClipTargetButton"}) {
+            auto* b = page->findChild<QToolButton*>(QLatin1String(name));
+            QVERIFY(b);
+            QCOMPARE(b->toolButtonStyle(), Qt::ToolButtonIconOnly);
+            QVERIFY(!b->icon().isNull());
+        }
+        auto* reverse = page->findChild<QToolButton*>(
+            QStringLiteral("ColorTransport_transport.play_reverse"));
+        QVERIFY(reverse);
+        QVERIFY(!reverse->icon().isNull());
+        QCOMPARE(reverse->toolButtonStyle(), Qt::ToolButtonIconOnly);
     }
 
     void blurPalette()
@@ -1395,7 +1435,7 @@ private slots:
         QCOMPARE(f.session()->currentNode()->value(gk::MistRadius, 0), 0.6);
         QCOMPARE(f.session()->currentNode()->value(gk::MistMix, 0), 0.8);
         // The palette bar's Reset puts every blur value back; one undo step brings them back.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int before = f.steps();
         reset->click();
@@ -1449,7 +1489,7 @@ private slots:
         mixer->preserveLuminance()->setChecked(true);
         QCOMPARE(f.session()->currentNode()->value(gk::MixerPreserve, 0), 1.0);
         // The palette bar's Reset restores the identity as one undo step.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int before = f.steps();
         reset->click();
@@ -1497,7 +1537,7 @@ private slots:
         QCOMPARE(f.session()->currentNode()->value(gk::AgxInput, 0), 4.0);
         Q_EMIT agx->exposureField()->valueCommitted(-1.5);
         QCOMPARE(f.session()->currentNode()->value(gk::AgxExposure, 0), -1.5);
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         for (const QString& key : gk::agxKeys())
@@ -1570,7 +1610,7 @@ private slots:
         QTest::mouseDClick(shadow, Qt::LeftButton, {}, c.toPoint());
         QCOMPARE(f.session()->currentNode()->value(gk::HdrShadowR, 0), 0.0);
         // The palette's Reset puts every HDR value back.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         for (const QString& key : gk::hdrKeys())
@@ -1683,7 +1723,7 @@ private slots:
         warper->resetGridButton()->click();
         QVERIFY(warpNow().isIdentity(WarpGrid::HueSat));
         QVERIFY(!warpNow().isIdentity(WarpGrid::ChromaLuma));
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         QVERIFY(warpNow().isIdentity());
@@ -1831,7 +1871,7 @@ private slots:
         QVERIFY(tr->stabilizerMode()->count() == 3);
         QVERIFY(!tr->stabilizeButton()->isEnabled());
         // The palette bar's Reset clears the tracker data of the node.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         QVERIFY(f.grade(clip).node(node)->track == GradeTrack {});
@@ -1913,7 +1953,7 @@ private slots:
         f.project.undoStack()->undo();
         QCOMPARE(f.session()->currentNode()->value(gk::MidtoneDetail, 0), 0.0);
         // The Primaries reset puts them back with everything else.
-        auto* reset = f.page()->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = f.page()->paletteResetButton();
         QVERIFY(reset);
         reset->click();
         for (const QString& key : {gk::ColorBoost, gk::Shadows, gk::Highlights})
@@ -1994,7 +2034,7 @@ private slots:
         // The Log palette's wheels show the node's values after another selection.
         QVERIFY(log->field(gk::LogHighY)->value() > 0.0);
         // Reset (the bar's button) clears the Log values.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         reset->click();
         n = f.session()->currentNode();
         QCOMPARE(n->value(gk::LogShadowB, 0), 0.0);
@@ -2201,7 +2241,7 @@ private slots:
         s->flipButton(true)->click();
         QVERIFY(f.project.outputSizing(uid).staticValue(keys::FlipV, false).toBool());
         // The palette bar's Reset puts the shown scope back as one step.
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         const int resetSteps = f.steps();
         reset->click();
@@ -2351,7 +2391,7 @@ private slots:
         // The palette bar's Reset removes the keys of the selected row, as one step.
         strip->select(1, 0);
         steps = f.steps();
-        auto* reset = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteReset"));
+        auto* reset = page->paletteResetButton();
         QVERIFY(reset);
         QCOMPARE(strip->frames(1), QVector<int64_t> {10});
         reset->click();
@@ -2409,6 +2449,142 @@ private slots:
         project.gallery()->addStill(still, g);
         project.gallery()->addStill(still, ClipGrade {});
         QVERIFY(project.save(path));
+    }
+
+    /// Spec 226: the Magic Mask palette with a stand-in model: tools, one-frame outline, following
+    /// forward, the mask on the node (one undo step), Invert, Softness, Clear.
+    void magicMaskPalette()
+    {
+        QTemporaryDir cache;
+        magicmask::MagicMaskStore::instance().setRoot(cache.path());
+        Fixture f;
+        f.showPage();
+        ColorPage* page = f.page();
+        auto* tab = page->findChild<QToolButton*>(QStringLiteral("ColorPaletteTab_14"));
+        QVERIFY(tab);
+        QCOMPARE(tab->text(), QStringLiteral("Magic Mask"));
+        tab->click();
+        QCOMPARE(page->currentPalette(), ColorPage::Palette::MagicMask);
+        ColorMagicMaskPanel* mm = page->magicMask();
+        QVERIFY(mm && mm->isVisible());
+        // Without the models (CI has none) nothing can start, and the panel says why.
+        if (!magicmask::modelsInstalled()) {
+            QVERIFY(!mm->addButton()->isEnabled() && !mm->forwardButton()->isEnabled());
+            QVERIFY(!mm->addPrompt(QRectF(0.5, 0.5, 0, 0)));
+        }
+        QVERIFY(!mm->clearButton()->isEnabled());
+        QVERIFY(!mm->status().isEmpty());
+
+        // A stand-in model: the subject is the red square.
+        class Stand final : public magicmask::MaskSegmenter
+        {
+        public:
+            bool setImage(const QImage& rgb) override
+            {
+                m_image = rgb;
+                return !rgb.isNull();
+            }
+            QImage mask(const magicmask::PromptSet& p, const QImage&) override
+            {
+                QImage m(m_image.size(), QImage::Format_Grayscale8);
+                m.fill(0);
+                if (p.isEmpty())
+                    return m;
+                for (int y = 0; y < m.height(); ++y)
+                    for (int x = 0; x < m.width(); ++x)
+                        if (m_image.pixelColor(x, y) == QColor(220, 20, 20))
+                            m.scanLine(y)[x] = 255;
+                return m;
+            }
+
+        private:
+            QImage m_image;
+        };
+        mm->setSegmenterFactory([](QString*) { return std::make_unique<Stand>(); });
+        mm->setFrameSourceOverride([](int64_t frame, QSize size) {
+            QImage img(size, QImage::Format_ARGB32_Premultiplied);
+            img.fill(QColor(90, 90, 90));
+            QPainter p(&img);
+            p.fillRect(QRect(10 + int(frame), 60, 40, 40), QColor(220, 20, 20));
+            p.end();
+            auto fr = std::make_shared<RenderedFrame>();
+            fr->frame = frame;
+            fr->size = size;
+            fr->ok = true;
+            fr->image = img;
+            std::promise<RenderedFramePtr> pr;
+            pr.set_value(fr);
+            return pr.get_future();
+        });
+        QVERIFY(mm->addButton()->isEnabled() && mm->forwardButton()->isEnabled());
+
+        // Add Point turns the viewer's picker on; clicking the viewer outlines the subject.
+        f.project.timeline()->setPlayhead(0);
+        QCoreApplication::processEvents();
+        mm->addButton()->click();
+        QVERIFY(mm->toolActive() && page->overlay()->pickMode());
+        int steps = f.steps();
+        QVERIFY(mm->addPrompt(QRectF(30.0 / 320.0, 80.0 / 180.0, 0, 0)));
+        QVERIFY(mm->isRunning());
+        QTRY_VERIFY_WITH_TIMEOUT(!mm->isRunning(), 30000);
+        QCOMPARE(f.steps(), steps + 1); // "Magic Mask": the node got its mask
+        const quint64 clip = f.clips[0];
+        const GradeMagicMask magic = f.grade(clip).node(f.session()->selectedNode())->magic;
+        QVERIFY(magic.id != 0);
+        auto& store = magicmask::MagicMaskStore::instance();
+        QVERIFY(store.has(magic.id, 0));
+        QVERIFY(!store.has(magic.id, 1));
+
+        // Follow it to the end of the clip (50 frames).
+        mm->forwardButton()->click();
+        QVERIFY(mm->isRunning());
+        QVERIFY(mm->stopButton()->isEnabled() && !mm->forwardButton()->isEnabled());
+        QTRY_VERIFY_WITH_TIMEOUT(!mm->isRunning(), 60000);
+        int64_t first = 0, last = 0;
+        QVERIFY(store.range(magic.id, &first, &last));
+        QCOMPARE(first, int64_t(0));
+        QVERIFY(last >= 40); // the square leaves the picture near the end of the clip
+        const auto mask30 = store.get(magic.id, 30);
+        QVERIFY(mask30);
+        QCOMPARE(qGray(mask30->pixel(10 + 30 + 20, 80)), 255); // on the square at frame 30
+        QCOMPARE(qGray(mask30->pixel(10 + 20, 80)), 0); // where it was at frame 0
+
+        // With KK_SCREENSHOT_DIR set the page is saved as a PNG for the look reviews (named by
+        // KK_SCREENSHOT_NAME; KK_SCREENSHOT_PALETTE=dark|light stands in for Breeze Dark / Light
+        // where the Breeze style is not installed).
+        if (const QByteArray dir = qgetenv("KK_SCREENSHOT_DIR"); !dir.isEmpty()) {
+            const QByteArray palette = qgetenv("KK_SCREENSHOT_PALETTE");
+            if (!palette.isEmpty()) {
+                QPalette p;
+                const bool dark = palette == "dark";
+                p.setColor(QPalette::Window, dark ? QColor(49, 54, 59) : QColor(239, 240, 241));
+                p.setColor(QPalette::WindowText, dark ? QColor(239, 240, 241) : QColor(35, 38, 41));
+                p.setColor(QPalette::Base, dark ? QColor(35, 38, 41) : Qt::white);
+                p.setColor(QPalette::Text, dark ? QColor(239, 240, 241) : QColor(35, 38, 41));
+                p.setColor(QPalette::Button, dark ? QColor(49, 54, 59) : QColor(239, 240, 241));
+                p.setColor(QPalette::ButtonText, dark ? QColor(239, 240, 241) : QColor(35, 38, 41));
+                qApp->setPalette(p);
+                QCoreApplication::processEvents();
+            }
+            QDir().mkpath(QString::fromLocal8Bit(dir));
+            const QString name = QString::fromLocal8Bit(qgetenv("KK_SCREENSHOT_NAME"));
+            f.window->grab().save(QString::fromLocal8Bit(dir) + QStringLiteral("/magicmask-")
+                + (name.isEmpty() ? QStringLiteral("default") : name) + QStringLiteral(".png"));
+        }
+
+        // Invert and Softness are saved on the node, one undo step each.
+        steps = f.steps();
+        mm->invertBox()->click();
+        QCOMPARE(f.steps(), steps + 1);
+        QVERIFY(f.grade(clip).node(f.session()->selectedNode())->magic.invert);
+        f.project.undoStack()->undo();
+        QVERIFY(!f.grade(clip).node(f.session()->selectedNode())->magic.invert);
+
+        // Clear removes the node's mask and its pictures.
+        mm->clearButton()->click();
+        QCOMPARE(f.grade(clip).node(f.session()->selectedNode())->magic.id, quint64(0));
+        QVERIFY(!store.get(magic.id, 0));
+        magicmask::MagicMaskStore::instance().setRoot(QString());
     }
 };
 

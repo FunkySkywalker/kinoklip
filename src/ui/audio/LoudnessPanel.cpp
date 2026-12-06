@@ -12,6 +12,7 @@
 #include "ui/common/Metrics.h"
 #include "ui/common/PanelInfo.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -222,6 +223,8 @@ LoudnessPanel::LoudnessPanel(
     auto* lower = new QHBoxLayout;
     auto* form = new QFormLayout;
     form->setLabelAlignment(Qt::AlignRight);
+    if (style::resolveLook())
+        form->setVerticalSpacing(2); // the six readouts fit the 200 px top row of the Audio page
     m_momentary = new QLabel;
     m_shortTerm = new QLabel;
     m_integrated = new QLabel;

@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QStringList>
 
+class QAbstractButton;
 class QAction;
 class QButtonGroup;
 class QLabel;
@@ -43,6 +44,7 @@ class HdrPanel;
 class SizingPanel;
 class ColorKeyframesPanel;
 class ColorTrackerPanel;
+class ColorMagicMaskPanel;
 class PanelFrame;
 class PrimariesPanel;
 class QualifierPanel;
@@ -88,7 +90,8 @@ public:
         Warper,
         Hdr,
         Sizing,
-        Keyframes
+        Keyframes,
+        MagicMask ///< Magic Mask (Optional AI, spec 226); last so the ids of the others stay
     };
 
     explicit ColorPage(AppContext& ctx, QWidget* parent = nullptr);
@@ -119,6 +122,7 @@ public:
     [[nodiscard]] SizingPanel* sizing() const { return m_sizing; }
     [[nodiscard]] ColorKeyframesPanel* keyframes() const { return m_keyframes; }
     [[nodiscard]] ColorTrackerPanel* tracker() const { return m_tracker; }
+    [[nodiscard]] ColorMagicMaskPanel* magicMask() const { return m_magicMask; }
     [[nodiscard]] KeyPanel* keyPanel() const { return m_key; }
     [[nodiscard]] ScopesPanel* scopes() const { return m_scopes; }
     [[nodiscard]] ScopeFeeder* scopeFeeder() const { return m_feeder; }
@@ -133,9 +137,14 @@ public:
     /// Shows palette @p palette (the tab buttons do the same).
     void showPalette(Palette palette);
     /// The viewer eyedropper: the Curves palette's pick when it is on, else the qualifier's.
+    /// Turns the viewer's picker on while a picker palette needs it.
+    void syncViewerPick();
     void pickFromViewer(const QRectF& frameRect);
     void pickCurve(const QRectF& frameRect);
     [[nodiscard]] Palette currentPalette() const;
+    /// The reset button and the header name of the column that shows the current palette.
+    [[nodiscard]] QToolButton* paletteResetButton() const;
+    [[nodiscard]] QLabel* paletteTitleLabel() const;
     /// Highlight on (the viewer shows the current node's key).
     [[nodiscard]] bool isHighlighting() const { return m_highlightOn; }
     void setHighlight(bool on);
@@ -168,7 +177,14 @@ private:
     /// Resolve-like splitter proportions for the page's size (first show, Reset UI Layout).
     void applyDefaultSizes();
     QWidget* buildViewer();
-    QWidget* buildPalettes();
+    void buildPalettes();
+    QToolButton* makeReset(QWidget* parent, int column);
+    [[nodiscard]] Palette paletteOfColumn(int column) const;
+    void resetPalette(Palette p);
+    void showRightPage(int index);
+    void updateColumnTitle(int col);
+    [[nodiscard]] QAbstractButton* paletteTab(Palette p) const;
+    void syncPaletteBar();
     void connectActions();
     void updateOutputClient();
     void updateHeader();
@@ -195,6 +211,7 @@ private:
     PanelFrame* m_viewerFrame = nullptr;
     QLabel* m_title = nullptr;
     QLabel* m_timecode = nullptr;
+    QLabel* m_nodesMode = nullptr; ///< "Clip" / "Timeline" in the nodes header
     QToolButton* m_clipButton = nullptr;
     QToolButton* m_targetButton = nullptr; ///< "Timeline": checked = the timeline grade
     QToolButton* m_bypassButton = nullptr;
@@ -217,6 +234,7 @@ private:
     SizingPanel* m_sizing = nullptr;
     ColorKeyframesPanel* m_keyframes = nullptr;
     ColorTrackerPanel* m_tracker = nullptr;
+    ColorMagicMaskPanel* m_magicMask = nullptr;
     KeyPanel* m_key = nullptr;
     ColorGallery* m_gallery = nullptr;
     ColorClipStrip* m_strip = nullptr;
@@ -225,8 +243,14 @@ private:
     PanelFrame* m_nodesFrame = nullptr;
     PanelFrame* m_scopesFrame = nullptr;
     QWidget* m_middle = nullptr;
-    QStackedWidget* m_paletteStack = nullptr;
-    QButtonGroup* m_paletteButtons = nullptr;
+    QStackedWidget* m_columnStack[2] {}; ///< left (wheel) and centre (tool) palettes, side by side
+    QLabel* m_columnTitle[3] {};         ///< header names: left, centre, right (Keyframes)
+    QToolButton* m_columnReset[3] {};
+    QWidget* m_columnBar[3] {}; ///< icon groups of the left, centre and right panels
+    QWidget* m_paletteBar = nullptr;
+    PanelFrame* m_leftFrame = nullptr;
+    PanelFrame* m_centreFrame = nullptr;
+    Palette m_current = Palette::Primaries; ///< the palette shown last
     QStackedWidget* m_rightStack = nullptr;
     QButtonGroup* m_rightButtons = nullptr;
     QSplitter* m_rows = nullptr;

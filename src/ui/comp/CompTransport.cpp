@@ -9,11 +9,18 @@
 #include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
 #include "ui/common/SchemeColors.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/TimecodeFormat.h"
+#include "ui/common/UiFonts.h"
 #include "ui/comp/CompSession.h"
 #include "ui/comp/CompViewOptions.h"
 
+#include <QGridLayout>
+#include <QFrame>
 #include <QHBoxLayout>
+#include <QLinearGradient>
+#include <QPointer>
+#include <QVBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
@@ -27,9 +34,85 @@
 namespace kk {
 
 namespace {
-constexpr int kRulerHeight = 26;
+constexpr int kRulerHeight = 32;   ///< ruler incl. its bottom line (Resolve 21 at 1920x1080)
+constexpr int kRangeBarHeight = 18; ///< the range bar under the ruler
+constexpr int kButtonRowHeight = 33;///< play buttons and frame fields, incl. the line above
 constexpr double kRulerMarginPx = 8.0; ///< space left / right of frame 0 / the last frame
-constexpr double kMinLabelSpacingPx = 70.0; ///< frame numbers at least this far apart
+constexpr int kOldRulerHeight = 26;
+constexpr double kOldMinLabelSpacingPx = 70.0; ///< before the Resolve look
+constexpr double kMinLabelSpacingPx = 24.0; ///< frame numbers at least this far apart (Resolve: 5 frames of a 300-frame clip)
+
+/// A read-only value well ("0.0", "299.0"): the dark field with a hairline of Resolve's frame
+/// boxes next to the play buttons.
+class FieldLabel : public QLabel
+{
+public:
+    explicit FieldLabel(QWidget* parent = nullptr)
+        : QLabel(parent)
+    {
+        setAlignment(Qt::AlignCenter);
+        setFixedSize(48, 20);
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        QPainter p(this);
+        const style::Colors c = style::colors(palette());
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(c.border, 1));
+        p.setBrush(c.well);
+        p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+        QLabel::paintEvent(event);
+    }
+};
+
+/// The slim bar under the ruler: a rounded track over the whole clip range; a click or drag on
+/// it moves the playhead like the ruler does.
+class CompRangeBar : public QWidget
+{
+public:
+    explicit CompRangeBar(CompSession* session, QWidget* parent = nullptr)
+        : QWidget(parent)
+        , m_session(session)
+    {
+        setObjectName(QStringLiteral("CompRangeBar"));
+        setFixedHeight(kRangeBarHeight);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const SchemeColors& sc = schemeColors();
+        const QRectF track(4, (height() - 8) / 2.0, width() - 8, 8);
+        p.setPen(Qt::NoPen);
+        p.setBrush(mixColors(sc.window, sc.text, 0.30));
+        p.drawRoundedRect(track, 4, 4);
+        p.setBrush(mixColors(sc.window, sc.text, 0.18));
+        p.drawEllipse(QPointF(track.left() + 4, track.center().y()), 3.0, 3.0);
+    }
+    void mousePressEvent(QMouseEvent* e) override { seek(e->position().x()); }
+    void mouseMoveEvent(QMouseEvent* e) override
+    {
+        if (e->buttons() & Qt::LeftButton)
+            seek(e->position().x());
+    }
+
+private:
+    void seek(double x)
+    {
+        const int64_t count = m_session ? m_session->compFrameCount() : 0;
+        if (count <= 1 || width() < 10)
+            return;
+        const double f = std::round((x - 4) / double(width() - 8) * double(count - 1));
+        m_session->seekCompFrame(std::clamp<int64_t>(int64_t(f), 0, count - 1));
+    }
+    QPointer<CompSession> m_session;
+};
+
 } // namespace
 
 // ---- CompTimeRuler ----
@@ -39,7 +122,7 @@ CompTimeRuler::CompTimeRuler(CompSession* session, QWidget* parent)
     , m_session(session)
 {
     setObjectName(QStringLiteral("CompTimeRuler"));
-    setMinimumHeight(kRulerHeight);
+    setMinimumHeight(style::resolveLook() ? kRulerHeight : kOldRulerHeight);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(session, &CompSession::compositionChanged, this, qOverload<>(&QWidget::update));
     connect(session, &CompSession::selectionChanged, this, qOverload<>(&QWidget::update));
@@ -48,7 +131,7 @@ CompTimeRuler::CompTimeRuler(CompSession* session, QWidget* parent)
 
 QSize CompTimeRuler::sizeHint() const
 {
-    return QSize(400, kRulerHeight);
+    return QSize(400, style::resolveLook() ? kRulerHeight : kOldRulerHeight);
 }
 
 double CompTimeRuler::xForFrame(int64_t frame) const
@@ -88,7 +171,17 @@ void CompTimeRuler::paintEvent(QPaintEvent*)
 {
     const SchemeColors& sc = schemeColors();
     QPainter p(this);
-    p.fillRect(rect(), sc.ruler);
+    const bool r21 = style::resolveLook();
+    if (!r21) {
+        p.fillRect(rect(), sc.ruler);
+    } else {
+    // Resolve's ruler: a band that is darker at the top and fades into the panel colour.
+    QLinearGradient band(0, 0, 0, 16);
+    band.setColorAt(0, mixColors(sc.window, QColor(Qt::black), 0.4));
+    band.setColorAt(1, sc.window);
+    p.fillRect(rect(), sc.window);
+    p.fillRect(QRect(0, 0, width(), 16), band);
+    }
     p.setPen(sc.line);
     p.drawLine(0, height() - 1, width(), height() - 1);
     if (!m_session || !m_session->clipId())
@@ -102,7 +195,7 @@ void CompTimeRuler::paintEvent(QPaintEvent*)
         const int64_t candidates[] = {m, 2 * m, 5 * m};
         bool found = false;
         for (int64_t c : candidates) {
-            if (c * pxPerFrame >= kMinLabelSpacingPx) {
+            if (c * pxPerFrame >= (style::resolveLook() ? kMinLabelSpacingPx : kOldMinLabelSpacingPx)) {
                 step = c;
                 found = true;
                 break;
@@ -111,12 +204,28 @@ void CompTimeRuler::paintEvent(QPaintEvent*)
         if (found || m > count)
             break;
     }
-    p.setPen(sc.textDim);
-    const QFontMetrics fm(font());
+    QFont numbers = r21 ? uifonts::font(uifonts::Role::Ruler, font()) : font();
+    if (r21)
+        p.setFont(numbers);
+    else
+        p.setPen(sc.textDim);
+    const QFontMetrics fm(numbers);
     for (int64_t f = 0; f < count; f += step) {
-        const double x = xForFrame(f);
-        p.drawLine(QPointF(x, height() - 8), QPointF(x, height() - 1));
-        p.drawText(QPointF(x + 3, fm.ascent() + 2), QString::number(f));
+        if (!r21) {
+            const double ox = xForFrame(f);
+            p.drawLine(QPointF(ox, height() - 8), QPointF(ox, height() - 1));
+            p.drawText(QPointF(ox + 3, fm.ascent() + 2), QString::number(f));
+            continue;
+        }
+        const double x = std::round(xForFrame(f));
+        // The tick fades out towards the bottom, like a hairline in a mist.
+        QLinearGradient tick(0, 2, 0, height() - 4);
+        tick.setColorAt(0, mixColors(sc.window, sc.text, 0.42));
+        tick.setColorAt(1, withAlpha(sc.window, 0));
+        p.setPen(QPen(QBrush(tick), 1));
+        p.drawLine(QPointF(x + 0.5, 2), QPointF(x + 0.5, height() - 4));
+        p.setPen(mixColors(sc.window, sc.text, 0.5));
+        p.drawText(QPointF(x + 5, 2 + fm.ascent() + 4), QString::number(f));
     }
     // Keyframe ticks of the current node.
     p.setRenderHint(QPainter::Antialiasing);
@@ -125,14 +234,14 @@ void CompTimeRuler::paintEvent(QPaintEvent*)
     for (int64_t f : keyFrames()) {
         if (f < 0 || f >= count)
             continue;
-        const QPointF c(xForFrame(f), height() - 6);
+        const QPointF c(xForFrame(f), height() - (r21 ? 8 : 6));
         p.drawPolygon(QPolygonF(
             {c + QPointF(0, -4), c + QPointF(4, 0), c + QPointF(0, 4), c + QPointF(-4, 0)}));
     }
     // Playhead.
     const double x = xForFrame(m_session->compFrame());
-    p.setPen(QPen(sc.playhead, 1.5));
-    p.drawLine(QPointF(x, 0), QPointF(x, height()));
+    p.setPen(QPen(sc.playhead, r21 ? 2 : 1.5));
+    p.drawLine(QPointF(x, 0), QPointF(x, r21 ? height() - 1 : height()));
 }
 
 void CompTimeRuler::mousePressEvent(QMouseEvent* event)
@@ -155,44 +264,140 @@ CompTransport::CompTransport(AppContext& ctx, CompSession* session, QWidget* par
     , m_session(session)
 {
     setObjectName(QStringLiteral("CompTransport"));
-    auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(
-        metrics::kSpaceM, metrics::kSpaceXs, metrics::kSpaceM, metrics::kSpaceXs);
-    layout->setSpacing(metrics::kSpaceS);
-    auto button = [this, layout](const char* iconName, const QString& tip) {
+    QHBoxLayout* layout = nullptr;
+    const bool r21 = style::resolveLook();
+    QHBoxLayout* left = nullptr;
+    QHBoxLayout* middle = nullptr;
+    QHBoxLayout* right = nullptr;
+    if (r21) {
+    // Resolve's transport: the time ruler over the full width, a slim range bar, then one row
+    // with the frame range and the sound button on the left, the play buttons in the middle and
+    // the current frame on the right.
+    auto* root = new QVBoxLayout(this);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
+    m_ruler = new CompTimeRuler(session, this);
+    root->addWidget(m_ruler);
+    root->addWidget(new CompRangeBar(session, this));
+    auto* row = new QWidget(this);
+    row->setObjectName(QStringLiteral("CompTransportRow"));
+    row->setFixedHeight(kButtonRowHeight);
+    root->addWidget(row);
+    auto* grid = new QGridLayout(row);
+    grid->setContentsMargins(22, 0, 22, 0);
+    grid->setHorizontalSpacing(0);
+    grid->setColumnStretch(0, 1);
+    grid->setColumnStretch(2, 1);
+    left = new QHBoxLayout;
+    left->setSpacing(10);
+    middle = new QHBoxLayout;
+    middle->setSpacing(4);
+    right = new QHBoxLayout;
+    right->setSpacing(metrics::kSpaceXs);
+    grid->addLayout(left, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
+    grid->addLayout(middle, 0, 1, Qt::AlignCenter);
+    grid->addLayout(right, 0, 2, Qt::AlignRight | Qt::AlignVCenter);
+    } else {
+        // One row: sound, stop, play, loop, the ruler, the position text, the quality switches.
+        layout = new QHBoxLayout(this);
+        layout->setContentsMargins(
+            metrics::kSpaceM, metrics::kSpaceXs, metrics::kSpaceM, metrics::kSpaceXs);
+        layout->setSpacing(metrics::kSpaceS);
+        left = middle = right = layout;
+    }
+    auto button = [this, r21](QHBoxLayout* into, const char* iconName, const QString& tip) {
         auto* b = new QToolButton(this);
         b->setIcon(icon(QLatin1String(iconName)));
-        b->setIconSize(QSize(metrics::kTransportIconSize, metrics::kTransportIconSize));
+        if (r21) {
+            b->setIconSize(QSize(20, 20));
+            b->setFixedSize(30, 26);
+        } else {
+            b->setIconSize(QSize(metrics::kTransportIconSize, metrics::kTransportIconSize));
+        }
         b->setToolTip(tip);
         b->setAutoRaise(true);
         b->setFocusPolicy(Qt::NoFocus);
-        layout->addWidget(b);
+        into->addWidget(b);
         return b;
     };
-    m_audioButton = button("audio", QString());
+    if (r21) {
+    m_startField = new FieldLabel(this);
+    m_startField->setObjectName(QStringLiteral("CompStartField"));
+    m_startField->setToolTip(tr("First frame of the clip range"));
+    left->addWidget(m_startField);
+    m_endField = new FieldLabel(this);
+    m_endField->setObjectName(QStringLiteral("CompEndField"));
+    m_endField->setToolTip(tr("Last frame of the clip range"));
+    left->addWidget(m_endField);
+    }
+    m_audioButton = button(left, "audio", QString());
     m_audioButton->setObjectName(QStringLiteral("CompAudio"));
     m_audioButton->setCheckable(true);
+    if (r21) // The icon (speaker / muted) shows the state; no highlighted face.
+        m_audioButton->setStyleSheet(QStringLiteral("QToolButton:checked { background: transparent; }"));
     m_audioOn = QSettings().value(QStringLiteral("compositing/audio"), true).toBool();
     connect(m_audioButton, &QToolButton::clicked, this, &CompTransport::setAudioOn);
     setAudioOn(m_audioOn);
-    m_stop = button("stop", tr("Stop"));
+    if (r21) {
+    auto* toStart = button(middle, "go_start", tr("Go to the first frame of the clip range"));
+    toStart->setObjectName(QStringLiteral("CompGoStart"));
+    connect(toStart, &QToolButton::clicked, this, [this] {
+        if (const ClipData* c = m_session ? m_session->clip() : nullptr)
+            m_ctx.project->timeline()->setPlayhead(c->start);
+    });
+    auto* reverse = button(middle, "play_reverse", tr("Play the clip range backwards"));
+    reverse->setObjectName(QStringLiteral("CompPlayReverse"));
+    connect(reverse, &QToolButton::clicked, this, &CompTransport::playReverse);
+    }
+    m_stop = button(middle, "stop", tr("Stop"));
     m_stop->setObjectName(QStringLiteral("CompStop"));
-    m_play = button("play", tr("Play the clip range"));
+    m_play = button(middle, "play", tr("Play the clip range"));
     m_play->setObjectName(QStringLiteral("CompPlay"));
+    if (r21) {
+    auto* toEnd = button(middle, "go_end", tr("Go to the last frame of the clip range"));
+    toEnd->setObjectName(QStringLiteral("CompGoEnd"));
+    connect(toEnd, &QToolButton::clicked, this, [this] {
+        if (const ClipData* c = m_session ? m_session->clip() : nullptr)
+            m_ctx.project->timeline()->setPlayhead(c->start + c->duration - 1);
+    });
+    }
     m_loopButton = new QToolButton(this);
     m_loopButton->setObjectName(QStringLiteral("CompLoop"));
     m_loopButton->setAutoRaise(true);
     m_loopButton->setFocusPolicy(Qt::NoFocus);
-    layout->addWidget(m_loopButton);
+    if (r21) {
+        m_loopButton->setToolButtonStyle(Qt::ToolButtonIconOnly); // the mode is in the tooltip
+        m_loopButton->setIconSize(QSize(20, 20));
+        m_loopButton->setFixedSize(30, 26);
+    }
+    middle->addWidget(m_loopButton);
     connect(m_loopButton, &QToolButton::clicked, this, &CompTransport::cycleLoopMode);
     setLoopMode(CompLoopMode::Loop);
-    m_ruler = new CompTimeRuler(session, this);
-    layout->addWidget(m_ruler, 1);
+    QFrame* qualityPopup = nullptr;
+    if (!r21) {
+        m_ruler = new CompTimeRuler(session, this);
+        layout->addWidget(m_ruler, 1);
+        m_position = new QLabel(this);
+        m_position->setObjectName(QStringLiteral("CompPosition"));
+        m_position->setMinimumWidth(
+            fontMetrics().horizontalAdvance(QStringLiteral("Frame 00000 / 00:00:00:00")));
+        layout->addWidget(m_position);
+    } else {
+    // The full "Frame 12 / timecode" text (tests, tooltips); the visible field shows the frame.
     m_position = new QLabel(this);
     m_position->setObjectName(QStringLiteral("CompPosition"));
-    m_position->setMinimumWidth(
-        fontMetrics().horizontalAdvance(QStringLiteral("Frame 00000 / 00:00:00:00")));
-    layout->addWidget(m_position);
+    m_position->hide();
+    m_frameField = new FieldLabel(this);
+    m_frameField->setObjectName(QStringLiteral("CompFrameField"));
+    m_frameField->setFixedSize(68, 22);
+    // The viewer quality switches sit in a small popup behind a "..." button (see below).
+    qualityPopup = new QFrame(this, Qt::Popup);
+    qualityPopup->setObjectName(QStringLiteral("CompQualityPopup"));
+    qualityPopup->setFrameShape(QFrame::StyledPanel);
+    layout = new QHBoxLayout(qualityPopup);
+    layout->setContentsMargins(metrics::kSpaceS, metrics::kSpaceS, metrics::kSpaceS, metrics::kSpaceS);
+    layout->setSpacing(metrics::kSpaceXs);
+    }
 
     // The viewers' quality switches (spec 121): HiQ, MB, Prx (with its ratio), APrx and Cache.
     auto toggle = [this, layout](const char* name, const QString& text, const QString& tip) {
@@ -256,6 +461,24 @@ CompTransport::CompTransport(AppContext& ctx, CompSession* session, QWidget* par
         CompViewOptions::instance().setOptions(o);
     });
 
+    if (r21) {
+    auto* qualityButton = new QToolButton(this);
+    qualityButton->setObjectName(QStringLiteral("CompQualityMenu"));
+    qualityButton->setIcon(icon(QStringLiteral("viewer_more")));
+    qualityButton->setIconSize(QSize(20, 20));
+    qualityButton->setToolTip(tr("Viewer quality: HiQ, Motion Blur, Proxy, Auto Proxy, Cache"));
+    qualityButton->setAutoRaise(true);
+    qualityButton->setFocusPolicy(Qt::NoFocus);
+    connect(qualityButton, &QToolButton::clicked, this, [this, qualityButton, qualityPopup] {
+        qualityPopup->adjustSize();
+        qualityPopup->move(qualityButton->mapToGlobal(
+            QPoint(qualityButton->width() - qualityPopup->width(), -qualityPopup->height() - 2)));
+        qualityPopup->show();
+    });
+    right->addWidget(qualityButton);
+    right->addSpacing(8);
+    right->addWidget(m_frameField);
+    }
     connect(m_play, &QToolButton::clicked, this, &CompTransport::play);
     connect(m_stop, &QToolButton::clicked, this, &CompTransport::stop);
     connect(
@@ -334,12 +557,24 @@ void CompTransport::updatePosition()
     m_ruler->update();
     if (!m_session || !m_session->clipId()) {
         m_position->clear();
+        if (m_frameField) {
+            m_frameField->clear();
+            m_startField->clear();
+            m_endField->clear();
+        }
         return;
     }
     const Timeline* tl = m_ctx.project->timeline();
     m_position->setText(tr("Frame %1 / %2")
                             .arg(m_session->compFrame())
                             .arg(timecode::formatRecord(tl->playhead(), tl->data())));
+    if (!m_frameField)
+        return;
+    m_frameField->setText(QStringLiteral("%1.0").arg(m_session->compFrame()));
+    m_frameField->setToolTip(m_position->text());
+    m_startField->setText(QStringLiteral("0.0"));
+    m_endField->setText(
+        QStringLiteral("%1.0").arg(std::max<int64_t>(0, m_session->compFrameCount() - 1)));
 }
 
 void CompTransport::play()
@@ -360,6 +595,23 @@ void CompTransport::play()
         engine->play();
 }
 
+void CompTransport::playReverse()
+{
+    PlaybackEngine* engine = m_ctx.playback;
+    const ClipData* c = m_session ? m_session->clip() : nullptr;
+    if (!c || !engine)
+        return;
+    if (engine->isPlaying()) {
+        stop();
+        return;
+    }
+    Timeline* tl = m_ctx.project->timeline();
+    if (tl->playhead() <= c->start || tl->playhead() > c->start + c->duration - 1)
+        tl->setPlayhead(c->start + c->duration - 1);
+    m_playing = true;
+    engine->setRate(-1.0);
+}
+
 void CompTransport::stop()
 {
     m_playing = false;
@@ -373,8 +625,18 @@ void CompTransport::setLoopMode(CompLoopMode mode)
     static const char* const kText[] = {
         QT_TR_NOOP("Loop"), QT_TR_NOOP("Ping-pong"), QT_TR_NOOP("Once")};
     m_loopButton->setText(tr(kText[int(mode)]));
-    m_loopButton->setToolTip(
-        tr("At the end of the clip range: Loop, Ping-pong or play Once (click to change)"));
+    if (!style::resolveLook()) {
+        m_loopButton->setToolTip(
+            tr("At the end of the clip range: Loop, Ping-pong or play Once (click to change)"));
+    } else {
+    // The loop icon in the accent colour while it loops; the other modes show it plain.
+    m_loopButton->setIcon(mode == CompLoopMode::Loop
+            ? icon(QStringLiteral("loop"), schemeColors().playhead)
+            : icon(QStringLiteral("loop")));
+    m_loopButton->setToolTip(tr("At the end of the clip range: Loop, Ping-pong or play Once "
+                                "(click to change). Now: %1")
+                                 .arg(tr(kText[int(mode)])));
+    }
     // Ping-pong runs the engine backwards: going back to Loop / Once plays forward again.
     PlaybackEngine* engine = m_ctx.playback;
     if (mode != CompLoopMode::PingPong && m_playing && engine && engine->rate() < 0.0)
@@ -398,6 +660,11 @@ void CompTransport::onEnginePosition(int64_t frame)
     PlaybackEngine* engine = m_ctx.playback;
     switch (m_loop) {
     case CompLoopMode::Loop:
+        if (engine->rate() < 0.0) { // backwards: round to the last frame
+            if (frame <= c->start || frame > last)
+                engine->seek(last);
+            break;
+        }
         // At the last frame, not past it: a clip that ends the timeline never plays past its
         // end (the engine stops there), so waiting for a later frame never wrapped (issue #7).
         if (frame >= last || frame < c->start)
@@ -411,6 +678,13 @@ void CompTransport::onEnginePosition(int64_t frame)
         }
         break;
     case CompLoopMode::Once:
+        if (engine->rate() < 0.0) {
+            if (frame <= c->start) {
+                stop();
+                engine->seek(c->start);
+            }
+            break;
+        }
         if (frame >= last) {
             stop();
             engine->seek(last);

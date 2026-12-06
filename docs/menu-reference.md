@@ -1,4 +1,4 @@
-415 menu entries in 13 menus; 62 panels
+432 menu entries in 13 menus; 63 panels
 
 # Menu and panel reference
 
@@ -33,14 +33,18 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 | Unpack Project… |  | Writes the media of a single-file project to a folder and continues with a linked project. |
 | Compact Project… |  | Rewrites a single-file project without unused media and old versions, to make it smaller. |
 | Verify Project File |  | Checks every byte of a single-file project and offers to repair a damaged one. |
+| Export Project Archive… |  | Copies the project and every media file it uses into one archive folder (.dra), with the proxy media, optimized media and render cache if you ask for them. |
+| Restore Project Archive… |  | Copies a project archive folder (.dra) to a new folder and opens the project in it. |
 | Import > Media… | Ctrl+I | Adds media files to the media pool. |
 | Import > Media Folder… |  | Adds a whole folder of media to the media pool, keeping its sub-folders as bins. |
 | Import > Timeline… |  | Reads a timeline from an OpenTimelineIO file into the project as a new timeline. |
 | Import > Subtitle… |  | Adds a SubRip (.srt) or WebVTT (.vtt) subtitle file to the media pool. |
+| Import > Metadata To Media Pool… |  | Reads a CSV file and sets the description, comments, keywords, scene, shot, take, camera, angle, good take, rating, clip color and flags of the media pool clips with the same file name. |
 | Export > Timeline as EDL… |  | Writes the timeline as an edit decision list (EDL) file. |
 | Export > Timeline as OpenTimelineIO (.otio)… |  | Writes the timeline as an OpenTimelineIO file for other editors. |
 | Export > Timeline Markers to EDL… |  | Writes the timeline markers to an EDL file. |
 | Export > Timeline Markers to CSV… |  | Writes the timeline markers to a CSV file that opens in a spreadsheet. |
+| Export > Metadata From Media Pool… |  | Writes the metadata of every media pool clip to a CSV file that opens in a spreadsheet. |
 | Proxy and Optimized Media > Generate Optimized Media |  | Creates optimized media (a file that is easier to play) for the selected clips. |
 | Proxy and Optimized Media > Generate Proxy Media |  | Creates proxy media (small, fast copies) for the selected clips. |
 | Proxy and Optimized Media > Stop Generating |  | Stops making proxy and optimized media. |
@@ -181,6 +185,7 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 | Swap Clip with Next | Ctrl+Shift+. | Swaps the selected clip with the clip after it. |
 | Move Clips Up a Track | Alt+Up | Moves the selected clips one track up, replacing what is there. |
 | Move Clips Down a Track | Alt+Down | Moves the selected clips one track down, replacing what is there. |
+| Trim Editor… |  | Opens the Trim Editor: the frames on both sides of the selected edit point side by side, with buttons that trim the outgoing side, the roll or the incoming side. |
 
 ## Timeline
 
@@ -200,6 +205,8 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 | Add Subtitle Track |  | Adds a subtitle track to the timeline. |
 | Add Subtitle |  | Adds a 3-second caption at the playhead on the subtitle track. |
 | Delete Empty Tracks |  | Removes every track that has no clips (keeping one video and one audio track and locked tracks). |
+| Bounce Mix to Track |  | Renders the whole audio mix, as it is heard and exported, into a new audio track as one clip. |
+| Bounce Selected Tracks |  | Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own. |
 | Duplicate Timeline |  | Makes a copy of the current timeline in the project. |
 | Delete Timeline |  | Deletes the current timeline from the project. |
 | Timeline Settings… |  | Opens the settings of the current timeline. |
@@ -368,6 +375,7 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 | Show Panel in Workspace > Nodes (toggle) |  | Shows or hides the node editor. |
 | Show Panel in Workspace > Spline (toggle) |  | Shows or hides the Spline panel of the Compositing page: the curves of the selected nodes' animated parameters, with Smooth, Linear, Step, Ease, Reverse, Time Stretch and Loop. |
 | Show Panel in Workspace > Gallery (toggle) |  | Shows or hides the Gallery of stills on the Color page. |
+| Show Panel in Workspace > LUTs |  | Color page: shows the LUTs palette, the browser of look-up tables, in the palette area. |
 | Show Panel in Workspace > Clips (toggle) |  | Shows or hides the clip thumbnail strip on the Color page. |
 | Show Panel in Workspace > Timeline (toggle) |  | Shows or hides the mini timeline on the Color page. |
 | Show Panel in Workspace > Scopes (toggle) |  | Shows or hides the scopes on the Color page. |
@@ -463,8 +471,17 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 |---|---|---|
 | Full Screen Window (toggle) | Ctrl+Shift+F | Makes the window fill the whole screen. |
 | Reset UI Layout |  | Puts the panels of every page back to their default places and sizes. |
+| Show Page Navigation (toggle) |  | Shows or hides the page navigation (the bar at the bottom or the switcher in the menu bar) to give the pages more room; the page shortcuts keep working. |
+| Page Bar > Show Icons and Labels (toggle) |  | Shows an icon and the name for every page in the page bar. |
+| Page Bar > Show Icons Only (toggle) |  | Shows only the icons in the page bar, which makes the bar much shorter. |
+| Page Bar > Page Bar at the Bottom (toggle) |  | Puts the page buttons in a bar at the bottom of the window, as in DaVinci Resolve. |
+| Page Bar > Page Switcher in the Menu Bar (toggle) |  | Puts a drop-down page switcher at the right end of the menu bar and removes the bar at the bottom, so the timeline gets the height. Not available with a global (desktop) menu bar. |
+| Layout Presets > Save Layout as Preset… |  | Keeps the panels and their sizes on every page under a name you choose; a preset with the same name is replaced. |
+| Layout Presets > Load Layout Preset |  | Lists the saved layouts; choosing one puts the panels of every page back as they were saved. |
+| Layout Presets > Delete Layout Preset |  | Lists the saved layouts; choosing one deletes it. |
 | Color Theme |  | Lists the colour schemes found on this computer; choosing one changes the colours of the whole window. |
 | Style |  | Lists the widget styles found on this computer; choosing one changes how buttons and panels are drawn. |
+| Resolve Look (toggle) |  | Draws the whole program like DaVinci Resolve 21: the Kinoklip widget style, colour scheme and icons with Resolve's page layouts. Off keeps your own style, colours and icons. Applies after a restart. |
 | Plugins… |  | Opens Preferences > Plugins: the installed plugins, install a .kkplugin file or a plugin folder, switch plugins on and off, reload them. |
 | Scripts |  | Lists the scripts of the enabled plugins; choosing one runs it and shows its output. |
 
@@ -553,6 +570,7 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 | Keyframes | The keyframes of the grade's nodes and of the Sizing values; Static keys hold, Dynamic keys change smoothly to the next one. |
 | Log | Log wheels of the current node: Shadow, Midtone, Highlight and Offset with the Low and High Range of the zones. |
 | LUTs | Browser of .cube look-up tables; apply one to the current node. |
+| Magic Mask | Outline a person or object (Optional AI) and follow it through the clip; the mask limits the current node. |
 | Nodes | The node graph of the grade of the current clip. |
 | Primaries | Primary colour correction of the current node. |
 | Qualifier | Selects part of the picture by hue, saturation and luminance for the current node. |
@@ -587,7 +605,7 @@ Shortcuts are the defaults of the Resolve keymap (Windows); another keyboard pro
 
 # Streamlined menu layout
 
-Preferences > UI Settings > Menu layout offers the menus above (Resolve, the default) or this arrangement (Streamlined): 415 commands in 15 tables (menus, page menus and the last table), no menu longer than 12 entries, grouped by task, with plain names. The commands, their keys and descriptions are the same in both. The page menu (Cut, Nodes or Grade) is shown on its page only; the tables below list all three. Commands that are on no menu are in the last table.
+Preferences > UI Settings > Menu layout offers the menus above (Resolve, the default) or this arrangement (Streamlined): 432 commands in 15 tables (menus, page menus and the last table), no menu longer than 12 entries, grouped by task, with plain names. The commands, their keys and descriptions are the same in both. The page menu (Cut, Nodes or Grade) is shown on its page only; the tables below list all three. Commands that are on no menu are in the last table.
 
 ## Streamlined Kinoklip
 
@@ -612,14 +630,18 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Import > Media Folder… |  | Adds a whole folder of media to the media pool, keeping its sub-folders as bins. |
 | Import > Timeline… |  | Reads a timeline from an OpenTimelineIO file into the project as a new timeline. |
 | Import > Subtitles… |  | Adds a SubRip (.srt) or WebVTT (.vtt) subtitle file to the media pool. |
+| Import > Metadata To Media Pool… |  | Reads a CSV file and sets the description, comments, keywords, scene, shot, take, camera, angle, good take, rating, clip color and flags of the media pool clips with the same file name. |
 | Export > Timeline as EDL… |  | Writes the timeline as an edit decision list (EDL) file. |
 | Export > Timeline as OpenTimelineIO… |  | Writes the timeline as an OpenTimelineIO file for other editors. |
 | Export > Markers as EDL… |  | Writes the timeline markers to an EDL file. |
 | Export > Markers as CSV… |  | Writes the timeline markers to a CSV file that opens in a spreadsheet. |
+| Export > Metadata From Media Pool… |  | Writes the metadata of every media pool clip to a CSV file that opens in a spreadsheet. |
 | Project Tools > Pack… |  | Packs a linked project and all the media it uses into one single-file project. |
 | Project Tools > Unpack… |  | Writes the media of a single-file project to a folder and continues with a linked project. |
 | Project Tools > Compact… |  | Rewrites a single-file project without unused media and old versions, to make it smaller. |
 | Project Tools > Verify Project File |  | Checks every byte of a single-file project and offers to repair a damaged one. |
+| Project Tools > Export Project Archive… |  | Copies the project and every media file it uses into one archive folder (.dra), with the proxy media, optimized media and render cache if you ask for them. |
+| Project Tools > Restore Project Archive… |  | Copies a project archive folder (.dra) to a new folder and opens the project in it. |
 | Project Tools > Remove Unused Clips… |  | Removes the media pool clips that no timeline uses, after asking. |
 | Project Tools > Proxies and Optimized Media > Generate Proxies |  | Creates proxy media (small, fast copies) for the selected clips. |
 | Project Tools > Proxies and Optimized Media > Generate Optimized Media |  | Creates optimized media (a file that is easier to play) for the selected clips. |
@@ -673,10 +695,11 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Panels > Stacked Timelines (toggle) |  | Shows a second timeline above the first, each with its own tabs, playhead and zoom. |
 | Panels > Edit Index (toggle) |  | Shows or hides the Edit Index panel. |
 | Panels > Keyframes (toggle) |  | Shows or hides the Keyframes panel. |
-| Panels > Clips (toggle) |  | Shows or hides the clip thumbnail strip on the Color page. |
-| Panels > Nodes (toggle) |  | Shows or hides the node editor. |
-| Panels > Gallery (toggle) |  | Shows or hides the Gallery of stills on the Color page. |
-| Panels > Scopes (toggle) |  | Shows or hides the scopes on the Color page. |
+| Panels > Color Page > Clips (toggle) |  | Shows or hides the clip thumbnail strip on the Color page. |
+| Panels > Color Page > Nodes (toggle) |  | Shows or hides the node editor. |
+| Panels > Color Page > Gallery (toggle) |  | Shows or hides the Gallery of stills on the Color page. |
+| Panels > Color Page > LUTs |  | Color page: shows the LUTs palette, the browser of look-up tables, in the palette area. |
+| Panels > Color Page > Scopes (toggle) |  | Shows or hides the scopes on the Color page. |
 | Viewer > Single Viewer (toggle) |  | Shows one viewer instead of the source and timeline viewers side by side. |
 | Viewer > Source / Timeline | Q | Switches the single viewer between the source clip and the timeline. |
 | Viewer > Multicam Angles (toggle) |  | Makes the source viewer show all angles of the multicam clip. |
@@ -718,6 +741,15 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Guides > Delete Preset |  | Lists the guide presets you saved; choosing one deletes it. |
 | Full Screen Window (toggle) | Ctrl+Shift+F | Makes the window fill the whole screen. |
 | Reset Layout |  | Puts the panels of every page back to their default places and sizes. |
+| Layout Presets > Save Layout as Preset… |  | Keeps the panels and their sizes on every page under a name you choose; a preset with the same name is replaced. |
+| Layout Presets > Load Layout Preset |  | Lists the saved layouts; choosing one puts the panels of every page back as they were saved. |
+| Layout Presets > Delete Layout Preset |  | Lists the saved layouts; choosing one deletes it. |
+| Page Bar > Show Page Navigation (toggle) |  | Shows or hides the page navigation (the bar at the bottom or the switcher in the menu bar) to give the pages more room; the page shortcuts keep working. |
+| Page Bar > Icons and Labels (toggle) |  | Shows an icon and the name for every page in the page bar. |
+| Page Bar > Icons Only (toggle) |  | Shows only the icons in the page bar, which makes the bar much shorter. |
+| Page Bar > Bar at the Bottom (toggle) |  | Puts the page buttons in a bar at the bottom of the window, as in DaVinci Resolve. |
+| Page Bar > Switcher in the Menu Bar (toggle) |  | Puts a drop-down page switcher at the right end of the menu bar and removes the bar at the bottom, so the timeline gets the height. Not available with a global (desktop) menu bar. |
+| Look > Resolve Look (toggle) |  | Draws the whole program like DaVinci Resolve 21: the Kinoklip widget style, colour scheme and icons with Resolve's page layouts. Off keeps your own style, colours and icons. Applies after a restart. |
 | Look > Colour Scheme |  | Lists the colour schemes found on this computer; choosing one changes the colours of the whole window. |
 | Look > Widget Style |  | Lists the widget styles found on this computer; choosing one changes how buttons and panels are drawn. |
 | Plugins… |  | Opens Preferences > Plugins: the installed plugins, install a .kkplugin file or a plugin folder, switch plugins on and off, reload them. |
@@ -744,6 +776,8 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Tracks > Add Audio Track |  | Adds an audio track to the timeline. |
 | Tracks > Add Subtitle Track |  | Adds a subtitle track to the timeline. |
 | Tracks > Delete Empty Tracks |  | Removes every track that has no clips (keeping one video and one audio track and locked tracks). |
+| Tracks > Bounce Mix to Track |  | Renders the whole audio mix, as it is heard and exported, into a new audio track as one clip. |
+| Tracks > Bounce Selected Tracks |  | Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own. |
 | Timelines > New Timeline… | Ctrl+N | Creates a new timeline in the project, asking for its name and settings. |
 | Timelines > Duplicate |  | Makes a copy of the current timeline in the project. |
 | Timelines > Delete |  | Deletes the current timeline from the project. |
@@ -869,6 +903,7 @@ Preferences > UI Settings > Menu layout offers the menus above (Resolve, the def
 | Move > Down a Track | Alt+Down | Moves the selected clips one track down, replacing what is there. |
 | Edit Point > Select Nearest | V | Selects the edit point nearest to the playhead; at a cut both sides are selected. |
 | Edit Point > Cycle Side | U | Cycles the selected edit point between the outgoing side, both sides (roll) and the incoming side. |
+| Trim Editor… |  | Opens the Trim Editor: the frames on both sides of the selected edit point side by side, with buttons that trim the outgoing side, the roll or the incoming side. |
 
 ## Streamlined Mark
 

@@ -90,6 +90,9 @@ private:
         /// While an adjustment clip's track is drawn: the composite of the tracks below it
         /// (output-sized texture), the source of every adjustment clip. 0 otherwise.
         GLuint below = 0;
+        /// >= 0: compositeTimeline() draws only the video tracks with a lower index, without the
+        /// timeline grade (the Compositing page viewer of an adjustment clip, issue #19).
+        int tracksBelow = -1;
         bool subtitles = false; ///< draw the subtitle tracks (root timeline only)
         bool grades = true; ///< apply clip and timeline grades (false: RenderRequest::bypassGrades)
         bool dynamicZoom = true; ///< RenderRequest::dynamicZoom
@@ -148,7 +151,7 @@ private:
     void decodeQueued();
     /// Decodes @p d (worker thread): its frame, and for Frame Blend / Optical Flow the next
     /// source frame when the source time lies between two frames.
-    static void decodeOne(DecodedClip& d);
+    static void decodeOne(DecodedClip& d, bool playback);
     /// Starts decoding the next frame of every clip that plays forward (worker threads).
     void startDecodeAhead();
     const DecodedClip* decoded(const ClipData* clip, int64_t timeUs) const;
@@ -294,6 +297,7 @@ private:
     QThreadPool m_decodeThreads; ///< parallel decoding of the clips visible in one frame
     std::deque<DecodedClip> m_decoded; ///< per-frame scratch (capacity reused)
     bool m_skipCompositionQueue = false; ///< queueDecodeAt() leaves the clip's composition alone
+    bool m_playbackRequest = false; ///< the frame being rendered is for playback / the viewer (not final)
     qint64 m_uploadNs = 0; ///< plane upload time of the current frame (statistics)
     /// Per-frame scratch of the track walk, one list per nesting depth (a nested timeline is
     /// composited while its parent's list is still in use).

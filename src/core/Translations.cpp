@@ -68,7 +68,8 @@ QList<Language> languages()
         {QStringLiteral("es"), QStringLiteral("Español")},
         {QStringLiteral("ru"), QStringLiteral("Русский")},
         {QStringLiteral("uk"),
-            QStringLiteral("Українська")}};
+            QStringLiteral("Українська")},
+        {QStringLiteral("zh"), QStringLiteral("简体中文")}};
 }
 
 QString resolveLanguage(const QString& commandLine)
@@ -115,12 +116,22 @@ void installLanguage(const QString& code)
     const QStringList folders{QLibraryInfo::path(QLibraryInfo::TranslationsPath),
         QCoreApplication::applicationDirPath() + QStringLiteral("/../share/kinoklip/translations")};
     auto qt = std::make_unique<QTranslator>();
+    // Qt names its catalogues by locale (qtbase_zh_CN.qm), while ours use the language code
+    // (kinoklip_zh.qm); try both before giving up on Qt's own strings.
+    bool loaded = false;
     for (const QString& folder : folders) {
-        if (qt->load(QStringLiteral("qtbase_%1").arg(code), folder)) {
-            g_qt = qt.release();
-            QCoreApplication::installTranslator(g_qt);
-            break;
+        for (const QString& name : {code, QLocale(code).name()}) {
+            if (qt->load(QStringLiteral("qtbase_%1").arg(name), folder)) {
+                loaded = true;
+                break;
+            }
         }
+        if (loaded)
+            break;
+    }
+    if (loaded) {
+        g_qt = qt.release();
+        QCoreApplication::installTranslator(g_qt);
     }
 }
 

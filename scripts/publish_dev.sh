@@ -67,7 +67,9 @@ if [ -z "$NOTES" ]; then
         echo "### New since ${LAST#v}"
         git log --no-merges --format='%s' "$LAST..$COMMIT" |
             { grep -vE '^(Docs|Notes|Nix|Readme|Roadmap|Menu reference|Release notes|Status|CI|Tests?|Dev channel|Dev icon|Dev builds|Dev release page|Release pages?|publish_dev|dev_build|package_linux|check_[a-z_]+|scripts?)\b' || true; } |
-            sed -E 's/;.*//; s/ \([^)]*$//' | sed 's/^/- /'
+            sed -E 's/;.*//; s/ \([^)]*$//' | sed 's/^/- /' > "$NOTES.list"
+        if [ -s "$NOTES.list" ]; then cat "$NOTES.list"; else echo "- Nothing yet: the same as the ${LAST#v} release"; fi
+        rm -f "$NOTES.list"
     } > "$NOTES"
 fi
 

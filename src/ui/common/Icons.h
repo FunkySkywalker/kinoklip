@@ -21,6 +21,10 @@ namespace kk {
 /// Unknown names return a null QIcon (and log a warning once).
 [[nodiscard]] QIcon icon(const QString& name);
 
+/// The theme icon @p themeName (freedesktop name), single-colour glyphs drawn in the palette's text
+/// colour whatever the colour scheme; null if the theme has none. Use instead of QIcon::fromTheme().
+[[nodiscard]] QIcon themeIcon(const QString& themeName);
+
 /// The Breeze / freedesktop icon name used for @p name, or empty if we draw our own.
 [[nodiscard]] QString themeIconName(const QString& name);
 /// Our names that map to theme icons (for tests).
@@ -40,6 +44,12 @@ using GlyphPainter
 /// QPixmapCache under @p cacheKey + size + colour, so painting stays cheap.
 [[nodiscard]] QIcon paletteIcon(
     const QString& cacheKey, GlyphPainter draw, qreal normalOpacity = 1.0);
+
+/// True if the Kinoklip icon set (resources/icons/kinoklip/<name>.svg, used only with the
+/// Resolve look and the Kinoklip style) draws @p name. icon() then picks that set at paint time and falls
+/// back to the theme icon / older SVG under every other style. A checked button (QIcon::On)
+/// shows <name>-active.svg untinted when the set has one (the current page).
+[[nodiscard]] bool hasKinoklipIcon(const QString& name);
 
 /// True if an icon with this name exists in the resources.
 [[nodiscard]] bool hasIcon(const QString& name);

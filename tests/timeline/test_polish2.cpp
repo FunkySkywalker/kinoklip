@@ -3,6 +3,7 @@
 // (spec 12.9), track height presets (12.10) and the Timeline View Options (12.11), driven
 // through the controller and the widget.
 #include "TimelineTestUtils.h"
+#include "core/EditBehaviour.h"
 #include "core/MediaPool.h"
 #include "ui/timeline/TimelineController.h"
 #include "ui/timeline/TimelineWidget.h"
@@ -10,6 +11,7 @@
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QScrollBar>
+#include <QSettings>
 #include <QWheelEvent>
 #include <QTest>
 #include <QTimer>
@@ -308,6 +310,102 @@ private slots:
                                .arg(h->value() - before)
                                .arg(expected)));
         }
+    }
+
+    /// Sends a wheel event to the viewport; @p notches > 0 is wheel up (120 per notch).
+    static void wheelAt(View& v, QPoint pos, Qt::KeyboardModifiers mods, int notches)
+    {
+        QWheelEvent e(pos, v.w.viewport()->mapToGlobal(pos), QPoint(), QPoint(0, 120 * notches),
+            Qt::NoButton, mods, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(v.w.viewport(), &e);
+    }
+
+    /// Wheel feel: Shift+wheel (Resolve scheme) keeps the track and the place inside it under
+    /// the pointer, rows never get taller than half the track area, and the vertical scroll
+    /// never leaves the content.
+    void shiftWheelKeepsTrackUnderPointer()
+    {
+        QSettings().remove(QStringLiteral("edit"));
+        EditBehaviour::setWheelScheme(WheelScheme::Resolve);
+        View v;
+        v.addTracks(TrackType::Video, 7);
+        v.addTracks(TrackType::Audio, 5);
+        v.put({TrackType::Video, 0}, solidClip(0, 5000));
+        const TimelineLayout& l = v.w.layout();
+        v.w.verticalScrollBar()->setValue(v.w.verticalScrollBar()->maximum() / 2);
+        QVERIFY(l.maxScrollY() > 0);
+        const QPoint pos(700, rulerHeight() + 120);
+        auto fractionAt = [&](int& row) {
+            row = l.rowAtY(pos.y());
+            const QRect r = l.rowRect(row);
+            return (pos.y() - r.top()) / double(r.height());
+        };
+        int row = -1;
+        double frac = fractionAt(row);
+        QVERIFY(row >= 0);
+        const int maxHeight = l.rowAreaHeight() / 2 + 1;
+        for (const int dir : {1, -1}) {
+            for (int i = 0; i < 25; ++i) {
+                wheelAt(v, pos, Qt::ShiftModifier, dir);
+                for (const TimelineRow& r : l.rows())
+                    QVERIFY2(r.height <= std::max(maxHeight, defaultVideoHeight() + 1), "row too tall");
+                QVERIFY(l.scrollY() >= 0 && l.scrollY() <= l.maxScrollY());
+                const int sy = l.scrollY();
+                if (sy > 0 && sy < l.maxScrollY()) { // not pinned at an end of the content
+                    int now = -1;
+                    const double f = fractionAt(now);
+                    QCOMPARE(now, row);
+                    const QRect r = l.rowRect(now);
+                    QVERIFY2(qAbs((f - frac) * r.height()) <= 1.0,
+                        qPrintable(QStringLiteral("drift %1 px").arg((f - frac) * r.height())));
+                    frac = f; // each notch is within a pixel of the one before (whole-pixel scroll)
+                }
+            }
+        }
+        // One notch changes the heights by about a tenth, not by half.
+        const double before = v.w.trackHeightScale();
+        wheelAt(v, pos, Qt::ShiftModifier, 1);
+        const double ratio = v.w.trackHeightScale() / before;
+        QVERIFY2(ratio > 1.05 && ratio < 1.15, qPrintable(QString::number(ratio)));
+        QSettings().remove(QStringLiteral("edit"));
+    }
+
+    /// Wheel feel: Alt+wheel (Resolve scheme, zoom around the pointer) keeps the frame under
+    /// the pointer within a pixel for ten notches in and out; zooming out stops at fit.
+    void altWheelKeepsFrameUnderPointer()
+    {
+        QSettings().remove(QStringLiteral("edit"));
+        EditBehaviour::setWheelScheme(WheelScheme::Resolve);
+        EditBehaviour::setZoomAnchor(ZoomAnchor::Cursor);
+        View v;
+        v.put({TrackType::Video, 0}, solidClip(0, 5000));
+        const TimelineLayout& l = v.w.layout();
+        v.w.setPixelsPerFrame(0.5, kHeaderWidth);
+        v.w.scrollToFrame(1500);
+        const QPoint pos(700, rulerHeight() + 40);
+        const double frame = l.xToFrame(pos.x());
+        const double start = l.pixelsPerFrame();
+        for (const int dir : {1, -1}) {
+            for (int i = 0; i < 10; ++i) {
+                wheelAt(v, pos, Qt::AltModifier, dir);
+                QVERIFY2(qAbs(l.frameToX(frame) - pos.x()) <= 1.0,
+                    qPrintable(QStringLiteral("drift %1 px").arg(l.frameToX(frame) - pos.x())));
+            }
+        }
+        QVERIFY(qAbs(l.pixelsPerFrame() - start) < start * 1e-6);
+        // A notch is a gentle step.
+        wheelAt(v, pos, Qt::AltModifier, 1);
+        const double ratio = l.pixelsPerFrame() / start;
+        QVERIFY2(ratio > 1.1 && ratio < 1.25, qPrintable(QString::number(ratio)));
+        // Zooming out never goes past fit and never leaves the content.
+        const double fit = l.fitPixelsPerFrame(v.f.view().duration());
+        for (int i = 0; i < 40; ++i)
+            wheelAt(v, pos, Qt::AltModifier, -1);
+        QVERIFY(l.pixelsPerFrame() >= fit * 0.999);
+        const int tw = l.trackAreaWidth();
+        QVERIFY(l.scrollX() <= v.f.view().duration() * l.pixelsPerFrame() + tw * 0.5 - tw + 1.0
+            || l.scrollX() < 1.0);
+        QSettings().remove(QStringLiteral("edit"));
     }
 };
 

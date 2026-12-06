@@ -17,6 +17,7 @@
 class QAbstractItemView;
 class QAction;
 class QItemSelectionModel;
+class QLabel;
 class QLineEdit;
 class QListView;
 class QMenu;
@@ -102,6 +103,12 @@ public:
     /// Selects (and scrolls to) media item @p id, switching to its bin and clearing the search
     /// and the colour filter. Returns false if the item does not exist.
     bool selectMedia(const QString& id);
+    /// The Media page's look (Resolve 21): bin list 250 px wide, lists drawn on the panel
+    /// colour with a darker current row, and the panel title showing the bin shown.
+    void setMediaPageLook(bool on);
+    /// The Cut page's look (Resolve 21): the Media page look without the bin list, clips on
+    /// 105 x 59 px posters. The bin list choice is not remembered.
+    void setCutPageLook(bool on);
     /// Shows or hides the bin list (remembered in QSettings). Until the user chooses, the list
     /// is shown only when the panel is wide enough.
     void setBinsVisible(bool visible);
@@ -327,6 +334,9 @@ public:
     /// timeline from its playhead (one undo step). Returns the number of clips placed.
     int syncAndPlaceOnTimeline(const QStringList& ids, multicam::SyncMethod sync);
 
+protected:
+    void changeEvent(QEvent* event) override;
+
 private:
     void buildToolbar(QWidget* host);
     void connectActions();
@@ -339,6 +349,7 @@ private:
     /// the search box readable.
     void fitZoomSlider();
     void rebuildBins();
+    void applyPageLook();
     void showBinKey(const QString& key);
     void applyBinView();
     void storeBinView();
@@ -358,7 +369,6 @@ private:
     void zoomByWheel(const QWheelEvent* event);
     /// Plain wheel over @p view: pixel scrolling, a third of a row per notch (pixelDelta as is
     /// for touchpads). Returns false for wheel events left to Qt.
-    bool scrollByWheel(QAbstractItemView* view, const QWheelEvent* event);
     [[nodiscard]] QVector<SmartBin> shownSmartBins() const;
     [[nodiscard]] MediaPool* poolForKey(const QString& key) const;
     // ---- Context menus (MediaPoolMenus.cpp) ----
@@ -401,6 +411,12 @@ private:
     MediaPoolFilterModel* m_proxy = nullptr;
     QItemSelectionModel* m_selection = nullptr;
     QSplitter* m_splitter = nullptr;
+    bool m_pageLook = false; ///< setMediaPageLook()
+    bool m_cutLook = false; ///< setCutPageLook()
+    QToolButton* m_searchButton = nullptr; ///< the collapsed search of the Cut look
+    QLabel* m_crumb = nullptr; ///< Media page: bin name above the clips
+    QToolButton* m_importButton = nullptr; ///< title bar: import
+    QToolButton* m_newBinButton = nullptr; ///< title bar: new bin
     BinList* m_bins = nullptr;
     QStackedWidget* m_stack = nullptr;
     QListView* m_grid = nullptr;
@@ -428,9 +444,8 @@ private:
     QStringList m_history; ///< bin keys opened, oldest first (goBack() / goForward())
     int m_historyIndex = 0; ///< the entry shown (or last shown) in m_history
     bool m_recordHistory = true; ///< false while the history itself or a rebuild changes the bin
-    int m_thumbnailStep = 5; ///< index into kThumbnailWidths (144 px)
+    int m_thumbnailStep = 1; ///< index into kThumbnailWidths (80 px)
     int m_zoomWheel = 0; ///< Ctrl+wheel angle not yet turned into a size step
-    double m_wheelRemainder = 0; ///< scroll pixels below 1 px left from high-resolution wheels
 };
 
 } // namespace kk

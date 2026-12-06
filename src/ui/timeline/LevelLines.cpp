@@ -18,8 +18,8 @@ constexpr double kInset = 2.0;
 
 QRectF levelArea(const QRectF& r)
 {
-    const double band = r.height() >= kMinBandRow ? kNameBand : r.height();
-    const QRectF area(r.left(), r.top() + band, r.width(), r.height() - band);
+    const double band = r.height() >= kMinBandRow ? nameBand() : r.height();
+    const QRectF area(r.left(), r.top(), r.width(), r.height() - band);
     return area.height() < kMinAreaHeight ? QRectF() : area;
 }
 

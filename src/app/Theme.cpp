@@ -12,15 +12,18 @@
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/SchemeColors.h"
 #include "ui/common/SettingsPages.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/UiFonts.h"
 
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
 #include <QLabel>
+#include <QMessageBox>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QIcon>
@@ -32,13 +35,14 @@
 #include <QStandardPaths>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QTimer>
 
+#include "adwaitastyle.h"
 #ifdef KK_HAVE_KF6
 #include <KColorScheme>
 #include <KColorSchemeManager>
 #include <KColorSchemeModel>
 #include <KIconTheme>
-#include "adwaitastyle.h"
 
 #include <KSharedConfig>
 #include <kcolorscheme_version.h>
@@ -129,8 +133,12 @@ QString styleLabel(const QString& style)
     return style;
 }
 
+/// The style to apply: the Resolve look forces our own, otherwise the user's choice. The stored
+/// choice is never touched by the look, so turning it off brings the user's style back.
 QString storedStyle()
 {
+    if (style::resolveLook())
+        return KinoklipStyle::key();
     if (!state().styleOverride.isEmpty())
         return state().styleOverride;
     return QSettings()
@@ -223,6 +231,8 @@ QString applyStyle(const QString& wanted)
 
 QString storedScheme()
 {
+    if (style::resolveLook())
+        return QLatin1String(kFallbackColorScheme); // the Kinoklip scheme
     if (state().hasSchemeOverride)
         return state().schemeOverride;
     QSettings settings;
@@ -586,6 +596,30 @@ QApplication* application()
     return qobject_cast<QApplication*>(QCoreApplication::instance());
 }
 
+// ---- Resolve look ---------------------------------------------------------------------
+
+constexpr char kResolveLookAction[] = "view.resolve_look";
+
+/// The Resolve look owns the style and the scheme while it is on: their actions are disabled
+/// and say why.
+void updateLookActions()
+{
+    State& s = state();
+    const bool lookOn = style::resolveLook();
+    for (QActionGroup* group : {s.schemeActions.data(), s.styleActions.data()}) {
+        if (!group)
+            continue;
+        group->setEnabled(!lookOn);
+        for (QAction* action : group->actions()) {
+            action->setToolTip(lookOn
+                    ? QCoreApplication::translate("kk::theme",
+                          "The Resolve look is on and uses the Kinoklip style and colours. Turn it "
+                          "off to choose your own.")
+                    : QString());
+        }
+    }
+}
+
 // ---- Settings page --------------------------------------------------------------------
 
 /// Settings page "appearance": colour theme and widget style. Applies by triggering the
@@ -629,10 +663,56 @@ public:
         m_note->setText(styleNote());
         m_note->setVisible(!m_note->text().isEmpty());
         form->addRow(QString(), m_note);
+
+        // Page navigation (Workspace > Show Page Navigation, Page Bar): the actions own the state.
+        m_pageBar = new QComboBox;
+        m_pageBar->setObjectName(QStringLiteral("PageBarCombo"));
+        m_pageBar->addItem(QCoreApplication::translate("kk::theme", "Icons and labels"),
+            QStringLiteral("view.page_bar_labels"));
+        m_pageBar->addItem(QCoreApplication::translate("kk::theme", "Icons only"),
+            QStringLiteral("view.page_bar_icons"));
+        m_pageBar->addItem(QCoreApplication::translate("kk::theme", "Hidden"),
+            QStringLiteral("hidden"));
+        m_pageBar->setToolTip(QCoreApplication::translate("kk::theme",
+            "What the page navigation shows. Icons only makes it much shorter; Hidden removes "
+            "it (the page shortcuts and Workspace > Switch to Page still work)."));
+        form->addRow(QCoreApplication::translate("kk::theme", "Page navigation"), m_pageBar);
+        m_pagePlace = new QComboBox;
+        m_pagePlace->setObjectName(QStringLiteral("PagePlacementCombo"));
+        m_pagePlace->addItem(QCoreApplication::translate("kk::theme", "Bar at the bottom"),
+            QStringLiteral("view.page_bar_bottom"));
+        m_pagePlace->addItem(QCoreApplication::translate("kk::theme", "Menu bar (drop-down)"),
+            QStringLiteral("view.page_bar_menu"));
+        m_pagePlace->setToolTip(QCoreApplication::translate("kk::theme",
+            "Where the page switcher sits. The bar at the bottom is as in DaVinci Resolve; the "
+            "menu bar puts a small drop-down at the right end of the menus and gives the timeline "
+            "the height of the bar. Not available with a global (desktop) menu bar."));
+        form->addRow(QCoreApplication::translate("kk::theme", "Page switcher"), m_pagePlace);
+        syncPageBar();
+
+        m_resolve = new QCheckBox(QCoreApplication::translate("kk::theme", "Resolve look"));
+        m_resolve->setObjectName(QStringLiteral("ResolveLookCheck"));
+        m_resolve->setChecked(style::resolveLook());
+        m_resolve->setToolTip(QCoreApplication::translate("kk::theme",
+            "Draws everything like DaVinci Resolve 21: the Kinoklip widget style, colour scheme "
+            "and icons together with Resolve's page layouts and bar sizes. Off keeps your own "
+            "widget style, colours and icons. Applies after a restart."));
+        form->addRow(QString(), m_resolve);
+        m_resolveNote = new QLabel;
+        m_resolveNote->setObjectName(QStringLiteral("ResolveLookNote"));
+        m_resolveNote->setWordWrap(true);
+        form->addRow(QString(), m_resolveNote);
+        updateResolveNote();
     }
 
     void apply() override
     {
+        // The look first: the style and scheme choices only apply while it is off.
+        QAction* look = m_registry.contains(QLatin1String(kResolveLookAction))
+            ? m_registry.action(QLatin1String(kResolveLookAction))
+            : nullptr;
+        if (look && look->isChecked() != m_resolve->isChecked())
+            look->trigger(); // the action stores it and applies it at once
         for (const QComboBox* combo : {m_scheme, m_style}) {
             const QString id = combo->currentData().toString();
             QAction* action = m_registry.contains(id) ? m_registry.action(id) : nullptr;
@@ -641,9 +721,60 @@ public:
         }
         m_note->setText(styleNote());
         m_note->setVisible(!m_note->text().isEmpty());
+        applyPageBar();
+        updateResolveNote();
     }
 
 private:
+    QAction* registered(const QString& id) const
+    {
+        return m_registry.contains(id) ? m_registry.action(id) : nullptr;
+    }
+    /// Shows what the Workspace actions say.
+    void syncPageBar()
+    {
+        const QAction* shown = registered(QStringLiteral("view.show_page_navigation"));
+        const QAction* icons = registered(QStringLiteral("view.page_bar_icons"));
+        const QAction* menu = registered(QStringLiteral("view.page_bar_menu"));
+        m_pageBar->setCurrentIndex(shown && !shown->isChecked() ? 2 : icons && icons->isChecked() ? 1 : 0);
+        m_pagePlace->setCurrentIndex(menu && menu->isChecked() ? 1 : 0);
+        if (menu)
+            m_pagePlace->setEnabled(menu->isEnabled());
+    }
+    /// Triggers the actions whose state differs from the choice.
+    void applyPageBar()
+    {
+        const auto choose = [this](const QString& id) {
+            QAction* a = registered(id);
+            if (a && !a->isChecked())
+                a->trigger(); // the main window stores it and applies it at once
+        };
+        const int content = m_pageBar->currentIndex();
+        QAction* shown = registered(QStringLiteral("view.show_page_navigation"));
+        if (shown && shown->isChecked() != (content != 2))
+            shown->trigger();
+        if (content != 2)
+            choose(content == 1 ? QStringLiteral("view.page_bar_icons") : QStringLiteral("view.page_bar_labels"));
+        choose(m_pagePlace->currentIndex() == 1 ? QStringLiteral("view.page_bar_menu")
+                                                : QStringLiteral("view.page_bar_bottom"));
+    }
+    QComboBox* m_pageBar = nullptr;
+    QComboBox* m_pagePlace = nullptr;
+    void updateResolveNote()
+    {
+        // The scheme and style are the look's own while it runs; the choices wait.
+        for (QComboBox* combo : {m_scheme, m_style})
+            combo->setEnabled(!style::resolveLook());
+        m_resolveNote->setText(style::resolveLook()
+                ? QCoreApplication::translate("kk::theme",
+                      "The Resolve look uses the Kinoklip colour scheme, widget style and "
+                      "icons. Your own choices above come back when it is off.")
+                : QString());
+        m_resolveNote->setVisible(!m_resolveNote->text().isEmpty());
+    }
+
+    QCheckBox* m_resolve = nullptr;
+    QLabel* m_resolveNote = nullptr;
     ActionRegistry& m_registry;
     QComboBox* m_scheme = nullptr;
     QComboBox* m_style = nullptr;
@@ -744,12 +875,36 @@ QString currentStyle()
     return state().activeStyle;
 }
 
+LookNotifier* lookNotifier()
+{
+    static LookNotifier notifier;
+    return &notifier;
+}
+
+void setResolveLook(bool on)
+{
+    QSettings().setValue(QLatin1String(prefs::kResolveLook), on);
+    if (style::resolveLook() == on)
+        return;
+    style::setResolveLook(on);
+    if (QApplication* app = application()) {
+        // The style and the scheme of the look (on), or the user's own again (off). The saved
+        // choices are never touched.
+        applyStyleAndScheme(*app, storedStyle(), storedScheme());
+        refreshChrome(*app);
+        updateLookActions();
+        syncActionChecks();
+    }
+    // The main window rebuilds what differs between the looks (pages, bars, icons).
+    emit lookNotifier()->resolveLookChanged(on);
+}
+
 void setStyle(const QString& style)
 {
     QSettings().setValue(QLatin1String(prefs::kWidgetStyle), style);
     state().styleOverride.clear();
     QApplication* app = application();
-    if (!app)
+    if (!app || style::resolveLook()) // the Resolve look keeps its own; the choice is for later
         return;
     applyStyleAndScheme(*app, style, state().activeScheme);
     refreshChrome(*app);
@@ -804,7 +959,7 @@ void setColorScheme(const QString& id)
     QSettings().remove(QLatin1String(prefs::kUseSystemColors)); // superseded
     state().hasSchemeOverride = false;
     QApplication* app = application();
-    if (!app)
+    if (!app || style::resolveLook())
         return;
     applyStyleAndScheme(*app, state().activeStyle, id, styleFollowsPalette(state().activeStyle));
     refreshChrome(*app);
@@ -866,6 +1021,15 @@ void registerActions(ActionRegistry& registry)
     }
     s.schemeActions = schemes;
     s.styleActions = styles;
+    updateLookActions();
+    // The action itself is a standard one (menus need it without the theme); the theme wires it.
+    QAction* look = registry.contains(QLatin1String(kResolveLookAction))
+        ? registry.action(QLatin1String(kResolveLookAction))
+        : registry.add(QLatin1String(kResolveLookAction),
+              QCoreApplication::translate("kk::theme", "Resolve Look"), QStringLiteral("settings"),
+              {}, true);
+    look->setChecked(style::resolveLook());
+    QObject::connect(look, &QAction::toggled, look, [](bool on) { setResolveLook(on); });
     syncActionChecks();
 }
 

@@ -749,6 +749,30 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
         <source>LUT files (*.cube)</source>
         <translation>LUT-Dateien (*.cube)</translation>
     </message>
+    <message>
+        <source>Project archive (*.%1)</source>
+        <translation>Projektarchiv (*.%1)</translation>
+    </message>
+    <message>
+        <source>Bounce Mix to Track</source>
+        <translation>Mix auf Spur bouncen</translation>
+    </message>
+    <message>
+        <source>Bounce Selected Tracks</source>
+        <translation>Ausgewählte Spuren bouncen</translation>
+    </message>
+    <message>
+        <source>Select clips on the audio tracks to bounce, or switch on the track selector of those tracks.</source>
+        <translation>Wählen Sie Clips auf den Audiospuren aus, die gebounct werden sollen, oder schalten Sie den Spurwähler dieser Spuren ein.</translation>
+    </message>
+    <message>
+        <source>Rendering the audio…</source>
+        <translation>Audio wird gerendert…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
 </context>
 <context>
     <name>TimelineRepair</name>
@@ -838,12 +862,36 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
         <translation>Timeline-Marker als CSV exportieren</translation>
     </message>
     <message>
+        <source>Export Metadata From Media Pool</source>
+        <translation>Metadaten aus dem Medienpool exportieren</translation>
+    </message>
+    <message>
+        <source>Media Pool</source>
+        <translation>Medienpool</translation>
+    </message>
+    <message>
         <source>CSV files (*.csv)</source>
         <translation>CSV-Dateien (*.csv)</translation>
     </message>
     <message>
+        <source>Import Metadata To Media Pool</source>
+        <translation>Metadaten in den Medienpool importieren</translation>
+    </message>
+    <message>
         <source>Cannot read %1: %2</source>
         <translation>%1 kann nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+        <source>Import Metadata</source>
+        <translation>Metadaten importieren</translation>
+    </message>
+    <message>
+        <source>No clip found for: %1</source>
+        <translation>Kein Clip gefunden für: %1</translation>
+    </message>
+    <message>
+        <source>Several clips have the name (add a Clip Directory column): %1</source>
+        <translation>Mehrere Clips haben diesen Namen (Spalte „Clip Directory“ ergänzen): %1</translation>
     </message>
     <message>
         <source>Import Timeline</source>
@@ -1562,6 +1610,10 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
         <translation>HQX (10 Bit)</translation>
     </message>
     <message>
+        <source>FFV1 (lossless)</source>
+        <translation>FFV1 (verlustfrei)</translation>
+    </message>
+    <message>
         <source>PNG</source>
         <translation>PNG</translation>
     </message>
@@ -2153,6 +2205,22 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
         <source>Plugins</source>
         <translation>Plugins</translation>
     </message>
+    <message>
+        <source>Method</source>
+        <translation>Methode</translation>
+    </message>
+    <message>
+        <source>Bradford</source>
+        <translation>Bradford</translation>
+    </message>
+    <message>
+        <source>CAT02</source>
+        <translation>CAT02</translation>
+    </message>
+    <message>
+        <source>Von Kries</source>
+        <translation>Von Kries</translation>
+    </message>
 </context>
 <context>
     <name>kk::ActionDescriptions</name>
@@ -2247,6 +2315,14 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
     <message>
         <source>Adds a SubRip (.srt) or WebVTT (.vtt) subtitle file to the media pool.</source>
         <translation>Fügt dem Medienpool eine SubRip-Untertiteldatei (.srt) oder WebVTT-Untertiteldatei (.vtt) hinzu.</translation>
+    </message>
+    <message>
+        <source>Reads a CSV file and sets the description, comments, keywords, scene, shot, take, camera, angle, good take, rating, clip color and flags of the media pool clips with the same file name.</source>
+        <translation>Liest eine CSV-Datei und setzt Beschreibung, Kommentare, Stichwörter, Szene, Einstellung, Take, Kamera, Winkel, Good Take, Bewertung, Clipfarbe und Markierungen der Medienpool-Clips mit demselben Dateinamen.</translation>
+    </message>
+    <message>
+        <source>Writes the metadata of every media pool clip to a CSV file that opens in a spreadsheet.</source>
+        <translation>Schreibt die Metadaten jedes Medienpool-Clips in eine CSV-Datei, die sich in einer Tabellenkalkulation öffnen lässt.</translation>
     </message>
     <message>
         <source>Writes the timeline as an edit decision list (EDL) file.</source>
@@ -2419,6 +2495,10 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
     <message>
         <source>Moves the selected edit point to the playhead.</source>
         <translation>Verschiebt den ausgewählten Schnittpunkt zum Abspielkopf.</translation>
+    </message>
+    <message>
+        <source>Opens the Trim Editor: the frames on both sides of the selected edit point side by side, with buttons that trim the outgoing side, the roll or the incoming side.</source>
+        <translation>Öffnet den Trim-Editor: die Bilder beiderseits des gewählten Schnittpunkts nebeneinander, mit Tasten, die die ausgehende Seite, den Roll oder die eingehende Seite trimmen.</translation>
     </message>
     <message>
         <source>Cycles the selected edit point between the outgoing side, both sides (roll) and the incoming side.</source>
@@ -3593,6 +3673,10 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
         <translation>Setzt die Panels aller Seiten auf ihre Standardpositionen und -größen zurück.</translation>
     </message>
     <message>
+        <source>Keeps the panels and their sizes on every page under a name you choose; a preset with the same name is replaced.</source>
+        <translation>Speichert die Bedienfelder und ihre Größen auf jeder Seite unter einem frei gewählten Namen; eine Vorgabe mit demselben Namen wird ersetzt.</translation>
+    </message>
+    <message>
         <source>Opens the guide page about the panel or page under the pointer.</source>
         <translation>Öffnet die Anleitungsseite zum Panel oder zur Seite unter dem Mauszeiger.</translation>
     </message>
@@ -3647,6 +3731,26 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
     <message>
         <source>Moves the selected clips so their start timecodes match the reference clip (the one on the lowest video track).</source>
         <translation>Verschiebt die ausgewählten Clips so, dass ihre Start-Timecodes zum Referenzclip passen (der Clip auf der untersten Videospur).</translation>
+    </message>
+    <message>
+        <source>Copies the project and every media file it uses into one archive folder (.dra), with the proxy media, optimized media and render cache if you ask for them.</source>
+        <translation>Kopiert das Projekt und jede verwendete Mediendatei in einen Archivordner (.dra), auf Wunsch mit Proxy-Medien, optimierten Medien und Render-Cache.</translation>
+    </message>
+    <message>
+        <source>Copies a project archive folder (.dra) to a new folder and opens the project in it.</source>
+        <translation>Kopiert einen Projektarchivordner (.dra) in einen neuen Ordner und öffnet das Projekt darin.</translation>
+    </message>
+    <message>
+        <source>Renders the whole audio mix, as it is heard and exported, into a new audio track as one clip.</source>
+        <translation>Rendert den gesamten Audiomix, so wie er zu hören ist und exportiert wird, als einen Clip auf eine neue Audiospur.</translation>
+    </message>
+    <message>
+        <source>Renders each audio track with a selected clip (or with its track selector on), with its effects and fader, into a new audio track of its own.</source>
+        <translation>Rendert jede Audiospur mit einem ausgewählten Clip (oder eingeschaltetem Spurwähler) mit ihren Effekten und ihrem Fader auf eine eigene neue Audiospur.</translation>
+    </message>
+    <message>
+        <source>Color page: shows the LUTs palette, the browser of look-up tables, in the palette area.</source>
+        <translation>Farbseite: zeigt die LUT-Palette, den Browser der Lookup-Tabellen, im Palettenbereich.</translation>
     </message>
 </context>
 <context>
@@ -3789,6 +3893,38 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
 </context>
 <context>
     <name>kk::AiModelDialog</name>
+    <message>
+        <source>AI tool: Magic Mask</source>
+        <translation>KI-Werkzeug: Magic Mask</translation>
+    </message>
+    <message>
+        <source>Delete the downloaded Magic Mask models to free their disk space.</source>
+        <translation>Die heruntergeladenen Magic-Mask-Modelle löschen, um Speicherplatz freizugeben.</translation>
+    </message>
+    <message>
+        <source>Download Magic Mask Models...</source>
+        <translation>Magic-Mask-Modelle herunterladen...</translation>
+    </message>
+    <message>
+        <source>Download the two MobileSAM files Magic Mask needs. They are only downloaded when you ask.</source>
+        <translation>Die beiden MobileSAM-Dateien herunterladen, die Magic Mask braucht. Sie werden nur auf Nachfrage heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>Outlines a person or object that you click on and follows it through the clip, with a model that runs on this computer (two files).</source>
+        <translation>Umreißt eine Person oder ein Objekt, auf das Sie klicken, und verfolgt es durch den Clip, mit einem Modell, das auf diesem Computer läuft (zwei Dateien).</translation>
+    </message>
+    <message>
+        <source>Remove Magic Mask Models</source>
+        <translation>Magic-Mask-Modelle entfernen</translation>
+    </message>
+    <message>
+        <source>Remove Models</source>
+        <translation>Modelle entfernen</translation>
+    </message>
+    <message>
+        <source>Remove the downloaded Magic Mask models? Magic Mask stops working until they are downloaded again.</source>
+        <translation>Die heruntergeladenen Magic-Mask-Modelle entfernen? Magic Mask funktioniert dann nicht mehr, bis sie erneut heruntergeladen werden.</translation>
+    </message>
     <message>
         <source>AI Models</source>
         <translation>KI-Modelle</translation>
@@ -4114,6 +4250,61 @@ Das Programm wurde wahrscheinlich vom System beendet, weil der Arbeitsspeicher d
     <message>
         <source>Correlation %1</source>
         <translation>Korrelation %1</translation>
+    </message>
+</context>
+<context>
+    <name>kk::AudioBounce</name>
+    <message>
+        <source>Bounce</source>
+        <translation>Bounce</translation>
+    </message>
+    <message>
+        <source>Bounce Mix to Track</source>
+        <translation>Mix auf Spur bouncen</translation>
+    </message>
+    <message>
+        <source>Bounce Selected Tracks</source>
+        <translation>Ausgewählte Spuren bouncen</translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <translation>Abgebrochen</translation>
+    </message>
+    <message>
+        <source>Mix</source>
+        <translation>Mix</translation>
+    </message>
+    <message>
+        <source>Mix Bounce</source>
+        <translation>Mix-Bounce</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be added to the media pool: %1</source>
+        <translation>Das gebouncte Audio konnte nicht zum Medienpool hinzugefügt werden: %1</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be added to the project.</source>
+        <translation>Das gebouncte Audio konnte nicht zum Projekt hinzugefügt werden.</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be placed on a track.</source>
+        <translation>Das gebouncte Audio konnte nicht auf einer Spur platziert werden.</translation>
+    </message>
+    <message>
+        <source>The bounced audio could not be written: %1</source>
+        <translation>Das gebouncte Audio konnte nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>The folder for the bounced audio could not be created: %1</source>
+        <translation>Der Ordner für das gebouncte Audio konnte nicht erstellt werden: %1</translation>
+    </message>
+    <message>
+        <source>The timeline has nothing to bounce.</source>
+        <translation>Die Timeline enthält nichts zum Bouncen.</translation>
+    </message>
+    <message>
+        <source>There is no audio track to bounce.</source>
+        <translation>Es gibt keine Audiospur zum Bouncen.</translation>
     </message>
 </context>
 <context>
@@ -6690,6 +6881,10 @@ Danke fürs Zuschauen</translation>
         <translation>Im Uhrzeigersinn</translation>
     </message>
     <message>
+        <source>Color Parameter %1</source>
+        <translation>Farbparameter %1</translation>
+    </message>
+    <message>
         <source>Crash Zoom</source>
         <translation>Crash Zoom</translation>
     </message>
@@ -6708,6 +6903,14 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Custom Curve</source>
         <translation>Eigene Kurve</translation>
+    </message>
+    <message>
+        <source>DCTL File</source>
+        <translation>DCTL-Datei</translation>
+    </message>
+    <message>
+        <source>DCTL Transition</source>
+        <translation>DCTL-Übergang</translation>
     </message>
     <message>
         <source>Diamond Iris</source>
@@ -6910,6 +7113,10 @@ Danke fürs Zuschauen</translation>
         <translation>Paint On</translation>
     </message>
     <message>
+        <source>Parameter %1 (from default)</source>
+        <translation>Parameter %1 (Änderung zum Standard)</translation>
+    </message>
+    <message>
         <source>Pentagon Iris</source>
         <translation>Fünfeck-Iris</translation>
     </message>
@@ -6976,6 +7183,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Round and Down</source>
         <translation>Round and Down</translation>
+    </message>
+    <message>
+        <source>Runs a DaVinci CTL file (.dctl) with a transition() function between the two clips. The sliders of the file are the parameters below, each as a change from the default set in the file</source>
+        <translation>Führt eine DaVinci-CTL-Datei (.dctl) mit einer transition()-Funktion zwischen den beiden Clips aus. Die Regler der Datei sind die Parameter unten, jeweils als Änderung gegenüber dem in der Datei gesetzten Standardwert</translation>
     </message>
     <message>
         <source>Shadow Blend</source>
@@ -7241,6 +7452,26 @@ Danke fürs Zuschauen</translation>
         <translation>Eine Videoanruf-Kachel: das Bild in einem abgerundeten Rahmen auf dunklem Hintergrund, mit Namensschild, Mikrofonsymbol, Verbindungsbalken, Anruf-Timer und einem Ring, der leuchtet, wenn die Person spricht</translation>
     </message>
     <message>
+        <source>ACES 1.1</source>
+        <translation>ACES 1.1</translation>
+    </message>
+    <message>
+        <source>ACES 1.2</source>
+        <translation>ACES 1.2</translation>
+    </message>
+    <message>
+        <source>ACES 1.3</source>
+        <translation>ACES 1.3</translation>
+    </message>
+    <message>
+        <source>ACES Transform</source>
+        <translation>ACES-Transformation</translation>
+    </message>
+    <message>
+        <source>ACES Version</source>
+        <translation>ACES-Version</translation>
+    </message>
+    <message>
         <source>AF-C</source>
         <translation>AF-C</translation>
     </message>
@@ -7319,6 +7550,14 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Apply</source>
         <translation>Anwenden</translation>
+    </message>
+    <message>
+        <source>Apply Forward OOTF</source>
+        <translation>Vorwärts-OOTF anwenden</translation>
+    </message>
+    <message>
+        <source>Apply Inverse OOTF</source>
+        <translation>Inverse OOTF anwenden</translation>
     </message>
     <message>
         <source>Apply LUT</source>
@@ -7505,6 +7744,10 @@ Danke fürs Zuschauen</translation>
         <translation>Box-Unschärfe</translation>
     </message>
     <message>
+        <source>Bradford</source>
+        <translation>Bradford</translation>
+    </message>
+    <message>
         <source>Bright Only</source>
         <translation>Nur hell</translation>
     </message>
@@ -7545,6 +7788,10 @@ Danke fürs Zuschauen</translation>
         <translation>Holt die in tiefen Schatten und hellen Lichtern verborgenen Details zurück</translation>
     </message>
     <message>
+        <source>Brings colors that lie outside a smaller gamut back inside it, softly, and keeps the picture in its own color space</source>
+        <translation>Holt Farben, die außerhalb eines kleineren Gamuts liegen, sanft wieder hinein und behält den eigenen Farbraum des Bildes bei</translation>
+    </message>
+    <message>
         <source>Brush Size</source>
         <translation>Pinselgröße</translation>
     </message>
@@ -7555,6 +7802,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Bulge / Pinch</source>
         <translation>Wölben / Einziehen</translation>
+    </message>
+    <message>
+        <source>CAT02</source>
+        <translation>CAT02</translation>
     </message>
     <message>
         <source>CCTV</source>
@@ -7609,6 +7860,10 @@ Danke fürs Zuschauen</translation>
         <translation>Korrektur chromatischer Aberration</translation>
     </message>
     <message>
+        <source>Chromatic Adaptation</source>
+        <translation>Chromatische Adaption</translation>
+    </message>
+    <message>
         <source>Circle Dots</source>
         <translation>Kreispunkte</translation>
     </message>
@@ -7657,8 +7912,24 @@ Danke fürs Zuschauen</translation>
         <translation>Farbbluten</translation>
     </message>
     <message>
+        <source>Color Compressor</source>
+        <translation>Farbkompressor</translation>
+    </message>
+    <message>
         <source>Color Palette</source>
         <translation>Farbpalette</translation>
+    </message>
+    <message>
+        <source>Color Parameter %1</source>
+        <translation>Farbparameter %1</translation>
+    </message>
+    <message>
+        <source>Color Space</source>
+        <translation>Farbraum</translation>
+    </message>
+    <message>
+        <source>Color Space Transform</source>
+        <translation>Farbraumtransformation</translation>
     </message>
     <message>
         <source>Color Split</source>
@@ -7685,6 +7956,10 @@ Danke fürs Zuschauen</translation>
         <translation>Kompassleiste</translation>
     </message>
     <message>
+        <source>Compression Limit</source>
+        <translation>Kompressionsgrenze</translation>
+    </message>
+    <message>
         <source>Connection Bars</source>
         <translation>Verbindungsbalken</translation>
     </message>
@@ -7695,6 +7970,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Contrast Pop</source>
         <translation>Contrast Pop</translation>
+    </message>
+    <message>
+        <source>Converts the picture from one color space and gamma to another, with tone mapping and gamut mapping for the step from HDR or wide gamut to a smaller display</source>
+        <translation>Wandelt das Bild von einem Farbraum und Gamma in einen anderen um, mit Tone-Mapping und Gamut-Mapping für den Schritt von HDR oder großem Gamut zu einem kleineren Display</translation>
     </message>
     <message>
         <source>Corner Marks</source>
@@ -7749,12 +8028,24 @@ Danke fürs Zuschauen</translation>
         <translation>DCI-P3 D65</translation>
     </message>
     <message>
+        <source>DCTL</source>
+        <translation>DCTL</translation>
+    </message>
+    <message>
+        <source>DCTL File</source>
+        <translation>DCTL-Datei</translation>
+    </message>
+    <message>
         <source>DSLR</source>
         <translation>DSLR</translation>
     </message>
     <message>
         <source>DVE</source>
         <translation>DVE</translation>
+    </message>
+    <message>
+        <source>DaVinci</source>
+        <translation>DaVinci</translation>
     </message>
     <message>
         <source>Dark Only</source>
@@ -8097,6 +8388,10 @@ Danke fürs Zuschauen</translation>
         <translation>Frame-Abstand</translation>
     </message>
     <message>
+        <source>Frame Step</source>
+        <translation>Bildschritt</translation>
+    </message>
+    <message>
         <source>Framing Marks</source>
         <translation>Bildmarken</translation>
     </message>
@@ -8147,6 +8442,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Gamut Limiter</source>
         <translation>Gamut-Begrenzer</translation>
+    </message>
+    <message>
+        <source>Gamut Mapping</source>
+        <translation>Gamut-Mapping</translation>
     </message>
     <message>
         <source>Gap</source>
@@ -8265,8 +8564,16 @@ Danke fürs Zuschauen</translation>
         <translation>Sechsecke</translation>
     </message>
     <message>
+        <source>Hides a person or object that walks through a steady shot: inside the region every pixel is taken from the frames before and after, where the object is somewhere else</source>
+        <translation>Verbirgt eine Person oder ein Objekt, das durch eine ruhige Einstellung läuft: Im Bereich wird jedes Pixel aus den Bildern davor und danach genommen, wo das Objekt woanders ist</translation>
+    </message>
+    <message>
         <source>High</source>
         <translation>Hoch</translation>
+    </message>
+    <message>
+        <source>Highlight Limit</source>
+        <translation>Lichter-Grenze</translation>
     </message>
     <message>
         <source>Highlight Protection</source>
@@ -8333,6 +8640,18 @@ Danke fürs Zuschauen</translation>
         <translation>Eingang Schwarz</translation>
     </message>
     <message>
+        <source>Input Color Space</source>
+        <translation>Eingangsfarbraum</translation>
+    </message>
+    <message>
+        <source>Input Gamma</source>
+        <translation>Eingangs-Gamma</translation>
+    </message>
+    <message>
+        <source>Input Transform</source>
+        <translation>Eingangstransformation</translation>
+    </message>
+    <message>
         <source>Input White</source>
         <translation>Eingang Weiß</translation>
     </message>
@@ -8351,6 +8670,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Invert</source>
         <translation>Invertieren</translation>
+    </message>
+    <message>
+        <source>Invert Output Transform</source>
+        <translation>Ausgabetransformation invertieren</translation>
     </message>
     <message>
         <source>JPEG Damage</source>
@@ -8497,6 +8820,10 @@ Danke fürs Zuschauen</translation>
         <translation>Luminanz niedrig</translation>
     </message>
     <message>
+        <source>Luminance Mapping</source>
+        <translation>Luminanz-Mapping</translation>
+    </message>
+    <message>
         <source>Luminance Softness</source>
         <translation>Luminanz-Weichheit</translation>
     </message>
@@ -8519,6 +8846,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Makes the fine texture of surfaces stand out, without touching the large tones</source>
         <translation>Lässt die feine Textur von Oberflächen hervortreten, ohne die großen Töne anzutasten</translation>
+    </message>
+    <message>
+        <source>Mapping Mode</source>
+        <translation>Mapping-Modus</translation>
     </message>
     <message>
         <source>Maps the shadows to one color and the highlights to another</source>
@@ -8547,6 +8878,14 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Matte Only</source>
         <translation>Nur Matte</translation>
+    </message>
+    <message>
+        <source>Max Input Luminance</source>
+        <translation>Max. Eingangshelligkeit</translation>
+    </message>
+    <message>
+        <source>Max Output Luminance</source>
+        <translation>Max. Ausgabehelligkeit</translation>
     </message>
     <message>
         <source>Maximum</source>
@@ -8625,6 +8964,14 @@ Danke fürs Zuschauen</translation>
         <translation>Bewegt die vier Ecken frei (Perspektive): Versatz von den Ecken des Clips</translation>
     </message>
     <message>
+        <source>Moves the picture into ACES with an input transform, or out of it with an output transform (reference rendering and display)</source>
+        <translation>Bringt das Bild mit einer Eingangstransformation nach ACES oder mit einer Ausgabetransformation wieder heraus (Referenz-Rendering und Display)</translation>
+    </message>
+    <message>
+        <source>Moves the white point of the picture from one illuminant to another, like a white balance in XYZ</source>
+        <translation>Verschiebt den Weißpunkt des Bildes von einer Lichtart zu einer anderen, wie ein Weißabgleich in XYZ</translation>
+    </message>
+    <message>
         <source>Moves, scales and rotates the picture, as an effect that can sit anywhere in the stack</source>
         <translation>Verschiebt, skaliert und dreht das Bild, als Effekt, der an beliebiger Stelle im Stapel stehen kann</translation>
     </message>
@@ -8657,8 +9004,16 @@ Danke fürs Zuschauen</translation>
         <translation>Rauschreduzierung</translation>
     </message>
     <message>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
         <source>Normal</source>
         <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Object Removal</source>
+        <translation>Objektentfernung</translation>
     </message>
     <message>
         <source>Off</source>
@@ -8695,6 +9050,18 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Output Black</source>
         <translation>Ausgang Schwarz</translation>
+    </message>
+    <message>
+        <source>Output Color Space</source>
+        <translation>Ausgabefarbraum</translation>
+    </message>
+    <message>
+        <source>Output Gamma</source>
+        <translation>Ausgabe-Gamma</translation>
+    </message>
+    <message>
+        <source>Output Transform</source>
+        <translation>Ausgabetransformation</translation>
     </message>
     <message>
         <source>Output White</source>
@@ -8739,6 +9106,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Paper Texture</source>
         <translation>Papiertextur</translation>
+    </message>
+    <message>
+        <source>Parameter %1 (from default)</source>
+        <translation>Parameter %1 (Änderung zum Standard)</translation>
     </message>
     <message>
         <source>Patch Replacer</source>
@@ -8807,6 +9178,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Posterize</source>
         <translation>Posterisieren</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Potenz</translation>
     </message>
     <message>
         <source>Preview (fast)</source>
@@ -9045,6 +9420,10 @@ Danke fürs Zuschauen</translation>
         <translation>Drittel-Regel</translation>
     </message>
     <message>
+        <source>Runs a DaVinci CTL file (.dctl) on the picture. The sliders of the file are the parameters below, in the order of the file, each as a change from the default set in the file</source>
+        <translation>Führt eine DaVinci-CTL-Datei (.dctl) auf dem Bild aus. Die Regler der Datei sind die Parameter unten, in der Reihenfolge der Datei, jeweils als Änderung gegenüber dem in der Datei gesetzten Standardwert</translation>
+    </message>
+    <message>
         <source>Satellites</source>
         <translation>Satelliten</translation>
     </message>
@@ -9057,16 +9436,32 @@ Danke fürs Zuschauen</translation>
         <translation>Sättigung</translation>
     </message>
     <message>
+        <source>Saturation Compression</source>
+        <translation>Sättigungskompression</translation>
+    </message>
+    <message>
         <source>Saturation High</source>
         <translation>Sättigung hoch</translation>
+    </message>
+    <message>
+        <source>Saturation Limit</source>
+        <translation>Sättigungsgrenze</translation>
     </message>
     <message>
         <source>Saturation Low</source>
         <translation>Sättigung niedrig</translation>
     </message>
     <message>
+        <source>Saturation Mapping</source>
+        <translation>Sättigungs-Mapping</translation>
+    </message>
+    <message>
         <source>Saturation Softness</source>
         <translation>Sättigungs-Weichheit</translation>
+    </message>
+    <message>
+        <source>Saturation Threshold</source>
+        <translation>Sättigungsschwelle</translation>
     </message>
     <message>
         <source>Scale</source>
@@ -9165,6 +9560,10 @@ Danke fürs Zuschauen</translation>
         <translation>Verschlusszeit</translation>
     </message>
     <message>
+        <source>Simple</source>
+        <translation>Einfach</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>Größe</translation>
     </message>
@@ -9215,6 +9614,18 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Softness</source>
         <translation>Weichheit</translation>
+    </message>
+    <message>
+        <source>Source White Point</source>
+        <translation>Quell-Weißpunkt</translation>
+    </message>
+    <message>
+        <source>Source White x</source>
+        <translation>Quell-Weiß x</translation>
+    </message>
+    <message>
+        <source>Source White y</source>
+        <translation>Quell-Weiß y</translation>
     </message>
     <message>
         <source>Source X</source>
@@ -9271,6 +9682,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Square Pinch</source>
         <translation>Quadratische Einziehung</translation>
+    </message>
+    <message>
+        <source>Squeezes values that are too bright and colors that are too saturated into the range, softly instead of clipping them</source>
+        <translation>Drückt zu helle Werte und zu gesättigte Farben sanft in den Bereich, statt sie abzuschneiden</translation>
     </message>
     <message>
         <source>Starburst spikes from the bright lights of the picture, like a stopped-down lens</source>
@@ -9331,6 +9746,22 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Takes the fog or haze out of the picture, from the darkest colors of each area</source>
         <translation>Entfernt Nebel oder Dunst aus dem Bild, ausgehend von den dunkelsten Farben jedes Bereichs</translation>
+    </message>
+    <message>
+        <source>Target Color Space</source>
+        <translation>Zielfarbraum</translation>
+    </message>
+    <message>
+        <source>Target White Point</source>
+        <translation>Ziel-Weißpunkt</translation>
+    </message>
+    <message>
+        <source>Target White x</source>
+        <translation>Ziel-Weiß x</translation>
+    </message>
+    <message>
+        <source>Target White y</source>
+        <translation>Ziel-Weiß y</translation>
     </message>
     <message>
         <source>Target X</source>
@@ -9441,6 +9872,10 @@ Danke fürs Zuschauen</translation>
         <translation>Toleranz</translation>
     </message>
     <message>
+        <source>Tone Mapping</source>
+        <translation>Tone-Mapping</translation>
+    </message>
+    <message>
         <source>Tone curves: a master curve and one per red, green and blue channel</source>
         <translation>Tonwertkurven: eine Master-Kurve und je eine für den roten, grünen und blauen Kanal</translation>
     </message>
@@ -9549,6 +9984,10 @@ Danke fürs Zuschauen</translation>
         <translation>Farbe 3 verwenden</translation>
     </message>
     <message>
+        <source>Use White Point Adaptation</source>
+        <translation>Weißpunktanpassung verwenden</translation>
+    </message>
+    <message>
         <source>Vertical Bow</source>
         <translation>Vertikale Biegung</translation>
     </message>
@@ -9575,6 +10014,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Vignette</source>
         <translation>Vignette</translation>
+    </message>
+    <message>
+        <source>Von Kries</source>
+        <translation>Von Kries</translation>
     </message>
     <message>
         <source>Warmer / cooler (blue - orange) and green - magenta white balance</source>
@@ -9631,6 +10074,158 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Zoom Blur</source>
         <translation>Zoom-Unschärfe</translation>
+    </message>
+    <message>
+        <source>Rec.709 / sRGB</source>
+        <translation>Rec.709 / sRGB</translation>
+    </message>
+    <message>
+        <source>Rec.2020</source>
+        <translation>Rec.2020</translation>
+    </message>
+    <message>
+        <source>P3-D65</source>
+        <translation>P3-D65</translation>
+    </message>
+    <message>
+        <source>P3-DCI</source>
+        <translation>P3-DCI</translation>
+    </message>
+    <message>
+        <source>P3-D60</source>
+        <translation>P3-D60</translation>
+    </message>
+    <message>
+        <source>ACES AP0 (ACES2065-1)</source>
+        <translation>ACES AP0 (ACES2065-1)</translation>
+    </message>
+    <message>
+        <source>ACES AP1 (ACEScg)</source>
+        <translation>ACES AP1 (ACEScg)</translation>
+    </message>
+    <message>
+        <source>Adobe RGB</source>
+        <translation>Adobe RGB</translation>
+    </message>
+    <message>
+        <source>DaVinci Wide Gamut</source>
+        <translation>DaVinci Wide Gamut</translation>
+    </message>
+    <message>
+        <source>ARRI Wide Gamut 3</source>
+        <translation>ARRI Wide Gamut 3</translation>
+    </message>
+    <message>
+        <source>Sony S-Gamut3</source>
+        <translation>Sony S-Gamut3</translation>
+    </message>
+    <message>
+        <source>Sony S-Gamut3.Cine</source>
+        <translation>Sony S-Gamut3.Cine</translation>
+    </message>
+    <message>
+        <source>Panasonic V-Gamut</source>
+        <translation>Panasonic V-Gamut</translation>
+    </message>
+    <message>
+        <source>REDWideGamutRGB</source>
+        <translation>REDWideGamutRGB</translation>
+    </message>
+    <message>
+        <source>Linear</source>
+        <translation>Linear</translation>
+    </message>
+    <message>
+        <source>Gamma 2.2</source>
+        <translation>Gamma 2.2</translation>
+    </message>
+    <message>
+        <source>Gamma 2.4</source>
+        <translation>Gamma 2.4</translation>
+    </message>
+    <message>
+        <source>Gamma 2.6</source>
+        <translation>Gamma 2.6</translation>
+    </message>
+    <message>
+        <source>sRGB</source>
+        <translation>sRGB</translation>
+    </message>
+    <message>
+        <source>Rec.709</source>
+        <translation>Rec.709</translation>
+    </message>
+    <message>
+        <source>ST2084 (PQ)</source>
+        <translation>ST2084 (PQ)</translation>
+    </message>
+    <message>
+        <source>HLG</source>
+        <translation>HLG</translation>
+    </message>
+    <message>
+        <source>ACEScc</source>
+        <translation>ACEScc</translation>
+    </message>
+    <message>
+        <source>ACEScct</source>
+        <translation>ACEScct</translation>
+    </message>
+    <message>
+        <source>DaVinci Intermediate</source>
+        <translation>DaVinci Intermediate</translation>
+    </message>
+    <message>
+        <source>ARRI LogC3</source>
+        <translation>ARRI LogC3</translation>
+    </message>
+    <message>
+        <source>Sony S-Log3</source>
+        <translation>Sony S-Log3</translation>
+    </message>
+    <message>
+        <source>Panasonic V-Log</source>
+        <translation>Panasonic V-Log</translation>
+    </message>
+    <message>
+        <source>RED Log3G10</source>
+        <translation>RED Log3G10</translation>
+    </message>
+    <message>
+        <source>D50</source>
+        <translation>D50</translation>
+    </message>
+    <message>
+        <source>D55</source>
+        <translation>D55</translation>
+    </message>
+    <message>
+        <source>D60 (ACES)</source>
+        <translation>D60 (ACES)</translation>
+    </message>
+    <message>
+        <source>D65</source>
+        <translation>D65</translation>
+    </message>
+    <message>
+        <source>DCI</source>
+        <translation>DCI</translation>
+    </message>
+    <message>
+        <source>D75</source>
+        <translation>D75</translation>
+    </message>
+    <message>
+        <source>Illuminant A (tungsten)</source>
+        <translation>Normlicht A (Glühlampe)</translation>
+    </message>
+    <message>
+        <source>Equal energy (E)</source>
+        <translation>Gleichenergie (E)</translation>
+    </message>
+    <message>
+        <source>Custom (x, y)</source>
+        <translation>Benutzerdefiniert (x, y)</translation>
     </message>
 </context>
 <context>
@@ -10117,6 +10712,81 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Reset Equalizer Band %1</source>
         <translation>Equalizer-Band %1 zurücksetzen</translation>
+    </message>
+</context>
+<context>
+    <name>kk::CloneToolDialog</name>
+    <message>
+        <source>Clone Tool</source>
+        <translation>Klon-Werkzeug</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>Add Folder...</source>
+        <translation>Ordner hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Add File...</source>
+        <translation>Datei hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Clone Tool: Source Folder</source>
+        <translation>Klon-Werkzeug: Quellordner</translation>
+    </message>
+    <message>
+        <source>Clone Tool: Source Files</source>
+        <translation>Klon-Werkzeug: Quelldateien</translation>
+    </message>
+    <message>
+        <source>Destination</source>
+        <translation>Ziel</translation>
+    </message>
+    <message>
+        <source>Clone Tool: Destination Folder</source>
+        <translation>Klon-Werkzeug: Zielordner</translation>
+    </message>
+    <message>
+        <source>Checksum Type</source>
+        <translation>Prüfsummentyp</translation>
+    </message>
+    <message>
+        <source>Verify copies after cloning</source>
+        <translation>Kopien nach dem Klonen prüfen</translation>
+    </message>
+    <message>
+        <source>Clone</source>
+        <translation>Klonen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Add a source and a destination first.</source>
+        <translation>Fügen Sie zuerst eine Quelle und ein Ziel hinzu.</translation>
+    </message>
+    <message>
+        <source>Cancelled.</source>
+        <translation>Abgebrochen.</translation>
+    </message>
+    <message>
+        <source>Cloned %n file; every copy matches its source.</source>
+        <translation>%n Datei geklont; jede Kopie stimmt mit ihrer Quelle überein.</translation>
+    </message>
+    <message>
+        <source>Cloned %n files; every copy matches its source.</source>
+        <translation>%n Dateien geklont; jede Kopie stimmt mit ihrer Quelle überein.</translation>
+    </message>
+    <message>
+        <source>Cloned with problems:</source>
+        <translation>Mit Problemen geklont:</translation>
     </message>
 </context>
 <context>
@@ -10847,6 +11517,22 @@ Danke fürs Zuschauen</translation>
 </context>
 <context>
     <name>kk::ColorPage</name>
+    <message>
+        <source>Color Wheels</source>
+        <translation>Farbräder</translation>
+    </message>
+    <message>
+        <source>Color Bars</source>
+        <translation>Farbbalken</translation>
+    </message>
+    <message>
+        <source>Log Wheels</source>
+        <translation>Log-Räder</translation>
+    </message>
+    <message>
+        <source>%1 - %2</source>
+        <translation>%1 - %2</translation>
+    </message>
     <message>
         <source>Gallery</source>
         <translation>Galerie</translation>
@@ -11758,6 +12444,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Interface language for this run (en, de, es, ru, uk); the stored choice is kept. The environment variable KK_LANG does the same.</source>
         <translation>Oberflächensprache für diesen Lauf (en, de, es, ru, uk); die gespeicherte Wahl bleibt erhalten. Die Umgebungsvariable KK_LANG bewirkt dasselbe.</translation>
+    </message>
+    <message>
+        <source>Draw a test picture with the graphics card, read it back, say which card and driver are used and whether video decodes on the card (and why not), print a report for bug reports, then exit (status 1 if the picture is wrong). Optional: a video file to decode with every backend: --graphics-check clip.mp4</source>
+        <translation>Zeichnet ein Testbild mit der Grafikkarte, liest es zurück, nennt Karte und Treiber und ob Video auf der Karte dekodiert wird (und warum nicht), gibt einen Bericht für Fehlermeldungen aus und beendet sich dann (Status 1, wenn das Bild falsch ist). Optional: eine Videodatei, die mit jedem Backend dekodiert wird: --graphics-check clip.mp4</translation>
     </message>
 </context>
 <context>
@@ -13466,6 +14156,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Modify Marker</source>
         <translation>Marker ändern</translation>
+    </message>
+    <message>
+        <source>Change Marker Duration</source>
+        <translation>Markerdauer ändern</translation>
     </message>
     <message>
         <source>Delete Marker</source>
@@ -15550,6 +16244,26 @@ Danke fürs Zuschauen</translation>
         <translation>Easing</translation>
     </message>
     <message>
+        <source>DCTL File</source>
+        <translation>DCTL-Datei</translation>
+    </message>
+    <message>
+        <source>Parameter %1 (from default)</source>
+        <translation>Parameter %1 (Änderung zum Standard)</translation>
+    </message>
+    <message>
+        <source>Color Parameter %1</source>
+        <translation>Farbparameter %1</translation>
+    </message>
+    <message>
+        <source>DCTL Transition</source>
+        <translation>DCTL-Übergang</translation>
+    </message>
+    <message>
+        <source>Runs a DaVinci CTL file (.dctl) with a transition() function between the two clips. The sliders of the file are the parameters below, each as a change from the default set in the file</source>
+        <translation>Führt eine DaVinci-CTL-Datei (.dctl) mit einer transition()-Funktion zwischen den beiden Clips aus. Die Regler der Datei sind die Parameter unten, jeweils als Änderung gegenüber dem in der Datei gesetzten Standardwert</translation>
+    </message>
+    <message>
         <source>Custom</source>
         <translation>Benutzerdefiniert</translation>
     </message>
@@ -17314,6 +18028,18 @@ Danke fürs Zuschauen</translation>
         <translation>Ganze Region</translation>
     </message>
     <message>
+        <source>Object Removal</source>
+        <translation>Objektentfernung</translation>
+    </message>
+    <message>
+        <source>Hides a person or object that walks through a steady shot: inside the region every pixel is taken from the frames before and after, where the object is somewhere else</source>
+        <translation>Verbirgt eine Person oder ein Objekt, das durch eine ruhige Einstellung läuft: Im Bereich wird jedes Pixel aus den Bildern davor und danach genommen, wo das Objekt woanders ist</translation>
+    </message>
+    <message>
+        <source>Frame Step</source>
+        <translation>Bildschritt</translation>
+    </message>
+    <message>
         <source>Patch Replacer</source>
         <translation>Patch-Ersetzer</translation>
     </message>
@@ -18221,6 +18947,202 @@ Danke fürs Zuschauen</translation>
         <source>How long the tail takes to die away (to a thousandth of its loudness).</source>
         <translation>Wie lange der Nachhall zum Ausklingen braucht (bis auf ein Tausendstel seiner Lautstärke).</translation>
     </message>
+    <message>
+        <source>Color Space Transform</source>
+        <translation>Farbraumtransformation</translation>
+    </message>
+    <message>
+        <source>Converts the picture from one color space and gamma to another, with tone mapping and gamut mapping for the step from HDR or wide gamut to a smaller display</source>
+        <translation>Wandelt das Bild von einem Farbraum und Gamma in einen anderen um, mit Tone-Mapping und Gamut-Mapping für den Schritt von HDR oder großem Gamut zu einem kleineren Display</translation>
+    </message>
+    <message>
+        <source>Input Color Space</source>
+        <translation>Eingangsfarbraum</translation>
+    </message>
+    <message>
+        <source>Input Gamma</source>
+        <translation>Eingangs-Gamma</translation>
+    </message>
+    <message>
+        <source>Tone Mapping</source>
+        <translation>Tone-Mapping</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <source>Simple</source>
+        <translation>Einfach</translation>
+    </message>
+    <message>
+        <source>Luminance Mapping</source>
+        <translation>Luminanz-Mapping</translation>
+    </message>
+    <message>
+        <source>DaVinci</source>
+        <translation>DaVinci</translation>
+    </message>
+    <message>
+        <source>Output Color Space</source>
+        <translation>Ausgabefarbraum</translation>
+    </message>
+    <message>
+        <source>Output Gamma</source>
+        <translation>Ausgabe-Gamma</translation>
+    </message>
+    <message>
+        <source>Gamut Mapping</source>
+        <translation>Gamut-Mapping</translation>
+    </message>
+    <message>
+        <source>Saturation Mapping</source>
+        <translation>Sättigungs-Mapping</translation>
+    </message>
+    <message>
+        <source>Saturation Compression</source>
+        <translation>Sättigungskompression</translation>
+    </message>
+    <message>
+        <source>Apply Forward OOTF</source>
+        <translation>Vorwärts-OOTF anwenden</translation>
+    </message>
+    <message>
+        <source>Apply Inverse OOTF</source>
+        <translation>Inverse OOTF anwenden</translation>
+    </message>
+    <message>
+        <source>Use White Point Adaptation</source>
+        <translation>Weißpunktanpassung verwenden</translation>
+    </message>
+    <message>
+        <source>Max Input Luminance</source>
+        <translation>Max. Eingangshelligkeit</translation>
+    </message>
+    <message>
+        <source>Max Output Luminance</source>
+        <translation>Max. Ausgabehelligkeit</translation>
+    </message>
+    <message>
+        <source>ACES Transform</source>
+        <translation>ACES-Transformation</translation>
+    </message>
+    <message>
+        <source>Moves the picture into ACES with an input transform, or out of it with an output transform (reference rendering and display)</source>
+        <translation>Bringt das Bild mit einer Eingangstransformation nach ACES oder mit einer Ausgabetransformation wieder heraus (Referenz-Rendering und Display)</translation>
+    </message>
+    <message>
+        <source>ACES Version</source>
+        <translation>ACES-Version</translation>
+    </message>
+    <message>
+        <source>ACES 1.1</source>
+        <translation>ACES 1.1</translation>
+    </message>
+    <message>
+        <source>ACES 1.2</source>
+        <translation>ACES 1.2</translation>
+    </message>
+    <message>
+        <source>ACES 1.3</source>
+        <translation>ACES 1.3</translation>
+    </message>
+    <message>
+        <source>Input Transform</source>
+        <translation>Eingangstransformation</translation>
+    </message>
+    <message>
+        <source>Output Transform</source>
+        <translation>Ausgabetransformation</translation>
+    </message>
+    <message>
+        <source>Invert Output Transform</source>
+        <translation>Ausgabetransformation invertieren</translation>
+    </message>
+    <message>
+        <source>Brings colors that lie outside a smaller gamut back inside it, softly, and keeps the picture in its own color space</source>
+        <translation>Holt Farben, die außerhalb eines kleineren Gamuts liegen, sanft wieder hinein und behält den eigenen Farbraum des Bildes bei</translation>
+    </message>
+    <message>
+        <source>Target Color Space</source>
+        <translation>Zielfarbraum</translation>
+    </message>
+    <message>
+        <source>Mapping Mode</source>
+        <translation>Mapping-Modus</translation>
+    </message>
+    <message>
+        <source>Compression Limit</source>
+        <translation>Kompressionsgrenze</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Potenz</translation>
+    </message>
+    <message>
+        <source>Chromatic Adaptation</source>
+        <translation>Chromatische Adaption</translation>
+    </message>
+    <message>
+        <source>Moves the white point of the picture from one illuminant to another, like a white balance in XYZ</source>
+        <translation>Verschiebt den Weißpunkt des Bildes von einer Lichtart zu einer anderen, wie ein Weißabgleich in XYZ</translation>
+    </message>
+    <message>
+        <source>Color Space</source>
+        <translation>Farbraum</translation>
+    </message>
+    <message>
+        <source>Source White Point</source>
+        <translation>Quell-Weißpunkt</translation>
+    </message>
+    <message>
+        <source>Source White x</source>
+        <translation>Quell-Weiß x</translation>
+    </message>
+    <message>
+        <source>Source White y</source>
+        <translation>Quell-Weiß y</translation>
+    </message>
+    <message>
+        <source>Target White Point</source>
+        <translation>Ziel-Weißpunkt</translation>
+    </message>
+    <message>
+        <source>Target White x</source>
+        <translation>Ziel-Weiß x</translation>
+    </message>
+    <message>
+        <source>Target White y</source>
+        <translation>Ziel-Weiß y</translation>
+    </message>
+    <message>
+        <source>Color Compressor</source>
+        <translation>Farbkompressor</translation>
+    </message>
+    <message>
+        <source>Squeezes values that are too bright and colors that are too saturated into the range, softly instead of clipping them</source>
+        <translation>Drückt zu helle Werte und zu gesättigte Farben sanft in den Bereich, statt sie abzuschneiden</translation>
+    </message>
+    <message>
+        <source>Highlight Limit</source>
+        <translation>Lichter-Grenze</translation>
+    </message>
+    <message>
+        <source>Saturation Threshold</source>
+        <translation>Sättigungsschwelle</translation>
+    </message>
+    <message>
+        <source>Saturation Limit</source>
+        <translation>Sättigungsgrenze</translation>
+    </message>
+    <message>
+        <source>DCTL</source>
+        <translation>DCTL</translation>
+    </message>
+    <message>
+        <source>Runs a DaVinci CTL file (.dctl) on the picture. The sliders of the file are the parameters below, in the order of the file, each as a change from the default set in the file</source>
+        <translation>Führt eine DaVinci-CTL-Datei (.dctl) auf dem Bild aus. Die Regler der Datei sind die Parameter unten, in der Reihenfolge der Datei, jeweils als Änderung gegenüber dem in der Datei gesetzten Standardwert</translation>
+    </message>
 </context>
 <context>
     <name>kk::EffectsLibraryPanel</name>
@@ -18299,6 +19221,10 @@ Danke fürs Zuschauen</translation>
     <message>
         <source>Deletes the saved macro file; titles already on the timeline are not changed</source>
         <translation>Löscht die gespeicherte Makrodatei; Titel, die schon auf der Timeline liegen, bleiben unverändert</translation>
+    </message>
+    <message>
+        <source>Apply to Selected Edit Point</source>
+        <translation>Auf gewählten Schnittpunkt anwenden</translation>
     </message>
     <message>
         <source>Apply to Selected Clips</source>
@@ -18595,6 +19521,10 @@ Standardübergang dieses Projekts</translation>
         <translation>DNxHR</translation>
     </message>
     <message>
+        <source>FFV1 (lossless)</source>
+        <translation>FFV1 (verlustfrei)</translation>
+    </message>
+    <message>
         <source>FLAC</source>
         <translation>FLAC</translation>
     </message>
@@ -18736,6 +19666,10 @@ Standardübergang dieses Projekts</translation>
     <message>
         <source>Cannot create the folder %1.</source>
         <translation>Der Ordner %1 kann nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <source>The hardware encoder %1 failed (%2). The render was done again with the software encoder %3.</source>
+        <translation>Der Hardware-Encoder %1 ist fehlgeschlagen (%2). Das Rendern wurde mit dem Software-Encoder %3 wiederholt.</translation>
     </message>
     <message>
         <source>Rendering frame %1 failed.</source>
@@ -18888,6 +19822,50 @@ Standardübergang dieses Projekts</translation>
         <source>GIF</source>
         <translation>GIF</translation>
     </message>
+    <message>
+        <source>YouTube 720p</source>
+        <translation>YouTube 720p</translation>
+    </message>
+    <message>
+        <source>YouTube 1440p</source>
+        <translation>YouTube 1440p</translation>
+    </message>
+    <message>
+        <source>Vimeo 720p</source>
+        <translation>Vimeo 720p</translation>
+    </message>
+    <message>
+        <source>Vimeo 4K</source>
+        <translation>Vimeo 4K</translation>
+    </message>
+    <message>
+        <source>X 720p</source>
+        <translation>X 720p</translation>
+    </message>
+    <message>
+        <source>X 1080p</source>
+        <translation>X 1080p</translation>
+    </message>
+    <message>
+        <source>TikTok 1080x1920</source>
+        <translation>TikTok 1080x1920</translation>
+    </message>
+    <message>
+        <source>Instagram Reels 1080x1920</source>
+        <translation>Instagram Reels 1080x1920</translation>
+    </message>
+    <message>
+        <source>Instagram Feed 1080x1350</source>
+        <translation>Instagram Feed 1080x1350</translation>
+    </message>
+    <message>
+        <source>Facebook 1080p</source>
+        <translation>Facebook 1080p</translation>
+    </message>
+    <message>
+        <source>Lossless FFV1 + FLAC</source>
+        <translation>Verlustfrei FFV1 + FLAC</translation>
+    </message>
 </context>
 <context>
     <name>kk::ExportSettings</name>
@@ -18922,6 +19900,10 @@ Standardübergang dieses Projekts</translation>
     <message>
         <source>Invalid output resolution %1x%2.</source>
         <translation>Ungültige Ausgabeauflösung %1x%2.</translation>
+    </message>
+    <message>
+        <source>%1 cannot carry Rec.2020, PQ or HLG; use H.265, AV1 or ProRes.</source>
+        <translation>%1 kann Rec.2020, PQ oder HLG nicht enthalten; verwenden Sie H.265, AV1 oder ProRes.</translation>
     </message>
     <message>
         <source>The video bitrate must be positive.</source>
@@ -18962,10 +19944,6 @@ Standardübergang dieses Projekts</translation>
     <message>
         <source>VAAPI (Intel/AMD)</source>
         <translation>VAAPI (Intel/AMD)</translation>
-    </message>
-    <message>
-        <source>%1 cannot carry Rec.2020, PQ or HLG; use H.265 or AV1.</source>
-        <translation>%1 kann Rec.2020, PQ oder HLG nicht speichern; nutze H.265 oder AV1.</translation>
     </message>
     <message>
         <source>PQ and HLG need the Rec.2020 color space.</source>
@@ -19403,6 +20381,18 @@ Standardübergang dieses Projekts</translation>
     <message>
         <source>Follow Track</source>
         <translation>Spur folgen</translation>
+    </message>
+    <message>
+        <source>Make this mask follow the subject under it: tracks from the playhead to the end of the clip and back to its start, then keys the mask&apos;s position, scale and rotation</source>
+        <translation>Lässt diese Maske dem Motiv darunter folgen: verfolgt von der Abspielposition bis zum Clipende und zurück zum Anfang und setzt dann Keyframes für Position, Skalierung und Drehung der Maske</translation>
+    </message>
+    <message>
+        <source>Follow Subject</source>
+        <translation>Motiv folgen</translation>
+    </message>
+    <message>
+        <source>Tracking... %1 frames</source>
+        <translation>Tracking ... %1 Bilder</translation>
     </message>
     <message>
         <source>%n point, drawing in the viewer</source>
@@ -20056,6 +21046,22 @@ Einen aus der Effekte-Bibliothek auf den Clip ziehen oder hier einen hinzufügen
     <message>
         <source>Cannot track: nothing to track.</source>
         <translation>Verfolgen nicht möglich: nichts zu verfolgen.</translation>
+    </message>
+    <message>
+        <source>Tracking cancelled. The mask is unchanged.</source>
+        <translation>Tracking abgebrochen. Die Maske ist unverändert.</translation>
+    </message>
+    <message>
+        <source>The mask could not be keyed.</source>
+        <translation>Die Maske konnte nicht mit Keyframes versehen werden.</translation>
+    </message>
+    <message>
+        <source>Tracking stopped. Keys up to there: %1 frames.</source>
+        <translation>Tracking angehalten. Keyframes bis dorthin: %1 Bilder.</translation>
+    </message>
+    <message>
+        <source>The mask follows its subject (%1 frames tracked).</source>
+        <translation>Die Maske folgt ihrem Motiv (%1 Bilder verfolgt).</translation>
     </message>
     <message>
         <source>Tracking cancelled. The effect is unchanged.</source>
@@ -21361,6 +22367,14 @@ Auch ein Doppelklick auf die Kopfzeile oder Herausziehen der Kopfzeile aus dem P
         <translation>Listet die auf diesem Computer gefundenen Widget-Stile; Auswählen ändert, wie Schaltflächen und Panels gezeichnet werden.</translation>
     </message>
     <message>
+        <source>Lists the saved layouts; choosing one puts the panels of every page back as they were saved.</source>
+        <translation>Listet die gespeicherten Layouts; ein Klick stellt die Bedienfelder jeder Seite so wieder her, wie sie gespeichert wurden.</translation>
+    </message>
+    <message>
+        <source>Lists the saved layouts; choosing one deletes it.</source>
+        <translation>Listet die gespeicherten Layouts; ein Klick löscht das gewählte.</translation>
+    </message>
+    <message>
         <source>Lists the scripts of the enabled plugins; choosing one runs it and shows its output.</source>
         <translation>Listet die Skripte der aktivierten Plugins; ein Klick führt das Skript aus und zeigt seine Ausgabe.</translation>
     </message>
@@ -21395,6 +22409,22 @@ Auch ein Doppelklick auf die Kopfzeile oder Herausziehen der Kopfzeile aus dem P
     <message>
         <source>%1 (Read-Only)</source>
         <translation>%1 (schreibgeschützt)</translation>
+    </message>
+    <message>
+        <source>Save Layout as Preset</source>
+        <translation>Layout als Vorgabe speichern</translation>
+    </message>
+    <message>
+        <source>Name of the layout preset:</source>
+        <translation>Name der Layout-Vorgabe:</translation>
+    </message>
+    <message>
+        <source>Replace the layout preset “%1”?</source>
+        <translation>Layout-Vorgabe „%1“ ersetzen?</translation>
+    </message>
+    <message>
+        <source>No Layout Presets</source>
+        <translation>Keine Layout-Vorgaben</translation>
     </message>
 </context>
 <context>
@@ -21565,12 +22595,20 @@ Auch ein Doppelklick auf die Kopfzeile oder Herausziehen der Kopfzeile aus dem P
         <translation>Zum Medienpool hinzufügen</translation>
     </message>
     <message>
+        <source>Clone Tool</source>
+        <translation>Klon-Werkzeug</translation>
+    </message>
+    <message>
         <source>Add Folder into Media Pool</source>
         <translation>Ordner zum Medienpool hinzufügen</translation>
     </message>
     <message>
         <source>Add Folder and Subfolders into Media Pool (Create Bins)</source>
         <translation>Ordner und Unterordner zum Medienpool hinzufügen (Ordner anlegen)</translation>
+    </message>
+    <message>
+        <source>Clone Folder...</source>
+        <translation>Ordner klonen...</translation>
     </message>
     <message>
         <source>Add %1 Files to Media Pool</source>
@@ -21737,6 +22775,55 @@ Auch ein Doppelklick auf die Kopfzeile oder Herausziehen der Kopfzeile aus dem P
     <message>
         <source>Render Cache Clip Output</source>
         <translation>Render-Cache der Clip-Ausgabe</translation>
+    </message>
+</context>
+<context>
+    <name>kk::MediaMetadataFiles</name>
+    <message numerus="yes">
+        <source>Updated the metadata of %n clip(s).</source>
+        <translation>
+            <numerusform>Metadaten von %n Clip aktualisiert.</numerusform>
+            <numerusform>Metadaten von %n Clips aktualisiert.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n clip(s) already matched.</source>
+        <translation>
+            <numerusform>%n Clip stimmte schon überein.</numerusform>
+            <numerusform>%n Clips stimmten schon überein.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>CSV files (*.csv)</source>
+        <translation>CSV-Dateien (*.csv)</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>%1 kann nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+        <source>Export Metadata From Media Pool</source>
+        <translation>Metadaten aus dem Medienpool exportieren</translation>
+    </message>
+    <message>
+        <source>Import Metadata</source>
+        <translation>Metadaten importieren</translation>
+    </message>
+    <message>
+        <source>Import Metadata To Media Pool</source>
+        <translation>Metadaten in den Medienpool importieren</translation>
+    </message>
+    <message>
+        <source>Media Pool</source>
+        <translation>Medienpool</translation>
+    </message>
+    <message>
+        <source>No clip found for: %1</source>
+        <translation>Kein Clip gefunden für: %1</translation>
+    </message>
+    <message>
+        <source>Several clips have the name (add a Clip Directory column): %1</source>
+        <translation>Mehrere Clips haben diesen Namen (Spalte „Clip Directory“ ergänzen): %1</translation>
     </message>
 </context>
 <context>
@@ -22602,6 +23689,14 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
 <context>
     <name>kk::MenuLayouts</name>
     <message>
+        <source>Color Page</source>
+        <translation>Farbe-Seite</translation>
+    </message>
+    <message>
+        <source>Resolve Look</source>
+        <translation>Resolve-Look</translation>
+    </message>
+    <message>
         <source>Outside</source>
         <translation>Außerhalb</translation>
     </message>
@@ -23054,6 +24149,10 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
         <translation>Leere Spuren löschen</translation>
     </message>
     <message>
+        <source>Delete Layout Preset</source>
+        <translation>Layout-Vorgabe löschen</translation>
+    </message>
+    <message>
         <source>Delete Marker</source>
         <translation>Marker löschen</translation>
     </message>
@@ -23310,6 +24409,10 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
         <translation>Ebene</translation>
     </message>
     <message>
+        <source>Layout Presets</source>
+        <translation>Layout-Vorgaben</translation>
+    </message>
+    <message>
         <source>Left 1 Frame</source>
         <translation>1 Bild nach links</translation>
     </message>
@@ -23344,6 +24447,10 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
     <message>
         <source>Linked Selection</source>
         <translation>Verknüpfte Auswahl</translation>
+    </message>
+    <message>
+        <source>Load Layout Preset</source>
+        <translation>Layout-Vorgabe laden</translation>
     </message>
     <message>
         <source>Load Preset</source>
@@ -23448,6 +24555,14 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
     <message>
         <source>Memory H</source>
         <translation>Speicher H</translation>
+    </message>
+    <message>
+        <source>Metadata From Media Pool…</source>
+        <translation>Metadaten aus dem Medienpool…</translation>
+    </message>
+    <message>
+        <source>Metadata To Media Pool…</source>
+        <translation>Metadaten in den Medienpool…</translation>
     </message>
     <message>
         <source>Mixer</source>
@@ -23798,6 +24913,10 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
         <translation>Speichern unter…</translation>
     </message>
     <message>
+        <source>Save Layout as Preset…</source>
+        <translation>Layout als Vorgabe speichern …</translation>
+    </message>
+    <message>
         <source>Save Preset…</source>
         <translation>Preset speichern…</translation>
     </message>
@@ -24030,6 +25149,10 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
         <translation>Transformation</translation>
     </message>
     <message>
+        <source>Trim Editor…</source>
+        <translation>Trim-Editor…</translation>
+    </message>
+    <message>
         <source>Trim Mode</source>
         <translation>Trimmen-Modus</translation>
     </message>
@@ -24120,6 +25243,46 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
     <message>
         <source>Auto Align Clips</source>
         <translation>Clips automatisch ausrichten</translation>
+    </message>
+    <message>
+        <source>Bounce Mix to Track</source>
+        <translation>Mix auf Spur bouncen</translation>
+    </message>
+    <message>
+        <source>Bounce Selected Tracks</source>
+        <translation>Ausgewählte Spuren bouncen</translation>
+    </message>
+    <message>
+        <source>Export Project Archive…</source>
+        <translation>Projektarchiv exportieren…</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive…</source>
+        <translation>Projektarchiv wiederherstellen…</translation>
+    </message>
+    <message>
+        <source>Page Bar</source>
+        <translation>Seitenleiste</translation>
+    </message>
+    <message>
+        <source>Show Page Navigation</source>
+        <translation>Seitennavigation anzeigen</translation>
+    </message>
+    <message>
+        <source>Icons and Labels</source>
+        <translation>Symbole und Beschriftung</translation>
+    </message>
+    <message>
+        <source>Icons Only</source>
+        <translation>Nur Symbole</translation>
+    </message>
+    <message>
+        <source>Bar at the Bottom</source>
+        <translation>Leiste unten</translation>
+    </message>
+    <message>
+        <source>Switcher in the Menu Bar</source>
+        <translation>Umschalter in der Menüleiste</translation>
     </message>
 </context>
 <context>
@@ -25156,6 +26319,10 @@ Dateien mit %1 importieren oder hier ablegen.</translation>
 </context>
 <context>
     <name>kk::NodeRegistry</name>
+    <message>
+        <source>Animation</source>
+        <translation>Animation</translation>
+    </message>
     <message>
         <source>Blend</source>
         <translation>Mischung</translation>
@@ -28420,6 +29587,10 @@ Auto: Voll, wechselt nur zu Halb, solange die Wiedergabe nicht mithält (pausier
         <translation>Die Vorgabe ist nicht verfügbar (ihr Plugin fehlt oder ist deaktiviert).</translation>
     </message>
     <message>
+        <source>Select a clip next to the edit point to apply this preset to.</source>
+        <translation>Wähle einen Clip neben dem Schnittpunkt, auf den das Preset angewendet werden soll.</translation>
+    </message>
+    <message>
         <source>Select a clip to apply this preset to.</source>
         <translation>Wählen Sie einen Clip aus, auf den die Vorgabe angewendet werden soll.</translation>
     </message>
@@ -29376,6 +30547,58 @@ Geschätzte Größe nach dem Verkleinern: %3</translation>
         <source>“%1” was repaired. Verify it again to check every byte.</source>
         <translation>„%1“ wurde repariert. Erneut prüfen, um jedes Byte zu kontrollieren.</translation>
     </message>
+    <message>
+        <source>Export Project Archive</source>
+        <translation>Projektarchiv exportieren</translation>
+    </message>
+    <message>
+        <source>Include Proxy Media</source>
+        <translation>Proxy-Medien einbeziehen</translation>
+    </message>
+    <message>
+        <source>Include Optimized Media</source>
+        <translation>Optimierte Medien einbeziehen</translation>
+    </message>
+    <message>
+        <source>Include Render Cache</source>
+        <translation>Render-Cache einbeziehen</translation>
+    </message>
+    <message>
+        <source>The project archive could not be written: %1</source>
+        <translation>Das Projektarchiv konnte nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>%n file stays linked (not stored in the archive):</source>
+        <translation>%n Datei bleibt verknüpft (nicht im Archiv gespeichert):</translation>
+    </message>
+    <message>
+        <source>%n files stay linked (not stored in the archive):</source>
+        <translation>%n Dateien bleiben verknüpft (nicht im Archiv gespeichert):</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive: Choose the Archive Folder</source>
+        <translation>Projektarchiv wiederherstellen: Archivordner wählen</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive</source>
+        <translation>Projektarchiv wiederherstellen</translation>
+    </message>
+    <message>
+        <source>%1 is not a project archive.</source>
+        <translation>%1 ist kein Projektarchiv.</translation>
+    </message>
+    <message>
+        <source>Restore Project Archive: Choose the Folder to Restore Into</source>
+        <translation>Projektarchiv wiederherstellen: Zielordner wählen</translation>
+    </message>
+    <message>
+        <source>Copying the archive into %1…</source>
+        <translation>Das Archiv wird nach %1 kopiert…</translation>
+    </message>
+    <message>
+        <source>The project archive could not be restored: %1</source>
+        <translation>Das Projektarchiv konnte nicht wiederhergestellt werden: %1</translation>
+    </message>
 </context>
 <context>
     <name>kk::ProjectKinds</name>
@@ -29653,6 +30876,18 @@ Geschätzte Größe nach dem Verkleinern: %3</translation>
         <translation>Importieren…</translation>
     </message>
     <message>
+        <source>&amp;Add Library…</source>
+        <translation>Bibliothek &amp;hinzufügen…</translation>
+    </message>
+    <message>
+        <source>Add Project Library</source>
+        <translation>Projektbibliothek hinzufügen</translation>
+    </message>
+    <message>
+        <source>&amp;Remove Library from List</source>
+        <translation>Bibliothek aus der &amp;Liste entfernen</translation>
+    </message>
+    <message>
         <source>Copy a project file into the library</source>
         <translation>Eine Projektdatei in die Bibliothek kopieren</translation>
     </message>
@@ -29787,6 +31022,10 @@ Geschätzte Größe nach dem Verkleinern: %3</translation>
     <message>
         <source>&amp;Open</source>
         <translation>&amp;Öffnen</translation>
+    </message>
+    <message>
+        <source>Open in New &amp;Window</source>
+        <translation>In neuem &amp;Fenster öffnen</translation>
     </message>
     <message>
         <source>&amp;Rename</source>
@@ -31358,12 +32597,16 @@ Die Timelines, die die Projekteinstellungen verwenden, werden umgerechnet: Clips
         <translation>Codec</translation>
     </message>
     <message>
-        <source>Hardware encoders are detected when the Deliver page opens. If the chosen one fails, the render falls back to the software encoder.</source>
-        <translation>Hardware-Encoder werden erkannt, wenn die Seite Ausgabe geöffnet wird. Schlägt der gewählte fehl, weicht das Rendern auf den Software-Encoder aus.</translation>
-    </message>
-    <message>
         <source>Encoder</source>
         <translation>Encoder</translation>
+    </message>
+    <message>
+        <source>Test Hardware Encoders</source>
+        <translation>Hardware-Encoder testen</translation>
+    </message>
+    <message>
+        <source>Tries every hardware encoder again in a separate process, so a faulty graphics driver cannot take Kinoklip down.</source>
+        <translation>Testet jeden Hardware-Encoder erneut in einem eigenen Prozess, damit ein fehlerhafter Grafiktreiber Kinoklip nicht abstürzen lässt.</translation>
     </message>
     <message>
         <source>Encoding profile</source>
@@ -31492,6 +32735,18 @@ Die Timelines, die die Projekteinstellungen verwenden, werden umgerechnet: Clips
     <message>
         <source>Gamma tag</source>
         <translation>Gamma-Tag</translation>
+    </message>
+    <message>
+        <source>P3-D65</source>
+        <translation>P3-D65</translation>
+    </message>
+    <message>
+        <source>The primaries of the mastering display (HDR10 metadata); P3-D65 for most grading monitors</source>
+        <translation>Die Primärfarben des Mastering-Displays (HDR10-Metadaten); P3-D65 für die meisten Grading-Monitore</translation>
+    </message>
+    <message>
+        <source>Mastering display</source>
+        <translation>Mastering-Display</translation>
     </message>
     <message>
         <source>Export alpha</source>
@@ -31650,6 +32905,10 @@ Die Timelines, die die Projekteinstellungen verwenden, werden umgerechnet: Clips
         <translation>Dieser Codec hat keine Bitratensteuerung</translation>
     </message>
     <message>
+        <source>Rec.2020, PQ and HLG need 10-bit H.265, AV1 or ProRes; this codec renders Rec.709 (sRGB for RGB image formats).</source>
+        <translation>Rec.2020, PQ und HLG benötigen 10-Bit-H.265, AV1 oder ProRes; dieser Codec rendert Rec.709 (sRGB bei RGB-Bildformaten).</translation>
+    </message>
+    <message>
         <source>This format has no audio</source>
         <translation>Dieses Format hat kein Audio</translation>
     </message>
@@ -31670,12 +32929,20 @@ Die Timelines, die die Projekteinstellungen verwenden, werden umgerechnet: Clips
         <translation>&lt;Clip-Name&gt;.</translation>
     </message>
     <message>
+        <source>The driver crashed while testing %1; hardware encoding is off for this driver and the software encoder is used. Press Test Hardware Encoders to try again.</source>
+        <translation>Der Treiber ist beim Testen von %1 abgestürzt; Hardware-Encoding ist für diesen Treiber ausgeschaltet und der Software-Encoder wird verwendet. Mit Hardware-Encoder testen erneut versuchen.</translation>
+    </message>
+    <message>
         <source>No hardware encoder was found; software encoders are used.</source>
         <translation>Es wurde kein Hardware-Encoder gefunden; Software-Encoder werden verwendet.</translation>
     </message>
     <message>
         <source>Hardware encoders found: %1</source>
         <translation>Gefundene Hardware-Encoder: %1</translation>
+    </message>
+    <message>
+        <source>Testing hardware encoders...</source>
+        <translation>Hardware-Encoder werden getestet...</translation>
     </message>
     <message>
         <source>Render Location</source>
@@ -31742,6 +33009,10 @@ Die Timelines, die die Projekteinstellungen verwenden, werden umgerechnet: Clips
         <translation>Rec.2020</translation>
     </message>
     <message>
+        <source>Hardware encoders are tested when the first render starts, or when you press Test Hardware Encoders. If the chosen one fails, the render falls back to the software encoder.</source>
+        <translation>Hardware-Encoder werden getestet, wenn das erste Rendern startet oder wenn Sie Hardware-Encoder testen drücken. Schlägt der gewählte fehl, weicht das Rendern auf den Software-Encoder aus.</translation>
+    </message>
+    <message>
         <source>ST 2084 (PQ)</source>
         <translation>ST 2084 (PQ)</translation>
     </message>
@@ -31768,10 +33039,6 @@ Die Timelines, die die Projekteinstellungen verwenden, werden umgerechnet: Clips
     <message>
         <source>MaxFALL</source>
         <translation>MaxFALL</translation>
-    </message>
-    <message>
-        <source>Rec.2020, PQ and HLG need 10-bit H.265 or AV1; this codec renders Rec.709 (sRGB for RGB image formats).</source>
-        <translation>Rec.2020, PQ und HLG brauchen 10-Bit-H.265 oder -AV1; dieser Codec rendert Rec.709 (sRGB bei RGB-Bildformaten).</translation>
     </message>
     <message>
         <source>PQ and HLG are Rec.2020; choosing Rec.709 switches the gamma back to Rec.709</source>
@@ -32831,6 +34098,18 @@ Kinoklip neu starten, um sie anzuwenden.</translation>
     <message>
         <source>&amp;Retime</source>
         <translation>&amp;Retime</translation>
+    </message>
+    <message>
+        <source>Metadata To Media &amp;Pool…</source>
+        <translation>Metadaten in den Medien&amp;pool…</translation>
+    </message>
+    <message>
+        <source>Metadata From Media &amp;Pool…</source>
+        <translation>Metadaten aus dem Medien&amp;pool…</translation>
+    </message>
+    <message>
+        <source>Trim &amp;Editor…</source>
+        <translation>Trim-&amp;Editor…</translation>
     </message>
     <message>
         <source>&amp;Retime Controls</source>
@@ -33897,6 +35176,22 @@ Kinoklip neu starten, um sie anzuwenden.</translation>
         <translation>Oberflächenlayout &amp;zurücksetzen</translation>
     </message>
     <message>
+        <source>&amp;Layout Presets</source>
+        <translation>&amp;Layout-Vorgaben</translation>
+    </message>
+    <message>
+        <source>&amp;Save Layout as Preset…</source>
+        <translation>Layout als Vorgabe &amp;speichern …</translation>
+    </message>
+    <message>
+        <source>&amp;Load Layout Preset</source>
+        <translation>Layout-Vorgabe &amp;laden</translation>
+    </message>
+    <message>
+        <source>&amp;Delete Layout Preset</source>
+        <translation>Layout-Vorgabe &amp;löschen</translation>
+    </message>
+    <message>
         <source>&amp;Color Theme</source>
         <translation>&amp;Farbthema</translation>
     </message>
@@ -34035,6 +35330,26 @@ Kinoklip neu starten, um sie anzuwenden.</translation>
     <message>
         <source>Auto &amp;Align Clips</source>
         <translation>Clips &amp;automatisch ausrichten</translation>
+    </message>
+    <message>
+        <source>&amp;Export Project Archive…</source>
+        <translation>Projektarchiv &amp;exportieren…</translation>
+    </message>
+    <message>
+        <source>&amp;Restore Project Archive…</source>
+        <translation>Projektarchiv &amp;wiederherstellen…</translation>
+    </message>
+    <message>
+        <source>&amp;Bounce Mix to Track</source>
+        <translation>Mix auf Spur &amp;bouncen</translation>
+    </message>
+    <message>
+        <source>Bounce &amp;Selected Tracks</source>
+        <translation>&amp;Ausgewählte Spuren bouncen</translation>
+    </message>
+    <message>
+        <source>LUTs</source>
+        <translation>LUTs</translation>
     </message>
 </context>
 <context>
@@ -35768,6 +37083,41 @@ Die Clips trimmen, damit die Medien den Übergang abdecken?</translation>
     <message>
         <source>Move Clip</source>
         <translation>Clip verschieben</translation>
+    </message>
+</context>
+<context>
+    <name>kk::TrimEditorWindow</name>
+    <message>
+        <source>Trim Editor</source>
+        <translation>Trim-Editor</translation>
+    </message>
+    <message>
+        <source>Outgoing</source>
+        <translation>Ausgehend</translation>
+    </message>
+    <message>
+        <source>Roll</source>
+        <translation>Roll</translation>
+    </message>
+    <message>
+        <source>Incoming</source>
+        <translation>Eingehend</translation>
+    </message>
+    <message>
+        <source>Previous Edit</source>
+        <translation>Vorheriger Schnittpunkt</translation>
+    </message>
+    <message>
+        <source>Trim %1 by %2 frame(s)</source>
+        <translation>%1 um %2 Bild(er) trimmen</translation>
+    </message>
+    <message>
+        <source>Next Edit</source>
+        <translation>Nächster Schnittpunkt</translation>
+    </message>
+    <message>
+        <source>Select an edit point in the timeline.</source>
+        <translation>Wählen Sie einen Schnittpunkt in der Timeline.</translation>
     </message>
 </context>
 <context>
@@ -37523,6 +38873,10 @@ Einen Multicam-Clip aus dem Medienpool öffnen oder den Abspielkopf über einen 
 </context>
 <context>
     <name>kk::compadapter</name>
+    <message>
+        <source>Plugins</source>
+        <translation>Plugins</translation>
+    </message>
     <message>
         <source>Reset Composition</source>
         <translation>Composition zurücksetzen</translation>

@@ -11,6 +11,7 @@
 #include "playback/PlaybackEngine.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/DragMime.h"
 #include "ui/common/Icons.h"
 #include "ui/common/Metrics.h"
@@ -113,10 +114,15 @@ TimelinePanel::TimelinePanel(AppContext& ctx, QWidget* parent)
         {"edit.split", "clip.flag", "mark.add_marker", nullptr},
     };
     m_toolBar->addWidget(makeViewOptionsButton());
-    m_toolBar->addSeparator();
+    // Resolve centres the edit tool groups: stretch on both sides of them.
+    auto* leftSpacer = new QWidget(m_toolBar);
+    leftSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_toolBar->addWidget(leftSpacer);
+    bool firstGroup = true;
     for (const auto& group : groups) {
-        if (!m_toolBar->actions().isEmpty())
+        if (!firstGroup)
             m_toolBar->addSeparator();
+        firstGroup = false;
         for (const char* id : group) {
             if (id && ctx.actions && ctx.actions->contains(QLatin1String(id)))
                 m_toolBar->addAction(ctx.actions->action(QLatin1String(id)));
@@ -139,6 +145,18 @@ TimelinePanel::TimelinePanel(AppContext& ctx, QWidget* parent)
     m_toolBar->addWidget(m_zoomSlider);
     if (ctx.actions)
         m_toolBar->addAction(ctx.actions->action(QStringLiteral("timeline.zoom_in")));
+    if (style::resolveLook()) {
+        // R21: a 50 px tool bar (49 + line) with 24 px icons, one button every 40 px.
+        m_toolBar->setFixedHeight(style::kTimelineToolbarHeight);
+        m_toolBar->setIconSize(QSize(24, 24));
+        for (QAction* action : m_toolBar->actions()) {
+            if (auto* button = qobject_cast<QToolButton*>(m_toolBar->widgetForAction(action));
+                button && !button->menu() && button->popupMode() != QToolButton::InstantPopup) {
+                button->setFixedSize(40, style::kTimelineToolbarHeight - 2);
+                button->setProperty("kkFrameless", true); // no plate: the glyph turns white when on
+            }
+        }
+    }
     layout->addWidget(m_toolBar);
 
     // Stacked timelines: two slots in a vertical splitter; the editor group (tabs + view)

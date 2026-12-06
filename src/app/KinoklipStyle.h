@@ -46,6 +46,10 @@ public:
         const QWidget* widget = nullptr) const override;
     QSize sizeFromContents(ContentsType type, const QStyleOption* option, const QSize& size,
         const QWidget* widget = nullptr) const override;
+    /// The Resolve look shows no icon in message boxes (SP_MessageBox*: an empty icon, so
+    /// QMessageBox hides its icon column); every other icon and every other look is the base style's.
+    QIcon standardIcon(StandardPixmap icon, const QStyleOption* option = nullptr,
+        const QWidget* widget = nullptr) const override;
     int styleHint(StyleHint hint, const QStyleOption* option = nullptr,
         const QWidget* widget = nullptr, QStyleHintReturn* returnData = nullptr) const override;
 };

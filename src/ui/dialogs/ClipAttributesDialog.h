@@ -95,12 +95,24 @@ namespace clipattributes {
 /// Media items of the clips selected in the timeline (with their linked partners' items,
 /// unique, selection order).
 [[nodiscard]] QStringList timelineTargets(const AppContext& ctx);
+/// Media clips (with an audio-capable file) among the clips selected in the timeline and
+/// their linked partners, selection order. These are the targets of Clip Attributes opened from the timeline.
+[[nodiscard]] QVector<quint64> timelineClips(const AppContext& ctx);
 /// Applies @p attributes to the items @p ids as one undo step ("Clip Attributes"); their
 /// clips follow (Project::syncDerived()). Returns whether anything changed.
 bool apply(Project& project, const QStringList& ids, const ClipAttributes& attributes);
 /// Sets the input LUT (.cube path, empty = none) of the items @p ids as one undo step ("Input
 /// LUT"); their clips follow. Returns whether anything changed.
 bool setInputLut(Project& project, const QStringList& ids, const QString& path);
+/// Clip Attributes of timeline clips (spec 31.16), one undo step. The audio channel routing of
+/// @p result (when @p audioChanged) becomes the clips' own override and touches neither their
+/// item nor other clips of the media; everything else of @p result is applied to the clips'
+/// media pool items as by apply(). Returns whether anything changed.
+bool applyToClips(Project& project, const QVector<quint64>& clipIds, const ClipAttributes& result,
+    bool audioChanged);
+/// Opens the dialog for the timeline clips @p clipIds (the first clip's effective values) and
+/// applies it on OK with applyToClips(). Returns whether anything changed.
+bool editClips(Project& project, const QVector<quint64>& clipIds, QWidget* parent);
 /// Opens the dialog for @p ids (first editable item's values) and applies it on OK.
 /// Returns whether anything changed. Does nothing when no id is editable.
 bool edit(Project& project, const QStringList& ids, QWidget* parent);

@@ -9,6 +9,7 @@
 #include "playback/SourcePlayer.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/AppContext.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/Metrics.h"
 #include "ui/cut/SourceTapeBar.h"
 #include "ui/viewer/ViewerPanel.h"
@@ -75,8 +76,11 @@ CutViewer::CutViewer(AppContext& ctx, QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_stack);
 
-    for (ViewerPanel* viewer : {m_clip, m_tape, m_timeline})
+    for (ViewerPanel* viewer : {m_clip, m_tape, m_timeline}) {
+        if (style::resolveLook())
+            viewer->setCutPageLook(true);
         addModeButtons(viewer);
+    }
     for (const auto& [mode, id] : kModeActions) {
         if (QAction* a = registryAction(ctx, id)) {
             const Mode m = mode;

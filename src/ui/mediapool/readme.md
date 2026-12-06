@@ -103,9 +103,10 @@ remembered (`mediaPool/binsVisible`). The grid/list choice is remembered as `med
   `MediaPoolModel::setPosterSize()` clears the poster cache; posters are requested at least at
   `kPosterSize`'s height, so zooming out reuses MediaCache's decoded frames. The delegate drops
   badges that do not fit.
-- Wheel: QListView's own step is a whole grid row times three lines; `scrollByWheel()` scrolls
-  the grid and the strip view (per pixel) by one row per notch (times the system's wheel lines / 3), or by the touchpad's
-  pixel delta. The list view and the bin list keep Qt's per-row scrolling (short rows).
+- Wheel: `ui/common/SmoothWheelScroller` is installed on the grid, strip, list and bin list (and
+  the Media page browser views): a notch moves a target by a fraction of a row (grid 0.4, strip
+  0.5, lists 3 rows; times wheel lines / 3), a 130 ms ease-out animation follows, more notches
+  extend the target; touchpad pixels apply directly. Ctrl+wheel zooms the grid.
 
 ## Undo
 Import, rename, delete, bin create/rename/move/delete, smart bins, colours, flags, metadata and

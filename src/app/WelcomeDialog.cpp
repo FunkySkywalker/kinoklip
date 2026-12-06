@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // WelcomeDialog implementation.
+#include "ui/common/Icons.h"
 #include "app/WelcomeDialog.h"
 
 #include "app/AppInfo.h"
@@ -151,13 +152,13 @@ WelcomeDialog::WelcomeDialog(ActionRegistry& registry, QWidget* parent)
     footerLayout->addWidget(rule);
     // Like KDE's Welcome Center: Skip on the left, the steps in the middle, Back and Next on
     // the right. The two sides are equally wide, so the steps sit in the true middle.
-    auto* skip = new QPushButton(QIcon::fromTheme(QStringLiteral("dialog-cancel")), tr("Skip"));
+    auto* skip = new QPushButton(themeIcon(QStringLiteral("dialog-cancel")), tr("Skip"));
     skip->setObjectName(QStringLiteral("WelcomeSkip"));
     skip->setToolTip(tr("Close this window and change nothing. Help > Welcome opens it again."));
-    m_back = new QPushButton(QIcon::fromTheme(QStringLiteral("go-previous")), tr("Back"));
+    m_back = new QPushButton(themeIcon(QStringLiteral("go-previous")), tr("Back"));
     m_back->setObjectName(QStringLiteral("WelcomeBack"));
     m_back->setToolTip(tr("Go back to the previous page."));
-    m_next = new QPushButton(QIcon::fromTheme(QStringLiteral("go-next")), tr("Next"));
+    m_next = new QPushButton(themeIcon(QStringLiteral("go-next")), tr("Next"));
     m_next->setObjectName(QStringLiteral("WelcomeNext"));
     m_next->setLayoutDirection(Qt::RightToLeft); // the arrow after the text
     m_next->setDefault(true);
@@ -232,7 +233,7 @@ void WelcomeDialog::showPage(int index)
     m_back->setEnabled(currentPage() > 0);
     const bool last = currentPage() == pageCount() - 1;
     m_next->setText(last ? tr("Finish") : tr("Next"));
-    m_next->setIcon(QIcon::fromTheme(last ? QStringLiteral("dialog-ok-apply") : QStringLiteral("go-next")));
+    m_next->setIcon(themeIcon(last ? QStringLiteral("dialog-ok-apply") : QStringLiteral("go-next")));
     m_next->setToolTip(last ? tr("Save your choices and close this window. Help > Welcome opens it again.")
                             : tr("Go to the next page."));
     m_step->setCurrent(currentPage());

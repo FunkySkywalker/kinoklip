@@ -7,6 +7,7 @@
 #include "render/TitleRenderer.h"
 
 #include <QFont>
+#include <QPainterPath>
 #include <QTransform>
 
 #include <vector>
@@ -22,6 +23,11 @@ struct GlyphPlace
     bool emoji = false; ///< drawn as a colour glyph, without the shading elements
     double advance = 0; ///< width of the glyph in output pixels
     double opacity = 1.0; ///< the Follower's opacity
+    /// Outline from shaping the whole RTL line (bidi order, joined letters), origin at the left
+    /// end of the cluster's baseline. Used when hasShaped is set (it may stay empty: the second
+    /// half of a ligature); otherwise the cluster is drawn from its text.
+    QPainterPath shaped;
+    bool hasShaped = false;
     /// Maps glyph space (origin at the left end of the baseline, y down) onto the canvas
     /// (output pixels), including the block rotation and the Follower's transform.
     QTransform xf;

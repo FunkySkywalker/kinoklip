@@ -214,7 +214,7 @@ void TimelineWidget::updateShuffle(QPointF pos)
 
 int64_t TimelineWidget::markerFlagNear(QPointF pos) const
 {
-    if (pos.y() >= kRulerHeight || pos.x() < kHeaderWidth)
+    if (pos.y() >= rulerHeight() || pos.x() < m_layout.headerWidth())
         return -1;
     int64_t frame = -1;
     double best = kMarkerGrabPx;
@@ -231,7 +231,7 @@ int64_t TimelineWidget::markerFlagNear(QPointF pos) const
 int64_t TimelineWidget::markerEndNear(QPointF pos) const
 {
     // Only in the marker band at the bottom of the ruler: the timecode row above scrubs.
-    if (pos.y() >= kRulerHeight || pos.y() < kRulerHeight - kMarkerBandPx || pos.x() < kHeaderWidth)
+    if (pos.y() >= rulerHeight() || pos.y() < rulerHeight() - kMarkerBandPx || pos.x() < m_layout.headerWidth())
         return -1;
     int64_t frame = -1;
     double best = kMarkerGrabPx;
@@ -272,8 +272,8 @@ bool TimelineWidget::pressRulerMarker(QPointF pos, Qt::KeyboardModifiers modifie
 void TimelineWidget::updateMarkerMove(QPointF pos)
 {
     restoreOrigin();
-    const int64_t delta = m_layout.frameAtX(std::max<double>(pos.x(), kHeaderWidth))
-        - m_layout.frameAtX(std::max<double>(m_drag.pressPos.x(), kHeaderWidth));
+    const int64_t delta = m_layout.frameAtX(std::max<double>(pos.x(), m_layout.headerWidth()))
+        - m_layout.frameAtX(std::max<double>(m_drag.pressPos.x(), m_layout.headerWidth()));
     int64_t target = std::max<int64_t>(0, m_drag.markerFrame + delta);
     m_overlay.snapFrame.reset();
     if (const auto s = snapFrame(target); s && *s != m_drag.markerFrame) {
@@ -301,7 +301,7 @@ void TimelineWidget::updateMarkerMove(QPointF pos)
 void TimelineWidget::updateMarkerDuration(QPointF pos)
 {
     restoreOrigin();
-    int64_t end = m_layout.frameAtX(std::max<double>(pos.x(), kHeaderWidth));
+    int64_t end = m_layout.frameAtX(std::max<double>(pos.x(), m_layout.headerWidth()));
     m_overlay.snapFrame.reset();
     if (const auto s = snapFrame(end)) {
         end = *s;
@@ -327,7 +327,7 @@ std::optional<std::pair<quint64, int64_t>> TimelineWidget::clipMarkerNear(QPoint
     if (!clip || clip->markers.isEmpty())
         return std::nullopt;
     const QRectF r = m_layout.clipRect(hit.row, *clip);
-    if (pos.y() > r.top() + levellines::kNameBand)
+    if (pos.y() < r.bottom() - levellines::nameBand())
         return std::nullopt; // the diamonds sit in the name band
     std::optional<std::pair<quint64, int64_t>> best;
     double bestDistance = kMarkerGrabPx;
@@ -399,7 +399,7 @@ bool TimelineWidget::viewportEvent(QEvent* event)
 
 bool TimelineWidget::editMarkerNear(QPointF pos)
 {
-    if (pos.y() >= kRulerHeight || pos.x() < kHeaderWidth)
+    if (pos.y() >= rulerHeight() || pos.x() < m_layout.headerWidth())
         return false;
     const TimelineData& data = m_ctx.project->timeline()->data();
     int64_t frame = -1;

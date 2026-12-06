@@ -5,6 +5,8 @@
 #include "core/GradeMath.h"
 #include "ui/color/ColorFrameSource.h"
 #include "ui/color/ColorSession.h"
+#include "ui/color/ColorWidgets.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/common/TextFit.h"
 #include "ui/common/VimRowOps.h"
 #include "ui/inspector/ValueField.h"
@@ -15,6 +17,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDirIterator>
+#include <QFrame>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
@@ -243,12 +246,38 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
 {
     markVimForm(this);
     setObjectName(QStringLiteral("QualifierPanel"));
-    auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 2, 6, 4);
-    layout->setSpacing(3);
+    const bool r21 = style::resolveLook();
+    // Resolve look: the picker row and the HSL ranges on the left, Matte Finesse in a 205 px
+    // column at the right. Otherwise one column with Matte Finesse under the ranges.
+    QHBoxLayout* outer = nullptr;
+    QVBoxLayout* layout = nullptr;
+    QWidget* leftColumn = nullptr;
+    if (r21) {
+        outer = new QHBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        outer->setSpacing(0);
+        leftColumn = new QWidget(this);
+        layout = new QVBoxLayout(leftColumn);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+        outer->addWidget(leftColumn, 1);
+    } else {
+        layout = new QVBoxLayout(this);
+        layout->setContentsMargins(6, 2, 6, 4);
+        layout->setSpacing(3);
+    }
 
     // ---- Tool row ----
-    auto* tools = new QHBoxLayout;
+    QWidget* toolBar = nullptr;
+    QHBoxLayout* tools = nullptr;
+    if (r21) {
+        toolBar = new HairlineBar(false, true, leftColumn);
+        toolBar->setFixedHeight(36);
+        tools = new QHBoxLayout(toolBar);
+        tools->setContentsMargins(10, 0, 10, 0);
+    } else {
+        tools = new QHBoxLayout;
+    }
     tools->setSpacing(2);
     m_picks = new QButtonGroup(this);
     m_picks->setExclusive(false);
@@ -306,16 +335,22 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
         &QualifierPanel::highlightModeChanged);
     tools->addWidget(m_highlight);
     tools->addWidget(m_highlightMode);
-    layout->addLayout(tools);
+    if (r21)
+        layout->addWidget(toolBar);
+    else
+        layout->addLayout(tools);
 
     // ---- The ranges: HSL (Luma shows the Lum row only), RGB, 3D ----
     m_ranges = new QStackedWidget(this);
     m_ranges->setObjectName(QStringLiteral("QualifierRanges"));
     auto* hslBox = new QWidget(m_ranges);
     auto* grid = new QGridLayout(hslBox);
-    grid->setContentsMargins(0, 0, 0, 0);
+    if (r21)
+        grid->setContentsMargins(12, 10, 14, 8);
+    else
+        grid->setContentsMargins(0, 0, 0, 0);
     grid->setHorizontalSpacing(6);
-    grid->setVerticalSpacing(3);
+    grid->setVerticalSpacing(r21 ? 2 : 3);
     const QString names[] = {tr("Hue"), tr("Sat"), tr("Lum")};
     const QString fieldNames[3][3]
         = {{QStringLiteral("hueCenter"), QStringLiteral("hueWidth"), QStringLiteral("hueSoft")},
@@ -326,23 +361,41 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
     for (int c = 0; c < 3; ++c) {
         m_use[c] = new QCheckBox(names[c], hslBox);
         m_use[c]->setObjectName(QStringLiteral("QualifierUse_") + names[c]);
-        grid->addWidget(m_use[c], c, 0);
+        if (r21)
+            grid->addWidget(m_use[c], 3 * c, 0, 1, 8, Qt::AlignLeft);
+        else
+            grid->addWidget(m_use[c], c, 0);
         m_rowWidgets[c].append(m_use[c]);
         m_bars[c] = new QualifierRangeBar(QualifierRangeBar::Channel(c), hslBox);
-        grid->addWidget(m_bars[c], c, 1);
+        if (r21)
+            grid->addWidget(m_bars[c], 3 * c + 1, 0, 1, 8);
+        else
+            grid->addWidget(m_bars[c], c, 1);
         m_rowWidgets[c].append(m_bars[c]);
         for (int k = 0; k < 3; ++k) {
             auto* label = new QLabel(fieldLabels[c][k], hslBox);
             ValueField* f = makeField(hslBox, 0.0, 1.0, 0.002, 3);
             f->setObjectName(QStringLiteral("Qualifier_") + fieldNames[c][k]);
-            grid->addWidget(label, c, 2 + k * 2, Qt::AlignRight | Qt::AlignVCenter);
-            grid->addWidget(f, c, 3 + k * 2);
+            if (r21) {
+                f->setCompact(true);
+                f->setFixedSize(46, 20);
+                grid->addWidget(label, 3 * c + 2, 1 + k * 2, Qt::AlignRight | Qt::AlignVCenter);
+                grid->addWidget(f, 3 * c + 2, 2 + k * 2);
+            } else {
+                grid->addWidget(label, c, 2 + k * 2, Qt::AlignRight | Qt::AlignVCenter);
+                grid->addWidget(f, c, 3 + k * 2);
+            }
             m_rowWidgets[c].append(label);
             m_rowWidgets[c].append(f);
             m_fields.append({fieldNames[c][k], f});
         }
     }
-    grid->setColumnStretch(1, 1);
+    if (r21) {
+        grid->setColumnStretch(0, 1);
+        grid->setColumnStretch(7, 1);
+    } else {
+        grid->setColumnStretch(1, 1);
+    }
     grid->setHorizontalSpacing(8);
     m_ranges->addWidget(hslBox);
 
@@ -401,14 +454,39 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
     layout->addWidget(m_ranges);
 
     // ---- Matte Finesse: cleans the picture of the qualifier's key ----
-    auto* finesse = new QGridLayout;
-    finesse->setHorizontalSpacing(8);
-    finesse->setVerticalSpacing(3);
-    auto* finesseTitle = new QLabel(tr("Matte Finesse"), this);
+    QWidget* finesseBox = this;
+    QBoxLayout* finesse = nullptr;
+    QGridLayout* finesseGrid = nullptr;
+    if (r21) {
+        auto* divider = new QFrame(this);
+        divider->setFixedWidth(1);
+        divider->setAutoFillBackground(true);
+        QPalette dp = divider->palette();
+        dp.setColor(QPalette::Window, style::mix(dp.color(QPalette::Window), Qt::black, 0.78));
+        divider->setPalette(dp);
+        outer->addWidget(divider);
+        finesseBox = new QWidget(this);
+        finesseBox->setFixedWidth(205);
+        auto* column = new QVBoxLayout(finesseBox);
+        column->setContentsMargins(14, 10, 14, 8);
+        column->setSpacing(5);
+        finesse = column;
+        outer->addWidget(finesseBox);
+    } else {
+        finesseGrid = new QGridLayout;
+        finesseGrid->setHorizontalSpacing(8);
+        finesseGrid->setVerticalSpacing(3);
+    }
+    auto* finesseTitle = new QLabel(tr("Matte Finesse"), finesseBox);
     finesseTitle->setObjectName(QStringLiteral("QualifierFinesseTitle"));
     const QFont bold = uifonts::font(uifonts::Role::Emphasis, finesseTitle->font());
     finesseTitle->setFont(bold);
-    finesse->addWidget(finesseTitle, 0, 0, 2, 1, Qt::AlignTop);
+    if (r21) {
+        finesse->addWidget(finesseTitle);
+        finesse->addSpacing(4);
+    } else {
+        finesseGrid->addWidget(finesseTitle, 0, 0, 2, 1, Qt::AlignTop);
+    }
     struct FinesseSpec
     {
         const char* key;
@@ -429,17 +507,37 @@ QualifierPanel::QualifierPanel(ColorSession* session, QWidget* parent)
         {"denoise", tr("Denoise"), tr("Smooths grain and noise in the matte"), 0.0}};
     for (int i = 0; i < 6; ++i) {
         const FinesseSpec& spec = finesseSpecs[i];
-        auto* label = new QLabel(spec.label, this);
+        auto* label = new QLabel(spec.label, finesseBox);
         label->setToolTip(spec.tip);
-        ValueField* f = makeField(this, spec.lo, 1.0, 0.01, 2);
+        ValueField* f = makeField(finesseBox, spec.lo, 1.0, 0.01, 2);
         f->setObjectName(QStringLiteral("Qualifier_") + QLatin1String(spec.key));
         f->setToolTip(spec.tip);
-        finesse->addWidget(label, i / 3, 1 + (i % 3) * 2, Qt::AlignRight | Qt::AlignVCenter);
-        finesse->addWidget(f, i / 3, 2 + (i % 3) * 2);
+        if (r21) {
+            QPalette lp = label->palette();
+            lp.setColor(QPalette::WindowText,
+                style::mix(lp.color(QPalette::Window), lp.color(QPalette::WindowText), 0.55));
+            label->setPalette(lp);
+            f->setCompact(true);
+            f->setFixedSize(46, 20);
+            auto* row = new QHBoxLayout;
+            row->setContentsMargins(0, 0, 0, 0);
+            row->addWidget(label);
+            row->addStretch(1);
+            row->addWidget(f);
+            finesse->addLayout(row);
+        } else {
+            finesseGrid->addWidget(
+                label, i / 3, 1 + (i % 3) * 2, Qt::AlignRight | Qt::AlignVCenter);
+            finesseGrid->addWidget(f, i / 3, 2 + (i % 3) * 2);
+        }
         m_fields.append({QLatin1String(spec.key), f});
     }
-    finesse->setColumnStretch(7, 1);
-    layout->addLayout(finesse);
+    if (r21) {
+        finesse->addStretch(1);
+    } else {
+        finesseGrid->setColumnStretch(7, 1);
+        layout->addLayout(finesseGrid);
+    }
     layout->addStretch(1);
 
     // ---- Wiring ----
@@ -704,12 +802,21 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
 {
     markVimForm(this);
     setObjectName(QStringLiteral("WindowsPanel"));
+    const bool r21 = style::resolveLook();
     auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(6, 2, 6, 4);
-    layout->setSpacing(8);
+    layout->setContentsMargins(r21 ? 0 : 6, r21 ? 0 : 2, r21 ? 0 : 6, r21 ? 0 : 4);
+    layout->setSpacing(r21 ? 0 : 8);
 
     // Left: create buttons and the node's windows.
-    auto* left = new QVBoxLayout;
+    QVBoxLayout* left = nullptr;
+    QWidget* leftBox = nullptr;
+    if (r21) {
+        leftBox = new QWidget(this);
+        left = new QVBoxLayout(leftBox);
+        left->setContentsMargins(6, 4, 6, 4);
+    } else {
+        left = new QVBoxLayout;
+    }
     left->setSpacing(2);
     auto* shapes = new QHBoxLayout;
     shapes->setSpacing(1);
@@ -766,14 +873,35 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
     listTools->addWidget(m_clearShapeKeys);
     listTools->addStretch(1);
     left->addLayout(listTools);
-    layout->addLayout(left, 2);
+    if (r21) {
+        layout->addWidget(leftBox, 1);
+        auto* sideLine = new QFrame(this);
+        sideLine->setFixedWidth(1);
+        sideLine->setAutoFillBackground(true);
+        QPalette sp = sideLine->palette();
+        sp.setColor(QPalette::Window, style::mix(sp.color(QPalette::Window), Qt::black, 0.78));
+        sideLine->setPalette(sp);
+        layout->addWidget(sideLine);
+    } else {
+        layout->addLayout(left, 2);
+    }
 
     // Right: the selected window's values.
     m_fieldsBox = new QWidget(this);
     auto* grid = new QGridLayout(m_fieldsBox);
-    grid->setContentsMargins(0, 0, 0, 0);
     grid->setHorizontalSpacing(6);
-    grid->setVerticalSpacing(3);
+    if (r21) {
+        m_fieldsBox->setFixedWidth(255);
+        grid->setContentsMargins(10, 8, 12, 8);
+        grid->setVerticalSpacing(5);
+        auto* transformTitle = new QLabel(tr("Transform"), m_fieldsBox);
+        auto* softTitle = new QLabel(tr("Softness"), m_fieldsBox);
+        grid->addWidget(transformTitle, 0, 0, 1, 5);
+        grid->addWidget(softTitle, 4, 0, 1, 5);
+    } else {
+        grid->setContentsMargins(0, 0, 0, 0);
+        grid->setVerticalSpacing(3);
+    }
     struct Spec
     {
         const QString* key;
@@ -791,8 +919,17 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
         f->setObjectName(QStringLiteral("Window_") + *s.key);
         // Two columns of label + field (columns 0-1 and 3-4 would leave a gap: 0, 1 | 2, 3).
         const int col = (i % 2) * 3;
-        grid->addWidget(label, i / 2, col, Qt::AlignRight | Qt::AlignVCenter);
-        grid->addWidget(f, i / 2, col + 1);
+        const int gridRow = !r21 ? i / 2 : i < 6 ? 1 + i / 2 : 5;
+        if (r21) {
+            f->setCompact(true);
+            f->setFixedSize(46, 20);
+            QPalette lp = label->palette();
+            lp.setColor(QPalette::WindowText,
+                style::mix(lp.color(QPalette::Window), lp.color(QPalette::WindowText), 0.55));
+            label->setPalette(lp);
+        }
+        grid->addWidget(label, gridRow, col, Qt::AlignRight | Qt::AlignVCenter);
+        grid->addWidget(f, gridRow, col + 1);
         const QString key = *s.key;
         connect(f, &ValueField::scrubStarted, this, [this, key] {
             if (m_session)
@@ -812,9 +949,14 @@ WindowsPanel::WindowsPanel(ColorSession* session, QWidget* parent)
         ++i;
     }
     grid->setColumnMinimumWidth(2, 16);
-    grid->setColumnStretch(5, 1);
-    grid->setRowStretch(4, 1);
-    layout->addWidget(m_fieldsBox, 3);
+    if (r21) {
+        grid->setRowStretch(6, 1);
+        layout->addWidget(m_fieldsBox);
+    } else {
+        grid->setColumnStretch(5, 1);
+        grid->setRowStretch(4, 1);
+        layout->addWidget(m_fieldsBox, 3);
+    }
 
     connect(m_list, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* item) {
         if (!m_refreshing && item && m_session)

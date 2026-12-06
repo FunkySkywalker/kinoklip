@@ -10,6 +10,7 @@
 #include "core/NodeRegistry.h"
 #include "ui/common/ActionRegistry.h"
 #include "ui/common/DragMime.h"
+#include "ui/common/StyleTokens.h"
 #include "ui/comp/CompNodeOps.h"
 #include "ui/comp/CompSession.h"
 
@@ -107,6 +108,16 @@ double distanceToSegment(QPointF p, QPointF a, QPointF b)
 
 } // namespace
 
+double NodeEditor::unitPx()
+{
+    return style::resolveLook() ? kUnitPx : kOldUnitPx;
+}
+
+double NodeEditor::tileHeightPx()
+{
+    return style::resolveLook() ? kTileHeightPx : kOldTileHeightPx;
+}
+
 NodeEditor::NodeEditor(CompSession* session, ActionRegistry* actions, QWidget* parent)
     : QWidget(parent)
     , m_session(session)
@@ -164,7 +175,7 @@ void NodeEditor::zoomAt(QPointF anchor, double factor)
     const QPointF before = toGrid(anchor);
     const double zoom = std::clamp(m_zoom * factor, kMinZoom, kMaxZoom);
     // Keep `before` under the anchor: centre = before - (anchor - widgetCentre) / newScale.
-    const QPointF offset = (anchor - QRectF(rect()).center()) / (kUnitPx * zoom);
+    const QPointF offset = (anchor - QRectF(rect()).center()) / (unitPx() * zoom);
     setView(before - offset, zoom);
 }
 
@@ -183,19 +194,19 @@ void NodeEditor::fitToView()
         return;
     }
     bounds.adjust(-kFitMargin, -kFitMargin, kFitMargin, kFitMargin);
-    const double zx = width() / (bounds.width() * kUnitPx);
-    const double zy = height() / (bounds.height() * kUnitPx);
+    const double zx = width() / (bounds.width() * unitPx());
+    const double zy = height() / (bounds.height() * unitPx());
     setView(bounds.center(), std::min({zx, zy, 1.0}));
 }
 
 QPointF NodeEditor::toGrid(QPointF widgetPos) const
 {
-    return m_centre + (widgetPos - QRectF(rect()).center()) / (kUnitPx * m_zoom);
+    return m_centre + (widgetPos - QRectF(rect()).center()) / (unitPx() * m_zoom);
 }
 
 QPointF NodeEditor::fromGrid(QPointF gridPos) const
 {
-    return QRectF(rect()).center() + (gridPos - m_centre) * (kUnitPx * m_zoom);
+    return QRectF(rect()).center() + (gridPos - m_centre) * (unitPx() * m_zoom);
 }
 
 QPointF NodeEditor::pastePosition() const
@@ -247,8 +258,9 @@ QRectF NodeEditor::groupFrame(const CompNode& group) const
         bounds |= tileRect(n);
     }
     if (bounds.isNull())
-        return QRectF(fromGrid(livePosition(group)), QSizeF(kTileWidth, 1.0) * (kUnitPx * m_zoom));
-    const double s = kUnitPx * m_zoom;
+        return QRectF(fromGrid(livePosition(group)),
+            QSizeF(kTileWidth * unitPx(), tileHeightPx()) * m_zoom);
+    const double s = unitPx() * m_zoom;
     return bounds.adjusted(-0.5 * s, -1.4 * s, 0.5 * s, 0.5 * s);
 }
 
@@ -259,7 +271,7 @@ QPointF NodeEditor::livePosition(const CompNode& node) const
 
 QRectF NodeEditor::tileRect(const CompNode& node) const
 {
-    const double s = kUnitPx * m_zoom;
+    const double s = unitPx() * m_zoom;
     if (m_session) {
         if (const CompNode* hidden = compgroups::hiddenBy(m_session->composition(), node))
             return tileRect(*hidden);
@@ -268,7 +280,7 @@ QRectF NodeEditor::tileRect(const CompNode& node) const
             return QRectF(frame.topLeft(), QSizeF(frame.width(), 0.9 * s));
         }
     }
-    return QRectF(fromGrid(livePosition(node)), QSizeF(kTileWidth * s, s));
+    return QRectF(fromGrid(livePosition(node)), QSizeF(kTileWidth * s, tileHeightPx() * m_zoom));
 }
 
 bool NodeEditor::isTopPort(const compadapter::NodeTypeInfo& info, const QString& port)
@@ -397,7 +409,7 @@ NodeEditor::Hit NodeEditor::hitTest(QPointF pos) const
     if (!m_session)
         return {};
     const Composition& c = m_session->composition();
-    const double portR = std::max(kPortHitPx, 0.25 * kUnitPx * m_zoom);
+    const double portR = std::max(kPortHitPx, 0.25 * unitPx() * m_zoom);
     // Tiles drawn last are on top: search backwards.
     for (auto it = c.nodes.crbegin(); it != c.nodes.crend(); ++it) {
         const CompNode& n = *it;
@@ -423,7 +435,7 @@ NodeEditor::Hit NodeEditor::hitTest(QPointF pos) const
             return Hit {Hit::Kind::Tile, n.id, {}, 0};
     }
     for (auto it = c.notes.crbegin(); it != c.notes.crend(); ++it) {
-        const double s = kUnitPx * m_zoom;
+        const double s = unitPx() * m_zoom;
         const QPointF p = m_drag == Drag::Move && m_session->selectedNotes().contains(it->id)
             ? it->position + m_moveDelta
             : it->position;
@@ -699,7 +711,7 @@ void NodeEditor::mouseMoveEvent(QMouseEvent* event)
     const QPointF pos = event->position();
     const QPointF last = m_mousePos;
     m_mousePos = pos;
-    const double scale = kUnitPx * m_zoom;
+    const double scale = unitPx() * m_zoom;
     switch (m_drag) {
     case Drag::None:
         return;
@@ -820,7 +832,7 @@ void NodeEditor::finishBox(Qt::KeyboardModifiers mods)
     QVector<quint64> nodes = add ? m_session->selectedNodes() : QVector<quint64> {};
     QVector<quint64> notes = add ? m_session->selectedNotes() : QVector<quint64> {};
     const Composition& c = m_session->composition();
-    const double s = kUnitPx * m_zoom;
+    const double s = unitPx() * m_zoom;
     if (box.width() >= 2 || box.height() >= 2) {
         for (const CompNode& n : c.nodes)
             if (!isHidden(n) && box.intersects(tileRect(n)) && !nodes.contains(n.id))
@@ -1252,7 +1264,7 @@ void NodeEditor::startNoteEdit(quint64 id)
     m_noteEdit = new QPlainTextEdit(it->text, this);
     m_noteEdit->setObjectName(QStringLiteral("NoteEditField"));
     m_noteEdit->setGeometry(
-        QRectF(fromGrid(it->position), it->size * (kUnitPx * m_zoom)).toAlignedRect());
+        QRectF(fromGrid(it->position), it->size * (unitPx() * m_zoom)).toAlignedRect());
     m_noteEdit->show();
     m_noteEdit->setFocus();
     m_noteEdit->installEventFilter(this);
@@ -1378,8 +1390,8 @@ int NodeEditor::findNodes(const QString& text)
     m_session->setSelection(found, {}, found.isEmpty() ? 0 : found.last());
     if (!found.isEmpty()) {
         bounds.adjust(-kFitMargin, -kFitMargin, kFitMargin, kFitMargin);
-        const double zx = width() / (bounds.width() * kUnitPx);
-        const double zy = height() / (bounds.height() * kUnitPx);
+        const double zx = width() / (bounds.width() * unitPx());
+        const double zy = height() / (bounds.height() * unitPx());
         setView(bounds.center(), std::clamp(std::min({zx, zy, 1.0}), kMinZoom, kMaxZoom));
     }
     return int(found.size());

@@ -176,6 +176,10 @@ private:
     [[nodiscard]] QString keyTool(const QKeyEvent* event) const;
     void runTool(const QString& id);
     void buildToolBar();
+    /// Moves the tool bar's actions into the header: Buffer and Channels menus, the "..." menu.
+    void buildHeaderMenus();
+    static QWidget* headerSeparator();
+    void placeInfoLabel();
     void syncToolBar();
     void onSessionViewers();
     /// Marks the viewer as being used now (Auto Proxy) and arms the idle timer.
@@ -195,6 +199,8 @@ private:
     CompViewerOverlay* m_controls = nullptr;
     QComboBox* m_zoom = nullptr;
     QLabel* m_frameLabel = nullptr;
+    QLabel* m_info = nullptr; ///< picture size over the top right corner of the picture
+    QString m_headerText;
     QFutureWatcher<RenderedFramePtr>* m_watcher = nullptr;
     QToolBar* m_bar = nullptr;
     SplitHandle* m_handle = nullptr;

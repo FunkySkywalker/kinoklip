@@ -559,17 +559,21 @@ void GlRenderer::decodeQueued()
     std::latch done(n - 1);
     for (int i = 1; i < n; ++i) {
         DecodedClip* d = &m_decoded[size_t(i)];
-        m_decodeThreads.start([d, &done] {
-            decodeOne(*d);
+        const bool playback = m_playbackRequest;
+        m_decodeThreads.start([d, playback, &done] {
+            decodeOne(*d, playback);
             done.count_down();
         });
     }
-    decodeOne(m_decoded[0]);
+    decodeOne(m_decoded[0], m_playbackRequest);
     done.wait();
 }
 
-void GlRenderer::decodeOne(DecodedClip& d)
+void GlRenderer::decodeOne(DecodedClip& d, bool playback)
 {
+    // Playback going backwards may use the reverse decode-ahead helper; an export (waitForAi)
+    // needs every frame exact.
+    d.entry->decoder->setReverseAhead(playback && d.nextTimeUs < d.timeUs);
     d.frame = d.entry->decoder->decodeFrame(d.timeUs);
     d.frameB.reset();
     d.weightB = 0.0f;
@@ -609,6 +613,8 @@ void GlRenderer::startDecodeAhead()
         if (step < 0 && lastStep < 0) {
             // Reverse play: the frame is in the decoder's reverse cache; use the time before the
             // next request to decode the stretch below the cache in slices (spec 143).
+            if (!m_playbackRequest)
+                continue; // an export decodes every frame itself
             auto done = std::make_shared<std::promise<void>>();
             entry->ahead = done->get_future();
             media::VideoDecoder* decoder = entry->decoder.get();
@@ -646,6 +652,7 @@ void GlRenderer::render(RenderJob& job)
     QElapsedTimer timer;
     timer.start();
     const RenderRequest& rq = job.request;
+    m_playbackRequest = rq.realtime; // only the playback scheduler: every other request is exact
     auto invalid = [&job] {
         auto frame = std::make_shared<RenderedFrame>();
         frame->frame = job.request.frame;
@@ -691,11 +698,13 @@ void GlRenderer::render(RenderJob& job)
     const ClipData* compClipOwner = nullptr;
     std::optional<ClipData> defaultOwner;
     std::optional<TransitionSpan> viewSpan; // set: the node belongs to a transition's graph
+    int ownerTrack = -1;
     if (rq.compositionNode) {
         for (const TrackData& track : tl.videoTracks) {
             const int i = track.indexOfClip(rq.compositionNode->clipId);
             if (i >= 0) {
                 compClipOwner = &track.clips[size_t(i)];
+                ownerTrack = int(&track - tl.videoTracks.data());
                 if (rq.compositionNode->transition)
                     viewSpan = ownTransition(track, i, rq.compositionNode->transition == 2);
             }
@@ -719,7 +728,11 @@ void GlRenderer::render(RenderJob& job)
         }
         if (compClipOwner) {
             fc.frame = compClipOwner->start + rq.compositionNode->compFrame;
-            queueDecode(compClipOwner, fc.frame, fc.frame + 1, tl, tl.nested, job.media.get(), 0);
+            if (compClipOwner->kind == ClipKind::Adjustment)
+                // Its MediaIn is the picture of the tracks below it (issue #19): decode those.
+                queueTimeline(tl, fc.frame, fc.frame + 1, tl.nested, job.media.get(), 0);
+            else
+                queueDecode(compClipOwner, fc.frame, fc.frame + 1, tl, tl.nested, job.media.get(), 0);
         }
     } else {
         queueTimeline(tl, rq.frame, rq.frame + 1, tl.nested, job.media.get(), 0);
@@ -748,6 +761,15 @@ void GlRenderer::render(RenderJob& job)
                 m_kit->blit(node->texture, kFullscreenNdc);
             }
         } else if (compClipOwner && compClipOwner->composition) {
+            // An adjustment clip's MediaIn: the composite of the tracks below it, as on the
+            // timeline (issue #19: the viewer was black).
+            PooledTarget below;
+            if (compClipOwner->kind == ClipKind::Adjustment && ownerTrack >= 0) {
+                FrameContext under = fc;
+                under.tracksBelow = ownerTrack;
+                below = compositeTimeline(under);
+                fc.below = below->texture;
+            }
             const RenderTarget* node
                 = compositionTarget(*compClipOwner, rq.compositionNode->compFrame, fc, 1.0,
                     rq.compositionNode->nodeId, out, std::min(fc.sx, fc.sy));
@@ -833,7 +855,10 @@ PooledTarget GlRenderer::compositeTimeline(const FrameContext& fc)
 {
     std::vector<TrackFrame>& frames = m_trackFrames[size_t(fc.depth)];
     frames.clear();
-    for (const TrackData& track : fc.timeline->videoTracks) {
+    for (size_t t = 0; t < fc.timeline->videoTracks.size(); ++t) {
+        const TrackData& track = fc.timeline->videoTracks[t];
+        if (fc.tracksBelow >= 0 && int(t) >= fc.tracksBelow)
+            break;
         if (!track.enabled)
             continue;
         TrackFrame tf = evaluateTrack(track, fc.frame);
@@ -866,7 +891,7 @@ PooledTarget GlRenderer::compositeTimeline(const FrameContext& fc)
         accumulator = std::move(blended);
     }
     // The timeline grade (Color page): over the composite of every track, before the captions.
-    if (fc.grades && !fc.timeline->grade.isEmpty()
+    if (fc.grades && fc.tracksBelow < 0 && !fc.timeline->grade.isEmpty()
         && !gradeops::isIdentity(fc.timeline->grade, fc.frame)) {
         grademath::PictureGeometry g;
         g.width = fc.outSize.width();
@@ -903,8 +928,9 @@ void GlRenderer::drawAdjustment(
             // active effect; otherwise the layer path reads the accumulator into its layer and
             // the result overwrites it - no copy, no footprint pass.
             if (!hasActiveEffect(clip, local)
-                && (!fc.grades || gradeops::isIdentity(clip.grade, local)))
-                return;
+                && (!fc.grades || gradeops::isIdentity(clip.grade, local))
+                && (!clip.composition || compops::isPassThrough(*clip.composition)))
+                return; // (a Compositing page graph is not "nothing": issue #19 follow-up)
             adjust.below = accumulator->texture;
             drawClip(clip, adjust, *accumulator, ClipBlend::Replace);
             return;
@@ -1672,7 +1698,7 @@ bool GlRenderer::drawCompositionInput(const ClipData& owner, const CompNode& nod
         queueDecodeAt(clip, at.frame, at.frame + 1, *fc.timeline, *fc.nested, m_media, fc.depth);
         m_skipCompositionQueue = false;
         for (size_t i = before; i < m_decoded.size(); ++i)
-            decodeOne(m_decoded[i]);
+            decodeOne(m_decoded[i], m_playbackRequest);
     }
     ClipSource src;
     if (!resolveSource(*clip, compFrame, at, zoom, src, false))
