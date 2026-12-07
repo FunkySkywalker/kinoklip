@@ -31,6 +31,9 @@ Always row for it.
   fix or delete the local copy in the same change; a stale local recipe is worse than none.
 - A branch is merged upstream or abandoned → update or remove `branch/<name>.md`; do not keep a
   second source for merged state.
+- A knowledge file does not show up in `git status` → its folder name collides with the repo
+  `.gitignore` (`build/` matched `ai-knowledge/build/`). Rename the folder; do not edit upstream's
+  `.gitignore` for a fork-local file. Verify with `git check-ignore -v <file>`.
 
 ## Check questions
 

@@ -54,8 +54,10 @@ state and measurements. They must not appear in an upstream pull request. Theref
 
 ## What the branch gives me in the app
 
-Flatpak `org.kinoklip.Kinoklip//master` = 1.15.0 plus the tab fix (built and verified 2026-12-06;
-see [../build/flatpak-local.md](../build/flatpak-local.md)).
+Flatpak `org.kinoklip.Kinoklip//master` = 1.15.0 plus the tab fix, re-verified 2026-12-07
+(pixel-identical to the reference frame). The build installed now also carries the proxy geometry
+fix of [proxy-display-geometry.md](./proxy-display-geometry.md); commands and the measured numbers
+are in [../flatpak/install-and-verify.md](../flatpak/install-and-verify.md).
 
 New colour tools from the 1.15.0 merge, in Edit page > Effects library > Video Effects > Color
 (German: Videoeffekte > Farbe): Color Space Transform, ACES Transform, Gamut Mapping, Chromatic
