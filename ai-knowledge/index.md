@@ -31,6 +31,7 @@ One fact, one home. Check this **before writing a new fact**.
 | **Test baseline and machine safety on this host** (known host failures, load limits) | [host/test-baseline.md](./host/test-baseline.md) |
 | **Which commits and diffs are mine on `luttabfix`, and the upstream PR state** | [branch/luttabfix.md](./branch/luttabfix.md) |
 | **State and measurements of my `proxy-display-geometry` branch** | [branch/proxy-display-geometry.md](./branch/proxy-display-geometry.md) |
+| **The fork's `main` as integration branch: what it contains, what may be pushed to which remote, how to update it** | [branch/fork-main.md](./branch/fork-main.md) |
 | **Measured D-Log M grading behaviour on my own footage** | [color/dlog-m-grading.md](./color/dlog-m-grading.md) |
 
 ## By task / question
@@ -44,6 +45,7 @@ One fact, one home. Check this **before writing a new fact**.
 | "Is this test failure mine?", "run the quick group here", "the box crashes / the GPU resets" | [host/test-baseline.md](./host/test-baseline.md) | — |
 | "What did I change in this repo?", "is the tab fix upstream yet?", "prepare / update the pull request" | [branch/luttabfix.md](./branch/luttabfix.md) | — |
 | "Test the proxy / rotated-media fix in the app", "what still needs verifying on that branch?" | [branch/proxy-display-geometry.md](./branch/proxy-display-geometry.md) | [flatpak/install-and-verify.md](./flatpak/install-and-verify.md) if it must go into the installed app |
+| "Put my branches into main", "is the installed app the same as main?", "may I push this?" | [branch/fork-main.md](./branch/fork-main.md) | — |
 | Grading DJI D-Log M clips, oversaturated skin, where to put a 3D LUT in the chain, which Color tools exist here | [color/dlog-m-grading.md](./color/dlog-m-grading.md) | `docs/behavior-spec.md` 205.8 / 206.6 for the missing upstream features |
 | Any other build question (AppImage, Nix, container, tests) | `docs/building.md` | `packaging/linux/readme.md` |
 

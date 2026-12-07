@@ -12,6 +12,8 @@ before acting on any "upstream does not have it" claim below.
 
 - `luttabfix` = `upstream/main` merged in as `b2cf57a1` (Kinoklip 1.15.0 with colour management,
   DCTL, Magic Mask, as of 2026-12-06) plus my own commit `440ea748`.
+- As of 2026-12-07 this branch is **merged into the fork's `main`** (see
+  [fork-main.md](./fork-main.md)); the branch itself is kept as the history of the tab fix.
 - The merge and my commit are **not pushed to `origin` yet** as of writing.
 - Diff against upstream: `git diff --stat upstream/main...HEAD` →
   `src/render/CubeLut.cpp` and `tests/render/test_videoeffects2.cpp` only.

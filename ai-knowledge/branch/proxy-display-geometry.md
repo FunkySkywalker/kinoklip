@@ -9,9 +9,9 @@ Nothing here was pushed or merged. Re-verify the state with the commands at the 
 | Item | Value |
 | --- | --- |
 | Worktree | `/mnt/ssd3/Development/Git/cutwise-wt/proxy-display-geometry` |
-| Branch / commit | `proxy-display-geometry` / `67343545` "Project files keep the display size; proxies of rotated media stay portrait" (17 files, +366 −38) |
-| Base | `f5eb82ca` = `upstream/main` (the fork's local `main` is stale at `d0c036d7`; the worktree was made on local `main` and then `git merge --ff-only upstream/main`) |
-| Pushed / merged | no and no — the owner or a reviewer merges |
+| Branch / commit | `proxy-display-geometry`; the fix itself is `67343545` "Project files keep the display size; proxies of rotated media stay portrait" (17 files, +366 −38). Since 2026-12-07 the branch tip is the merge `c034e73f`, which brings current `upstream/main` (`5f4205b7`) into it |
+| Base | originally `f5eb82ca` = `upstream/main` at the time; after `git merge main` on 2026-12-07 it sits on current upstream |
+| Pushed / merged | merged into the fork's `main` (`36423748`) on the owner's instruction on 2026-12-07 and `main` pushed to `origin`; nothing was ever pushed to `upstream`. Upstream itself still has no pull request for it |
 | Flatpak source | detached `56517cb2` = `67343545` + cherry-picked fork-only LUT fix `440ea748`, worktree `/mnt/ssd3/Development/Git/cutwise-wt/proxy-flatpak-src`. That cherry-pick is **only** there, not on this branch |
 
 ## What the change does (one paragraph, code owns the detail)
@@ -37,6 +37,11 @@ ctest -R 'proxies|medialinks|serialization|probe|^test_mediamanagement$'  -> 7/7
 test_proxies 7 passed · test_medialinks 11 · test_serialization 12 · test_mediamanagement 3
 quick group (293 tests) fully covered: only the 6 known host failures
 ```
+
+After merging current upstream into the branch (`c034e73f`, one conflict only, in
+`docs/behavior-spec.md`: upstream's 228.7 / 228.8 rows stay in section 228 and my section 229
+follows), the same set plus upstream's own new tests passed: 8/8 including `test_export` (7.75 s)
+and `test_probe`. See [fork-main.md](./fork-main.md) for how the merge was done.
 
 Fails-without-the-fix proof (only `src/core/Serialization.cpp` reverted, rest of the fix kept):
 `test_serialization projectSaveLoad` `Actual (reloaded->info.displayWidth): 0, Expected (1080)`,
