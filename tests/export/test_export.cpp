@@ -448,6 +448,56 @@ private Q_SLOTS:
         }
     }
 
+    void proresProfilesAndAlpha_data()
+    {
+        QTest::addColumn<QString>("profile");
+        QTest::addColumn<QByteArray>("fourcc");
+        QTest::addColumn<bool>("alpha");
+        QTest::addColumn<bool>("rateControl");
+        QTest::newRow("proxy") << "proxy" << QByteArray("apco") << false << false;
+        QTest::newRow("lt") << "lt" << QByteArray("apcs") << false << false;
+        QTest::newRow("standard") << "standard" << QByteArray("apcn") << false << false;
+        QTest::newRow("hq") << "hq" << QByteArray("apch") << false << false;
+        QTest::newRow("4444") << "4444" << QByteArray("ap4h") << false << false;
+        QTest::newRow("4444 alpha") << "4444" << QByteArray("ap4h") << true << false;
+        QTest::newRow("4444xq") << "4444xq" << QByteArray("ap4x") << false << false;
+        QTest::newRow("hq rate control") << "hq" << QByteArray("apch") << false << true;
+    }
+
+    // Fixed-quantiser prores_ks (the default) writes the right profile fourcc, keeps alpha for
+    // 4444 and decodes; KINOKLIP_PRORES_RATE_CONTROL=1 (old search) gives the same file layout.
+    void proresProfilesAndAlpha()
+    {
+        if (!m_skip.isEmpty()) {
+            QSKIP(qPrintable(m_skip));
+        }
+        QFETCH(QString, profile);
+        QFETCH(QByteArray, fourcc);
+        QFETCH(bool, alpha);
+        QFETCH(bool, rateControl);
+        ExportSettings s;
+        QVERIFY(ExportPresets().apply(QStringLiteral("master_prores_hq"), s));
+        s.video.width = kProjectWidth;
+        s.video.height = kProjectHeight;
+        s.video.profile = profile;
+        s.video.alpha = alpha;
+        s.normalize();
+        s.outputPath = m_dir.filePath(QStringLiteral("pr_%1_%2.mov").arg(profile).arg(alpha));
+        if (rateControl)
+            qputenv("KINOKLIP_PRORES_RATE_CONTROL", "1");
+        const ExportResult result = render(s);
+        qunsetenv("KINOKLIP_PRORES_RATE_CONTROL");
+        QVERIFY2(result.ok, qPrintable(result.error));
+        QFile f(result.outputPath);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY2(f.readAll().contains(fourcc), "wrong ProRes profile fourcc");
+        const media::MediaInfo info = media::probe(result.outputPath);
+        QVERIFY2(info.valid, qPrintable(info.error));
+        QCOMPARE(info.videoCodec, QStringLiteral("prores"));
+        QCOMPARE(info.hasAlpha, alpha);
+        QVERIFY2(meanLuma(decodeAt(result.outputPath, 35 * kFrameUs + kFrameUs / 2)) > 10, "black");
+    }
+
     void avSync_data()
     {
         QTest::addColumn<QString>("presetId");
