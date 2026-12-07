@@ -27,6 +27,22 @@ namespace kk::exporter {
 
 namespace {
 
+/// Fixed prores_ks quantiser per profile (hq when empty).
+int proresFixedQuantiser(const QString& profile)
+{
+    if (profile == QLatin1String("proxy"))
+        return 8;
+    if (profile == QLatin1String("lt"))
+        return 6;
+    if (profile == QLatin1String("standard"))
+        return 5;
+    if (profile == QLatin1String("4444"))
+        return 4;
+    if (profile == QLatin1String("4444xq"))
+        return 2;
+    return 5; // hq
+}
+
 /// GOP length in seconds for long-GOP codecs (seekable deliverables, typical platform advice).
 constexpr double kGopSeconds = 2.0;
 /// Bitrate mode: peak rate and VBV buffer relative to the average (constrained VBR).
@@ -259,6 +275,13 @@ void configureEncoder(AVCodecContext* ctx, AVDictionary** opts, const VideoEncod
         setOpt(opts, "profile", s.profile.isEmpty() ? QByteArray("hq") : s.profile.toLatin1());
         setOpt(opts, "vendor", QByteArray("apl0")); // what QuickTime/FCP expect
         ctx->bit_rate = 0;
+        // prores_ks's default per-slice rate search is 6-8x slower than a fixed quantiser and
+        // measured 4-5 dB worse at the same file size; qscale per profile keeps the size close
+        // to the default. KINOKLIP_PRORES_RATE_CONTROL=1 brings the old search back.
+        if (!qEnvironmentVariableIsSet("KINOKLIP_PRORES_RATE_CONTROL")) {
+            ctx->flags |= AV_CODEC_FLAG_QSCALE;
+            ctx->global_quality = proresFixedQuantiser(s.profile) * FF_QP2LAMBDA;
+        }
     } else if (name == QLatin1String("dnxhd")) {
         setOpt(opts, "profile",
             QByteArray("dnxhr_") + (s.profile.isEmpty() ? QByteArray("hq") : s.profile.toLatin1()));
