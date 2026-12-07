@@ -179,6 +179,66 @@ private Q_SLOTS:
             double(timer.nsecsElapsed()) / 1e6 / 20);
     }
 
+    void yuv422MatchesSwscale_data()
+    {
+        QTest::addColumn<int>("bits");
+        QTest::newRow("8-bit") << 8;
+        QTest::newRow("10-bit") << 10;
+    }
+
+    void yuv422MatchesSwscale()
+    {
+        // Dedicated 4:2:2 converter (ProRes / DNxHR) against swscale: luma within one 8-bit
+        // step, chroma unbiased and close.
+        QFETCH(int, bits);
+        constexpr int w = 64;
+        constexpr int h = 24;
+        QImage image(w, h, QImage::Format_ARGB32_Premultiplied);
+        uint32_t seed = 777;
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                seed = seed * 1664525u + 1013904223u;
+                image.setPixel(x, y, 0xff000000u | (seed >> 8));
+            }
+        }
+        const int bytes = bits == 10 ? 2 : 1;
+        std::vector<uint8_t> y1(w * h * bytes), u1(w / 2 * h * bytes), v1(w / 2 * h * bytes);
+        std::vector<uint8_t> y2(y1.size()), u2(u1.size()), v2(v1.size());
+        exporter::rgb32ToYuv422(image.constBits(), int(image.bytesPerLine()), w, 0, h,
+            {y1.data(), w * bytes, u1.data(), w / 2 * bytes, v1.data(), w / 2 * bytes, bits});
+        SwsContext* sws = sws_getContext(w, h, AV_PIX_FMT_RGB32, w, h,
+            bits == 10 ? AV_PIX_FMT_YUV422P10LE : AV_PIX_FMT_YUV422P,
+            SWS_BILINEAR | SWS_ACCURATE_RND, nullptr, nullptr, nullptr);
+        sws_setColorspaceDetails(sws, sws_getCoefficients(SWS_CS_DEFAULT), 1,
+            sws_getCoefficients(SWS_CS_ITU709), 0, 0, 1 << 16, 1 << 16);
+        const uint8_t* src[] = {image.constBits()};
+        const int srcStride[] = {int(image.bytesPerLine())};
+        uint8_t* dst[] = {y2.data(), u2.data(), v2.data()};
+        const int dstStride[] = {w * bytes, w / 2 * bytes, w / 2 * bytes};
+        sws_scale(sws, src, srcStride, 0, h, dst, dstStride);
+        sws_freeContext(sws);
+        auto at = [&](const std::vector<uint8_t>& p, size_t i) {
+            return bits == 10 ? int(reinterpret_cast<const uint16_t*>(p.data())[i]) : int(p[i]);
+        };
+        const int scale = bits == 10 ? 4 : 1;
+        int maxY = 0;
+        for (size_t i = 0; i < size_t(w) * h; ++i)
+            maxY = std::max(maxY, std::abs(at(y1, i) - at(y2, i)));
+        QVERIFY2(maxY <= scale, qPrintable(QStringLiteral("luma differs by %1").arg(maxY)));
+        double du = 0;
+        double dv = 0;
+        int maxC = 0;
+        const size_t chroma = size_t(w) / 2 * h;
+        for (size_t i = 0; i < chroma; ++i) {
+            du += at(u1, i) - at(u2, i);
+            dv += at(v1, i) - at(v2, i);
+            maxC = std::max({maxC, std::abs(at(u1, i) - at(u2, i)), std::abs(at(v1, i) - at(v2, i))});
+        }
+        QVERIFY(std::abs(du / double(chroma)) < scale);
+        QVERIFY(std::abs(dv / double(chroma)) < scale);
+        QVERIFY2(maxC <= 3 * scale, qPrintable(QStringLiteral("chroma differs by %1").arg(maxC)));
+    }
+
     void presetsLoad()
     {
         const QList<ExportPreset>& builtins = ExportPresets::builtinPresets();
@@ -388,6 +448,56 @@ private Q_SLOTS:
         }
     }
 
+    void proresProfilesAndAlpha_data()
+    {
+        QTest::addColumn<QString>("profile");
+        QTest::addColumn<QByteArray>("fourcc");
+        QTest::addColumn<bool>("alpha");
+        QTest::addColumn<bool>("rateControl");
+        QTest::newRow("proxy") << "proxy" << QByteArray("apco") << false << false;
+        QTest::newRow("lt") << "lt" << QByteArray("apcs") << false << false;
+        QTest::newRow("standard") << "standard" << QByteArray("apcn") << false << false;
+        QTest::newRow("hq") << "hq" << QByteArray("apch") << false << false;
+        QTest::newRow("4444") << "4444" << QByteArray("ap4h") << false << false;
+        QTest::newRow("4444 alpha") << "4444" << QByteArray("ap4h") << true << false;
+        QTest::newRow("4444xq") << "4444xq" << QByteArray("ap4x") << false << false;
+        QTest::newRow("hq rate control") << "hq" << QByteArray("apch") << false << true;
+    }
+
+    // Fixed-quantiser prores_ks (the default) writes the right profile fourcc, keeps alpha for
+    // 4444 and decodes; KINOKLIP_PRORES_RATE_CONTROL=1 (old search) gives the same file layout.
+    void proresProfilesAndAlpha()
+    {
+        if (!m_skip.isEmpty()) {
+            QSKIP(qPrintable(m_skip));
+        }
+        QFETCH(QString, profile);
+        QFETCH(QByteArray, fourcc);
+        QFETCH(bool, alpha);
+        QFETCH(bool, rateControl);
+        ExportSettings s;
+        QVERIFY(ExportPresets().apply(QStringLiteral("master_prores_hq"), s));
+        s.video.width = kProjectWidth;
+        s.video.height = kProjectHeight;
+        s.video.profile = profile;
+        s.video.alpha = alpha;
+        s.normalize();
+        s.outputPath = m_dir.filePath(QStringLiteral("pr_%1_%2.mov").arg(profile).arg(alpha));
+        if (rateControl)
+            qputenv("KINOKLIP_PRORES_RATE_CONTROL", "1");
+        const ExportResult result = render(s);
+        qunsetenv("KINOKLIP_PRORES_RATE_CONTROL");
+        QVERIFY2(result.ok, qPrintable(result.error));
+        QFile f(result.outputPath);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY2(f.readAll().contains(fourcc), "wrong ProRes profile fourcc");
+        const media::MediaInfo info = media::probe(result.outputPath);
+        QVERIFY2(info.valid, qPrintable(info.error));
+        QCOMPARE(info.videoCodec, QStringLiteral("prores"));
+        QCOMPARE(info.hasAlpha, alpha);
+        QVERIFY2(meanLuma(decodeAt(result.outputPath, 35 * kFrameUs + kFrameUs / 2)) > 10, "black");
+    }
+
     void avSync_data()
     {
         QTest::addColumn<QString>("presetId");
@@ -548,6 +658,45 @@ private Q_SLOTS:
         QCOMPARE(r.frames, int64_t(25));
         const media::MediaInfo info = media::probe(r.outputPath);
         QVERIFY(std::abs(info.durationUs - 25 * kFrameUs) <= kFrameUs);
+    }
+
+    /// Issue 28: every packet of every stream (video, audio, the timecode track) has a valid pts,
+    /// dts and duration, so `ffmpeg -c copy` into mp4 does not warn "Application provided
+    /// duration ... out of range".
+    void packetsHaveValidTimestamps()
+    {
+        if (!m_skip.isEmpty()) {
+            QSKIP(qPrintable(m_skip));
+        }
+        ExportSettings s;
+        s.video.encoder = EncoderBackend::Software;
+        s.range = RangeMode::Custom;
+        s.rangeIn = 0;
+        s.rangeOut = 25;
+        s.outputPath = m_dir.filePath(QStringLiteral("stamps.mp4"));
+        const ExportResult r = render(s);
+        QVERIFY2(r.ok, qPrintable(r.error));
+
+        AVFormatContext* format = nullptr;
+        QCOMPARE(
+            avformat_open_input(&format, r.outputPath.toUtf8().constData(), nullptr, nullptr), 0);
+        QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
+        QVERIFY(format->duration != AV_NOPTS_VALUE);
+        AVPacket* packet = av_packet_alloc();
+        int packets = 0;
+        while (av_read_frame(format, packet) >= 0) {
+            const QString what = QStringLiteral("stream %1 packet %2").arg(packet->stream_index).arg(packets);
+            QVERIFY2(packet->pts != AV_NOPTS_VALUE, qPrintable(what + " pts"));
+            QVERIFY2(packet->dts != AV_NOPTS_VALUE, qPrintable(what + " dts"));
+            QVERIFY2(packet->duration > 0, qPrintable(what + " duration"));
+            ++packets;
+            av_packet_unref(packet);
+        }
+        av_packet_free(&packet);
+        for (unsigned i = 0; i < format->nb_streams; ++i)
+            QVERIFY(format->streams[i]->duration != AV_NOPTS_VALUE);
+        avformat_close_input(&format);
+        QVERIFY(packets > 25);
     }
 
     /// Render Settings "Key frames: every N" and "Frame reordering" reach the encoder.

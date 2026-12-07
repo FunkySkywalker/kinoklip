@@ -78,6 +78,31 @@ Run run(const QStringList& args)
     return r;
 }
 
+/// Runs `render` the way a session with a dead DISPLAY (ssh, cron, container) does: no
+/// QT_QPA_PLATFORM override, DISPLAY names an X server that does not exist.
+Run runWithDeadDisplay(const QStringList& args)
+{
+    QProcess process;
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("QT_QPA_PLATFORM"));
+    env.remove(QStringLiteral("WAYLAND_DISPLAY"));
+    env.insert(QStringLiteral("DISPLAY"), QStringLiteral(":77"));
+    env.insert(QStringLiteral("KK_NO_AUDIO"), QStringLiteral("1"));
+    env.insert(
+        QStringLiteral("KK_CONTROL_SOCKET"), QStringLiteral("/nonexistent/kinoklip-test.sock"));
+    process.setProcessEnvironment(env);
+    process.start(QStringLiteral(KK_BINARY_PATH), args);
+    Run r;
+    if (!process.waitForFinished(120'000)) {
+        process.kill();
+        process.waitForFinished();
+    }
+    r.exitCode = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -2;
+    r.out = process.readAllStandardOutput();
+    r.err = process.readAllStandardError();
+    return r;
+}
+
 } // namespace
 
 class TestCli : public QObject
@@ -274,6 +299,20 @@ private slots:
         r = run({"mcp", "--help"});
         QCOMPARE(r.exitCode, 0);
         QVERIFY(r.out.contains("Model Context Protocol"));
+    }
+
+    void renderFallsBackToOffscreenOnADeadDisplay()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString project = dir.filePath(QStringLiteral("p.kkproj"));
+        QCOMPARE(run({"project", "new", "--project", project}).exitCode, 0);
+        // The empty timeline has nothing to render, which is a normal error exit; what matters
+        // is that the program starts at all instead of aborting on the unreachable X server.
+        const Run r = runWithDeadDisplay({"render", "--project", project, "--output",
+            dir.filePath(QStringLiteral("o.mov")), "--preset", "archive_dnxhr_hq"});
+        QVERIFY2(r.exitCode >= 0, qPrintable(QString::number(r.exitCode)));
+        QVERIFY2(r.err.contains("no usable display"), r.err.constData());
     }
 
     void versionAndExistingOptionsKeepWorking()
