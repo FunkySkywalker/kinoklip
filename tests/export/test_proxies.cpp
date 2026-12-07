@@ -36,6 +36,14 @@ double meanDifference(const QImage& a, const QImage& b)
     return sum / (3.0 * a.width() * a.height());
 }
 
+/// True when the pixel at @p x/@p y is clearly red: the marker the rotated fixture paints into
+/// its coded top-left corner, which is displayed at the top right.
+bool isRed(const QImage& image, int x, int y)
+{
+    const QRgb p = image.pixel(x, y);
+    return qRed(p) > 200 && qBlue(p) < 60;
+}
+
 /// Copies fixture @p name into @p dir (tests change and delete their copy).
 QString copyFixture(const QTemporaryDir& dir, const char* name)
 {
@@ -233,36 +241,134 @@ private slots:
     {
         if (!m_haveFixtures)
             QSKIP(qPrintable(m_why));
+        const QString original = copyFixture(m_dir, "rotated_portrait.mp4");
         Project project;
-        const MediaItem item = importOne(project, copyFixture(m_dir, "rotated_portrait.mp4"));
+        const MediaItem item = importOne(project, original);
         QVERIFY(!item.id.isEmpty());
+        QCOMPARE(item.info.rotation, 90); // coded 640x360 landscape + a 90 degrees matrix
         QVERIFY(item.info.displayHeight > item.info.displayWidth); // portrait after rotation
+
+        // Save and load first: a project file keeps the coded size, the rotation and the pixel
+        // aspect, so the display size is rebuilt on load. Without it every later step falls back
+        // to the coded size (and the generator makes a landscape proxy with bars in it).
+        const QString projectFile = m_dir.filePath(QStringLiteral("rotated.kkproj"));
+        QVERIFY(project.save(projectFile));
+        Project reloaded;
+        QVERIFY(reloaded.load(projectFile));
+        const MediaItem* loaded = reloaded.mediaPool()->item(item.id);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->info.displayWidth, item.info.displayWidth);
+        QCOMPARE(loaded->info.displayHeight, item.info.displayHeight);
+        const QSize display(loaded->info.displayWidth, loaded->info.displayHeight);
+        QVERIFY(display.height() > display.width());
+
         Compositor compositor;
         MediaCacheSettings settings;
         settings.proxyResolution = ProxyResolution::Half;
-        QVERIFY(generate(project, item, settings, LinkKind::Proxy, &compositor));
-        const MediaLink link = project.mediaLinks()->link(item.id, LinkKind::Proxy);
+        QVERIFY(generate(reloaded, *loaded, settings, LinkKind::Proxy, &compositor));
+        const MediaLink link = reloaded.mediaLinks()->link(item.id, LinkKind::Proxy);
         const media::MediaInfo info = media::probe(link.path);
-        // Display-equivalent: upright (no rotation flag), half of the display size.
+        // Display-equivalent: upright (no rotation flag), half of the DISPLAY size, so portrait.
         QCOMPARE(info.rotation, 0);
+        QVERIFY(info.displayHeight > info.displayWidth);
         QCOMPARE(QSize(info.displayWidth, info.displayHeight),
-            proxySize(
-                ProxyResolution::Half, QSize(item.info.displayWidth, item.info.displayHeight)));
+            proxySize(ProxyResolution::Half, display));
         // A landscape timeline: the portrait clip is pillar-boxed the same way either way.
-        TimelineData tl = emptyTimeline(640, 360, item.info.frameRate);
-        addClip(tl, TrackType::Video, 0, mediaClip(tl, item.id, 0, 20, 0, item.info.durationUs));
+        TimelineData tl = emptyTimeline(640, 360, loaded->info.frameRate);
+        addClip(tl, TrackType::Video, 0, mediaClip(tl, item.id, 0, 20, 0, loaded->info.durationUs));
         const auto s = snap(tl);
-        auto map = makeProxyMap(project.mediaPool()->state(), *project.mediaLinks(),
+        auto map = makeProxyMap(reloaded.mediaPool()->state(), *reloaded.mediaLinks(),
             ProxyHandling::PreferProxies, true);
+        QCOMPARE(map->size(), 1);
+        QCOMPARE(map->value(item.id).displaySize, QSizeF(display));
         RenderRequest plain {
-            s, makeMediaPathMap(project.mediaPool()->state()), 3, {}, Quality::Full, OutputImage};
+            s, makeMediaPathMap(reloaded.mediaPool()->state()), 3, {}, Quality::Full, OutputImage};
         RenderRequest proxied = plain;
         proxied.proxies = map;
         const QImage a = compositor.renderAsync(plain).get()->image;
         const QImage b = compositor.renderAsync(proxied).get()->image;
         QCOMPARE(qAlpha(a.pixel(10, 180)), 0); // pillar box
         QCOMPARE(qAlpha(b.pixel(10, 180)), 0);
+        // The fixture's corner marker stays at the top right of the portrait picture.
+        QVERIFY(isRed(a, 396, 45));
+        QVERIFY(isRed(b, 396, 45));
         QVERIFY2(meanDifference(a, b) < 12.0, qPrintable(QString::number(meanDifference(a, b))));
+
+        // A proxy an older Kinoklip made for the CODED size (320x180 landscape, portrait picture
+        // inside) must not be played since it would change the geometry: it is reported the way a
+        // stale one is, and the original is used instead.
+        MediaLink oldStyle;
+        oldStyle.path = link.path;
+        oldStyle.source = SourceFingerprint::of(original);
+        oldStyle.size = proxySize(ProxyResolution::Half, QSize(item.info.width, item.info.height));
+        oldStyle.format = QStringLiteral("h264"); // Kinoklip made it (hand-linked ones store none)
+        reloaded.mediaLinks()->setLink(item.id, LinkKind::Proxy, oldStyle);
+        QCOMPARE(reloaded.mediaLinks()->state(item.id, LinkKind::Proxy, original, display),
+            LinkState::Mismatch);
+        QVERIFY(makeProxyMap(reloaded.mediaPool()->state(), *reloaded.mediaLinks(),
+            ProxyHandling::PreferProxies, true)
+                ->isEmpty());
+    }
+
+    /// A proxy linked by hand ("Link Proxy Media") keeps its own display matrix: the renderer
+    /// turns its frames the same way, so a portrait proxy of a rotated source plays exactly like
+    /// the original. Nothing compensates the geometry - the file is used because its aspect is
+    /// the clip's display aspect, and a file with another aspect is reported instead (229.1).
+    void handLinkedRotatedProxyKeepsGeometry()
+    {
+        if (!m_haveFixtures)
+            QSKIP(qPrintable(m_why));
+        // A hand-made proxy of the same clip: still coded landscape with its own 90 degrees
+        // matrix (like a DJI .LRF), not "corrected" to upright. A plain copy of the fixture.
+        const QString original = copyFixture(m_dir, "rotated_portrait.mp4");
+        const QString standIn = m_dir.filePath(QStringLiteral("hand_linked_proxy.mov"));
+        QFile::remove(standIn);
+        QVERIFY(QFile::copy(original, standIn));
+        Project project;
+        const MediaItem item = importOne(project, original);
+        QVERIFY(!item.id.isEmpty());
+        const media::MediaInfo proxyInfo = media::probe(standIn);
+        QVERIFY2(proxyInfo.valid, qPrintable(proxyInfo.error));
+        QVERIFY(proxyInfo.rotation == 90 || proxyInfo.rotation == 270);
+        MediaLink link;
+        link.path = standIn;
+        link.source = SourceFingerprint::of(original);
+        link.size = QSize(proxyInfo.displayWidth, proxyInfo.displayHeight); // portrait, as the item
+        project.mediaLinks()->setLink(item.id, LinkKind::Proxy, link);
+        const QSize display(item.info.displayWidth, item.info.displayHeight);
+        QCOMPARE(project.mediaLinks()->state(item.id, LinkKind::Proxy, original, display),
+            LinkState::Ready);
+        auto map = makeProxyMap(project.mediaPool()->state(), *project.mediaLinks(),
+            ProxyHandling::PreferProxies, true);
+        QCOMPARE(map->size(), 1);
+
+        TimelineData tl = emptyTimeline(640, 360, item.info.frameRate);
+        addClip(tl, TrackType::Video, 0, mediaClip(tl, item.id, 0, 20, 0, item.info.durationUs));
+        const auto s = snap(tl);
+        Compositor compositor;
+        RenderRequest plain {
+            s, makeMediaPathMap(project.mediaPool()->state()), 3, {}, Quality::Full, OutputImage};
+        RenderRequest proxied = plain;
+        proxied.proxies = map;
+        const QImage a = compositor.renderAsync(plain).get()->image;
+        const QImage b = compositor.renderAsync(proxied).get()->image;
+        QCOMPARE(qAlpha(a.pixel(10, 180)), 0); // pillar box, not a landscape band
+        QCOMPARE(qAlpha(b.pixel(10, 180)), 0);
+        QVERIFY(isRed(a, 396, 45)); // the marker stays top right with the proxy
+        QVERIFY(isRed(b, 396, 45));
+        QVERIFY2(meanDifference(a, b) < 12.0, qPrintable(QString::number(meanDifference(a, b))));
+
+        // A hand-linked file of another aspect is reported, not silently stretched.
+        MediaLink landscape;
+        landscape.path = standIn;
+        landscape.source = link.source;
+        landscape.size = QSize(proxyInfo.width, proxyInfo.height); // the CODED size: 640x360
+        project.mediaLinks()->setLink(item.id, LinkKind::Proxy, landscape);
+        QCOMPARE(project.mediaLinks()->state(item.id, LinkKind::Proxy, original, display),
+            LinkState::Mismatch);
+        QVERIFY(makeProxyMap(
+            project.mediaPool()->state(), *project.mediaLinks(), ProxyHandling::PreferProxies, true)
+                ->isEmpty());
     }
 
     void exportUsesOriginals()

@@ -60,7 +60,8 @@ enum class LinkState {
     None, ///< no link
     Ready, ///< the file exists and the original is unchanged (or offline)
     Stale, ///< the original changed since the file was made: not used until regenerated
-    Missing ///< the linked file is gone
+    Missing, ///< the linked file is gone
+    Mismatch ///< the file's aspect is not the original's display aspect: never used
 };
 
 /// Proxy / optimized media resolution (Resolve: "Proxy media resolution", "Optimized media
@@ -127,6 +128,15 @@ struct MediaCacheSettings
 /// proxyScale(), rounded to even numbers (4:2:0 codecs), at least 16x16.
 [[nodiscard]] QSize proxySize(ProxyResolution r, QSize display);
 
+/// True when @p link's stored picture size has a clearly different aspect ratio than the
+/// original's upright display size @p displaySize. A proxy is display-equivalent (upright,
+/// square pixels, same display aspect; src/export/readme.md), so a difference means the file
+/// was made for the wrong geometry: before this fix Kinoklip wrote no display size to project
+/// files, so it generated landscape-with-bars proxies for rotated sources. An unknown link size
+/// or display size cannot be checked and counts as matching; the even-pixel rounding of
+/// proxySize() is tolerated.
+[[nodiscard]] bool linkAspectMismatch(const MediaLink& link, QSize displaySize);
+
 /// Stable file name of the proxy / optimized file of @p originalPath:
 /// "<base name>_<first 8 hex digits of sha1(absolute path)>.mov". Regenerating overwrites
 /// the same file; two sources with the same name in different folders never collide.
@@ -156,10 +166,11 @@ public:
     /// Item ids with at least one link.
     [[nodiscard]] QStringList ids() const { return m_links.keys(); }
 
-    /// State of a link given the original file @p originalPath. Stats the files (GUI thread,
-    /// two stat() calls); call it when the pool changes, not while painting.
-    [[nodiscard]] LinkState state(
-        const QString& mediaId, LinkKind kind, const QString& originalPath) const;
+    /// State of a link given the original file @p originalPath and the original's upright
+    /// display size @p displaySize ({} = unknown: the aspect check is skipped). Stats the files
+    /// (GUI thread, two stat() calls); call it when the pool changes, not while painting.
+    [[nodiscard]] LinkState state(const QString& mediaId, LinkKind kind,
+        const QString& originalPath, QSize displaySize = {}) const;
 
     /// JSON array for the project file: only links of items in @p pool are written.
     [[nodiscard]] QJsonArray toJson(const MediaPoolState& pool) const;

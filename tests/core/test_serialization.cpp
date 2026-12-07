@@ -177,10 +177,11 @@ private slots:
         item.info.hasVideo = true;
         item.info.width = 1920;
         item.info.height = 1080;
+        item.info.rotation = 90; // phone footage: coded landscape, displayed portrait
         item.info.frameRate = Rational {25, 1};
         item.info.durationUs = 20'000'000;
         item.info.videoCodec = QStringLiteral("h264");
-        p.mediaPool()->addItem(item);
+        const QString itemId = p.mediaPool()->addItem(item);
         p.endEdit();
         QVERIFY(p.isDirty());
 
@@ -194,6 +195,12 @@ private slots:
         QCOMPARE(loaded.name(), QStringLiteral("My Film"));
         QCOMPARE(loaded.timeline()->data(), p.timeline()->data());
         QCOMPARE(loaded.mediaPool()->state(), p.mediaPool()->state());
+        // The display size is not in the file: the loader rebuilds it, so the reloaded clip has
+        // the same geometry as at import (proxy size, clip monitor, transform handles).
+        const MediaItem* reloaded = loaded.mediaPool()->item(itemId);
+        QVERIFY(reloaded);
+        QCOMPARE(reloaded->info.displayWidth, 1080);
+        QCOMPARE(reloaded->info.displayHeight, 1920);
         QCOMPARE(loaded.filePath(), path);
         QVERIFY(!loaded.isDirty());
         QCOMPARE(loaded.undoStack()->count(), 0);
@@ -202,6 +209,60 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
         QCOMPARE(root.value(QLatin1String("formatVersion")).toInt(), serialization::kFormatVersion);
+    }
+
+    /// A phone / DJI clip is coded landscape with a 90 degrees display matrix; an old DV clip
+    /// is coded 720x480 with 16:15 pixels. The project file stores the coded size, the rotation
+    /// and the sample aspect ratio, and the loader rebuilds the display size from them (the
+    /// proxy geometry, the clip monitor and the transform handles all work in that size).
+    void mediaInfoDisplayGeometrySurvivesSaveLoad()
+    {
+        struct Case
+        {
+            int rotation;
+            Rational sar;
+            int codedWidth;
+            int codedHeight;
+            int displayWidth; ///< upright, square-pixel size the loader must give back
+            int displayHeight;
+        };
+        const QVector<Case> cases {
+            {90, {1, 1}, 3840, 2160, 2160, 3840}, // DJI portrait: coded landscape + 90 degrees
+            {270, {1, 1}, 3840, 2160, 2160, 3840},
+            {0, {16, 15}, 720, 480, 768, 480}, // DV: anamorphic pixels, no rotation
+            {90, {4, 3}, 720, 480, 480, 960}, // anamorphic and turned
+            {0, {1, 1}, 1920, 1080, 1920, 1080}, // square pixels: display = coded
+        };
+        for (const Case& c : cases) {
+            media::MediaInfo info;
+            info.valid = info.hasVideo = true;
+            info.width = c.codedWidth;
+            info.height = c.codedHeight;
+            info.rotation = c.rotation;
+            info.sampleAspectRatio = c.sar;
+            info.frameRate = Rational {25, 1};
+            const QJsonObject json = serialization::mediaInfoToJson(info);
+            if (c.sar != Rational {1, 1})
+                QVERIFY(json.contains(QLatin1String("sar"))); // only non-square pixels are stored
+            const media::MediaInfo back = serialization::mediaInfoFromJson(json);
+            QCOMPARE(back.width, c.codedWidth);
+            QCOMPARE(back.height, c.codedHeight);
+            QCOMPARE(back.rotation, c.rotation);
+            QCOMPARE(back.sampleAspectRatio, c.sar);
+            QCOMPARE(back.displayWidth, c.displayWidth);
+            QCOMPARE(back.displayHeight, c.displayHeight);
+
+            // A project file written by an older Kinoklip has no "sar" key at all: square pixels
+            // are what those files mean, and the old ones still load.
+            QJsonObject legacy = json;
+            legacy.remove(QLatin1String("sar"));
+            const media::MediaInfo old = serialization::mediaInfoFromJson(legacy);
+            const Rational squarePixels {1, 1};
+            QCOMPARE(old.sampleAspectRatio, squarePixels);
+            const bool turned = c.rotation == 90 || c.rotation == 270;
+            QCOMPARE(old.displayWidth, turned ? c.codedHeight : c.codedWidth);
+            QCOMPARE(old.displayHeight, turned ? c.codedWidth : c.codedHeight);
+        }
     }
 
     void saveCopyKeepsDocumentState()

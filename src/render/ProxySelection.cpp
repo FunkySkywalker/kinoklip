@@ -42,10 +42,14 @@ std::shared_ptr<const ProxyMap> makeProxyMap(
     for (const MediaItem& item : pool.items) {
         if (item.isTimeline() || !item.info.hasVideo || item.info.isStillImage)
             continue;
+        // The original's upright display size: what a proxy must look like. It is also what the
+        // link check compares against, so a proxy made for another aspect (Kinoklip-generated
+        // files of rotated media, made before the display size was saved) is not played.
+        const QSize display(item.info.displayWidth, item.info.displayHeight);
         const bool proxyReady = handling != ProxyHandling::Disabled
-            && links.state(item.id, LinkKind::Proxy, item.path) == LinkState::Ready;
+            && links.state(item.id, LinkKind::Proxy, item.path, display) == LinkState::Ready;
         const bool optimizedReady = useOptimized
-            && links.state(item.id, LinkKind::Optimized, item.path) == LinkState::Ready;
+            && links.state(item.id, LinkKind::Optimized, item.path, display) == LinkState::Ready;
         bool useProxy = false;
         if (handling == ProxyHandling::PreferProxies)
             useProxy = proxyReady;
@@ -56,6 +60,10 @@ std::shared_ptr<const ProxyMap> makeProxyMap(
             continue;
         ProxyRef ref;
         ref.path = links.link(item.id, kind).path;
+        // Geometry of every proxied frame: always the original's display size, never the proxy
+        // file's (the proxy is display-equivalent, so they agree; the original's is the one
+        // crop values and the fit are in). displayWidth is 0 only for items that were never
+        // probed, e.g. imported by an older build: fall back to the coded size there.
         ref.displaySize = QSizeF(item.info.displayWidth, item.info.displayHeight);
         if (ref.displaySize.isEmpty())
             ref.displaySize = QSizeF(item.info.width, item.info.height);
@@ -73,6 +81,9 @@ std::shared_ptr<const MediaPathMap> makeAudioPathMap(
     map->reserve(pool.items.size());
     for (const MediaItem& item : pool.items) {
         QString path = item.path;
+        // Sound only: state() is called without a display size on purpose, so the aspect check
+        // (spec 229.2) is skipped. A wrong-aspect proxy still carries the right audio, and this
+        // branch only runs when the original file is gone.
         if (handling != ProxyHandling::Disabled && !item.isTimeline() && item.info.hasAudio
             && !path.isEmpty() && !media::mediaExists(path)
             && links.state(item.id, LinkKind::Proxy, item.path) == LinkState::Ready)

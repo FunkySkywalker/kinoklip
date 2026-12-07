@@ -271,7 +271,10 @@ Format version 15 (compcore) adds the optional clip `"composition"` (Compositing
 graph, `serialization::compositionToJson()`); versions 1 - 14 have none and load with no
 compositions.
 Media paths are stored absolute and relative to the project file; the relative one is used when
-the absolute path no longer exists.
+the absolute path no longer exists. A media item's `"info"` keeps the coded `width` / `height`,
+the display `rotation` and an optional `"sar"` (sample aspect ratio, written only when it is not
+1:1); the display size is not stored — loading recomputes it with `media::applyDisplaySize()`
+(spec 229.1), so a reloaded clip has the same geometry as at import without re-probing.
 
 ## How to extend
 

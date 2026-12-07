@@ -20,6 +20,20 @@ extern "C" {
 
 namespace kk::media {
 
+void applyDisplaySize(MediaInfo& info)
+{
+    // display size = coded size, widened by the sample aspect ratio, then turned by the
+    // display matrix (a 90/270 degrees matrix shows a landscape-coded frame as portrait).
+    info.displayWidth = info.width;
+    info.displayHeight = info.height;
+    if (info.sampleAspectRatio.isValid() && info.sampleAspectRatio != Rational {1, 1}) {
+        info.displayWidth = int(std::lround(
+            double(info.width) * info.sampleAspectRatio.num / info.sampleAspectRatio.den));
+    }
+    if (info.rotation == 90 || info.rotation == 270)
+        std::swap(info.displayWidth, info.displayHeight);
+}
+
 namespace {
 
 /// Frame rates that a measured rate is snapped to when it is within kFrameRateSnapTolerance.
@@ -204,11 +218,7 @@ MediaInfo infoFromFormatContext(const AVFormatContext* fmt, const QString& path)
         }
         av_reduce(&sar.num, &sar.den, sar.num, sar.den, INT16_MAX);
         info.sampleAspectRatio = {sar.num, sar.den};
-        info.displayWidth = int(std::lround(double(par->width) * sar.num / sar.den));
-        info.displayHeight = par->height;
-        if (info.rotation == 90 || info.rotation == 270) {
-            std::swap(info.displayWidth, info.displayHeight);
-        }
+        applyDisplaySize(info);
         const auto pixFmt = AVPixelFormat(par->format);
         if (const AVPixFmtDescriptor* desc = av_pix_fmt_desc_get(pixFmt)) {
             info.pixelFormat = QString::fromUtf8(desc->name);
